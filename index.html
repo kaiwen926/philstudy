@@ -736,7 +736,7 @@
       updateSyncBadge('syncing', '同步中...');
       try {
         const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, {
-          headers: { 'Authorization': `token ${token}` },
+          headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
           cache: 'no-store'
         });
         if (!res.ok) throw new Error('Fetch failed');
@@ -745,14 +745,20 @@
         if (remoteRaw) {
           const remote = JSON.parse(remoteRaw);
           if (remote && remote.updatedAt && remote.updatedAt > (privateVault.updatedAt || '')) {
-            privateVault = { ...privateVault, ...remote, settings: privateVault.settings };
+            const preservedSettings = { ...privateVault.settings };
+            privateVault = { ...privateVault, ...remote, settings: preservedSettings };
             await LocalDB.set('private_vault', privateVault);
           }
+        }
+        // 剝除 githubToken 避免寫入 Gist 觸發 GitHub Secret Scanning 自動撤銷
+        const safeCloudPayload = JSON.parse(JSON.stringify(privateVault));
+        if (safeCloudPayload.settings) {
+          delete safeCloudPayload.settings.githubToken;
         }
         await fetch(`https://api.github.com/gists/${gistId}`, {
           method: 'PATCH',
           headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ files: { 'philstudy_private.json': { content: JSON.stringify(privateVault) } } })
+          body: JSON.stringify({ files: { 'philstudy_private.json': { content: JSON.stringify(safeCloudPayload) } } })
         });
         updateSyncBadge('ready', '雲端已同步');
         if (!silent) showToast('已完成雙向雲端同步');
@@ -4154,6 +4160,12 @@
       let gistId = (fd.get('privateGistId') || '').trim();
       privateVault.settings.githubToken = token;
 
+      // 建立不含 githubToken 的安全雲端備份物件
+      const safeCloudPayload = JSON.parse(JSON.stringify(privateVault));
+      if (safeCloudPayload.settings) {
+        delete safeCloudPayload.settings.githubToken;
+      }
+
       if (token && !gistId) {
         try {
           const res = await fetch('https://api.github.com/gists', {
@@ -4162,7 +4174,7 @@
             body: JSON.stringify({
               description: 'PhilStudy Private Vault',
               public: false,
-              files: { 'philstudy_private.json': { content: JSON.stringify(privateVault) } }
+              files: { 'philstudy_private.json': { content: JSON.stringify(safeCloudPayload) } }
             })
           });
           if (res.ok) {
