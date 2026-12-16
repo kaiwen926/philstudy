@@ -139,34 +139,7 @@
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
 
-        // Self-contained SVG Data URI for Android / Samsung Internet WebAPK (Zero external files or 404s)
-        const luxurySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#0E2230"/>
-              <stop offset="52%" stop-color="#1A3A4F"/>
-              <stop offset="100%" stop-color="#285268"/>
-            </linearGradient>
-            <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#F7D4B5"/>
-              <stop offset="100%" stop-color="#D48A6A"/>
-            </linearGradient>
-            <linearGradient id="peak" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#5E889C"/>
-              <stop offset="100%" stop-color="#7CA3B5"/>
-            </linearGradient>
-          </defs>
-          <rect width="512" height="512" fill="url(#bg)"/>
-          <rect x="26" y="26" width="460" height="460" rx="96" fill="none" stroke="#F3D6BD" stroke-opacity="0.38" stroke-width="2.5"/>
-          <circle cx="342" cy="162" r="46" fill="url(#sun)"/>
-          <path d="M116 198 Q188 132 264 134" fill="none" stroke="#F3D6BD" stroke-opacity="0.58" stroke-width="2.5" stroke-dasharray="6 8"/>
-          <path d="M286 134 L250 121 L258 134 L250 147 Z" fill="#FAF6F0"/>
-          <path d="M86 322 Q186 192 266 282 Q334 224 426 322 Z" fill="url(#peak)"/>
-          <path d="M68 326 Q175 294 272 328 Q362 356 444 322 Q382 394 256 394 Q130 394 68 326 Z" fill="#FAF6F0"/>
-          <text x="256" y="446" text-anchor="middle" fill="#F3D6BD" font-family="Georgia, serif" font-weight="700" font-size="32" letter-spacing="4">PHILSTUDY</text>
-        </svg>`;
-        const svgIconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(luxurySvg);
-
+        // Standard HTTPS PNG icons required by Samsung Internet / Android WebAPK installer
         const pageOrigin = window.location.origin;
         const pagePath = window.location.pathname || '/';
         const manifest = {
@@ -180,8 +153,8 @@
           background_color: '#0E2230',
           theme_color: '#1A3A4F',
           icons: [
-            { src: svgIconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
-            { src: svgIconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            { src: 'https://img.icons8.com/fluency/192/beach.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: 'https://img.icons8.com/fluency/512/beach.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
           ]
         };
         const mLink = document.createElement('link');
@@ -190,15 +163,7 @@
         document.head.appendChild(mLink);
 
         if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
-          const swCode = `
-            self.addEventListener('install', (e) => self.skipWaiting());
-            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-            self.addEventListener('fetch', () => {});
-          `;
-          const swDataUrl = 'data:application/javascript;base64,' + btoa(swCode);
-          navigator.serviceWorker.register('./sw.js').catch(() => {
-            navigator.serviceWorker.register(swDataUrl).catch(() => {});
-          });
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
       } catch (e) {}
     })();
@@ -5272,12 +5237,44 @@
               <h3 class="text-base font-extrabold text-ink">重置為空白狀態</h3>
               <p class="text-xs text-muted mt-1 leading-relaxed">清空所有課表、單字、記帳、地圖與行程。</p>
             </div>
-            <button type="button" onclick="resetCurrentVaultToCleanState()" class="w-full py-3 rounded-2xl bg-coralSoft text-coralDark text-xs font-extrabold hover:bg-coral hover:text-white transition">
-              清空全部資料
-            </button>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <button type="button" onclick="mergeBuiltInRecommendationsNow()" class="flex-1 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">
+                補齊最新內建地圖與伴手禮
+              </button>
+              <button type="button" onclick="resetCurrentVaultToCleanState()" class="flex-1 py-3 rounded-2xl bg-coralSoft text-coralDark text-xs font-extrabold hover:bg-coral hover:text-white transition">
+                清空全部資料
+              </button>
+            </div>
           </div>
         </div>
       `;
+    }
+
+    async function mergeBuiltInRecommendationsNow() {
+      const deletedSet = new Set(privateVault.deletedIds || []);
+      let addedSpots = 0;
+      let addedShop = 0;
+      const existingSpotIds = new Set((privateVault.foodSpots || []).map(s => s.id));
+      DEFAULT_PRIVATE_VAULT.foodSpots.forEach(s => {
+        if (!deletedSet.has(s.id) && !existingSpotIds.has(s.id)) {
+          privateVault.foodSpots.push(JSON.parse(JSON.stringify(s)));
+          addedSpots += 1;
+        }
+        if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
+        if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
+      });
+      const existingShopIds = new Set((privateVault.shoppingItems || []).map(i => i.id));
+      DEFAULT_PRIVATE_VAULT.shoppingItems.forEach(i => {
+        if (!deletedSet.has(i.id) && !existingShopIds.has(i.id)) {
+          privateVault.shoppingItems.push(JSON.parse(JSON.stringify(i)));
+          addedShop += 1;
+        }
+        if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
+      });
+      await persistPrivateVault();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast(`已補齊 ${addedSpots} 個地圖地點與 ${addedShop} 項伴手禮！`);
     }
 
     async function resetCurrentVaultToCleanState() {
@@ -5740,24 +5737,28 @@
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
       if (!Array.isArray(privateVault.deletedIds)) privateVault.deletedIds = [];
       const deletedSet = new Set(privateVault.deletedIds);
-      if (!Array.isArray(privateVault.foodSpots) || privateVault.foodSpots.length === 0) {
-        const seedSpots = DEFAULT_PRIVATE_VAULT.foodSpots.filter(s => !deletedSet.has(s.id));
-        if (seedSpots.length > 0) {
-          privateVault.foodSpots = JSON.parse(JSON.stringify(seedSpots));
-          seedSpots.forEach(s => {
-            if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
-            if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
-          });
+      if (!Array.isArray(privateVault.foodSpots)) privateVault.foodSpots = [];
+      const existingSpotIds = new Set(privateVault.foodSpots.map(s => s.id));
+      let mergedBuiltIns = false;
+      DEFAULT_PRIVATE_VAULT.foodSpots.forEach(s => {
+        if (!deletedSet.has(s.id) && !existingSpotIds.has(s.id)) {
+          privateVault.foodSpots.push(JSON.parse(JSON.stringify(s)));
+          mergedBuiltIns = true;
         }
-      }
-      if (!Array.isArray(privateVault.shoppingItems) || privateVault.shoppingItems.length === 0) {
-        const seedShop = DEFAULT_PRIVATE_VAULT.shoppingItems.filter(i => !deletedSet.has(i.id));
-        if (seedShop.length > 0) {
-          privateVault.shoppingItems = JSON.parse(JSON.stringify(seedShop));
-          seedShop.forEach(i => {
-            if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
-          });
+        if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
+        if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
+      });
+      if (!Array.isArray(privateVault.shoppingItems)) privateVault.shoppingItems = [];
+      const existingShopIds = new Set(privateVault.shoppingItems.map(i => i.id));
+      DEFAULT_PRIVATE_VAULT.shoppingItems.forEach(i => {
+        if (!deletedSet.has(i.id) && !existingShopIds.has(i.id)) {
+          privateVault.shoppingItems.push(JSON.parse(JSON.stringify(i)));
+          mergedBuiltIns = true;
         }
+        if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
+      });
+      if (mergedBuiltIns) {
+        await LocalDB.set(getVaultStorageKey(), privateVault);
       }
       if (!privateVault.timetablePeriods) privateVault.timetablePeriods = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.timetablePeriods));
       if (!privateVault.scheduleGrid) privateVault.scheduleGrid = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.scheduleGrid));
