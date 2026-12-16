@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#6A8FA3" />
+  <meta name="theme-color" content="#0B1924" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PhilStudy" />
   <title>PhilStudy — Philippine Study & Island Life</title>
 
@@ -26,11 +26,11 @@
   <!-- Tesseract.js for Local Schedule OCR -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
-  <!-- Editorial Luxury Tropical Resort App Icon + PWA Manifest -->
+  <!-- Architectural Luxury Archipelago Crest App Icon + PWA Manifest -->
   <script>
     (function setupPwaIconAndManifest() {
       try {
-        function renderLuxuryResortIconPng(size) {
+        function renderDesignerArchipelagoLogoPng(size) {
           const c = document.createElement('canvas');
           c.width = size;
           c.height = size;
@@ -38,86 +38,151 @@
           const s = size / 512;
           ctx.scale(s, s);
 
+          // 1. Obsidian-Sapphire Deep Velvet Gradient Base
           const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
-          bgGrad.addColorStop(0, '#0E2230');
-          bgGrad.addColorStop(0.52, '#1A3A4F');
-          bgGrad.addColorStop(1, '#285268');
+          bgGrad.addColorStop(0, '#09151E');
+          bgGrad.addColorStop(0.5, '#11293A');
+          bgGrad.addColorStop(1, '#1B4357');
           ctx.fillStyle = bgGrad;
           ctx.fillRect(0, 0, 512, 512);
 
-          const halo = ctx.createRadialGradient(342, 162, 8, 342, 162, 185);
-          halo.addColorStop(0, 'rgba(245, 203, 167, 0.36)');
-          halo.addColorStop(0.55, 'rgba(212, 138, 106, 0.12)');
-          halo.addColorStop(1, 'rgba(14, 34, 48, 0)');
-          ctx.fillStyle = halo;
+          // 2. Subtle Luxury Radial Gold & Lagoon Aura
+          const aura = ctx.createRadialGradient(256, 200, 12, 256, 220, 250);
+          aura.addColorStop(0, 'rgba(244, 207, 168, 0.30)');
+          aura.addColorStop(0.55, 'rgba(77, 134, 156, 0.14)');
+          aura.addColorStop(1, 'rgba(9, 21, 30, 0)');
+          ctx.fillStyle = aura;
           ctx.fillRect(0, 0, 512, 512);
 
-          ctx.strokeStyle = 'rgba(243, 214, 189, 0.35)';
-          ctx.lineWidth = 2.5;
+          // 3. Double Champagne-Gold Architectural Frame
+          ctx.strokeStyle = 'rgba(232, 197, 154, 0.42)';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.roundRect(26, 26, 460, 460, 96);
+          ctx.roundRect(22, 22, 468, 468, 102);
           ctx.stroke();
 
-          const sunGrad = ctx.createLinearGradient(296, 116, 388, 208);
-          sunGrad.addColorStop(0, '#F7D4B5');
-          sunGrad.addColorStop(1, '#D48A6A');
+          ctx.strokeStyle = 'rgba(232, 197, 154, 0.16)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(32, 32, 448, 448, 92);
+          ctx.stroke();
+
+          // 4. Celestial Compass Ring & Meridian Marks
+          ctx.save();
+          ctx.translate(256, 222);
+          ctx.strokeStyle = 'rgba(232, 197, 154, 0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 146, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Fine degree ticks
+          for (let i = 0; i < 36; i++) {
+            const ang = (i * 10 * Math.PI) / 180;
+            const r1 = i % 3 === 0 ? 136 : 141;
+            const r2 = 146;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+            ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
+            ctx.stroke();
+          }
+
+          // 4-Point Champagne Starburst Compass Needle
+          ctx.fillStyle = 'rgba(245, 214, 178, 0.85)';
+          const starPoints = [
+            [0, -162], [7, -142], [0, -132], [-7, -142]
+          ];
+          ctx.beginPath();
+          starPoints.forEach(([x, y], idx) => idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // 5. Radiant Warm Coral-Gold Horizon Sun
+          const sunGrad = ctx.createLinearGradient(256, 118, 256, 232);
+          sunGrad.addColorStop(0, '#FCE3C5');
+          sunGrad.addColorStop(0.55, '#E4A87E');
+          sunGrad.addColorStop(1, '#C97B59');
           ctx.fillStyle = sunGrad;
           ctx.beginPath();
-          ctx.arc(342, 162, 46, 0, Math.PI * 2);
+          ctx.arc(256, 184, 58, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = 'rgba(243, 214, 189, 0.55)';
-          ctx.lineWidth = 2.5;
-          ctx.setLineDash([6, 8]);
+          // 6. Layered Sculptural Archipelago Peaks (Chocolate Hills & Bohol Cliffs)
+          const backPeak = ctx.createLinearGradient(120, 195, 390, 290);
+          backPeak.addColorStop(0, '#36647A');
+          backPeak.addColorStop(1, '#58899E');
+          ctx.fillStyle = backPeak;
           ctx.beginPath();
-          ctx.moveTo(116, 198);
-          ctx.quadraticCurveTo(188, 132, 264, 134);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          ctx.fillStyle = '#FAF6F0';
-          ctx.beginPath();
-          ctx.moveTo(286, 134);
-          ctx.lineTo(250, 121);
-          ctx.lineTo(258, 134);
-          ctx.lineTo(250, 147);
+          ctx.moveTo(118, 272);
+          ctx.quadraticCurveTo(185, 192, 248, 252);
+          ctx.quadraticCurveTo(312, 186, 394, 272);
           ctx.closePath();
           ctx.fill();
 
-          const peakGrad = ctx.createLinearGradient(110, 215, 390, 325);
-          peakGrad.addColorStop(0, '#5E889C');
-          peakGrad.addColorStop(1, '#7CA3B5');
-          ctx.fillStyle = peakGrad;
+          const frontPeak = ctx.createLinearGradient(145, 215, 365, 285);
+          frontPeak.addColorStop(0, '#1D4256');
+          frontPeak.addColorStop(1, '#2D5E75');
+          ctx.fillStyle = frontPeak;
           ctx.beginPath();
-          ctx.moveTo(86, 322);
-          ctx.quadraticCurveTo(186, 192, 266, 282);
-          ctx.quadraticCurveTo(334, 224, 426, 322);
+          ctx.moveTo(142, 276);
+          ctx.quadraticCurveTo(256, 196, 370, 276);
           ctx.closePath();
           ctx.fill();
 
-          const waveGrad = ctx.createLinearGradient(72, 305, 440, 392);
-          waveGrad.addColorStop(0, '#FAF6F0');
-          waveGrad.addColorStop(1, '#E8DFD3');
-          ctx.fillStyle = waveGrad;
+          // 7. Luxury Ivory & Champagne Lagoon Ribbons
+          const ribbon1 = ctx.createLinearGradient(108, 268, 404, 304);
+          ribbon1.addColorStop(0, '#FAF4EC');
+          ribbon1.addColorStop(0.5, '#F2DFC8');
+          ribbon1.addColorStop(1, '#FAF4EC');
+          ctx.fillStyle = ribbon1;
           ctx.beginPath();
-          ctx.moveTo(68, 326);
-          ctx.quadraticCurveTo(175, 294, 272, 328);
-          ctx.quadraticCurveTo(362, 356, 444, 322);
-          ctx.quadraticCurveTo(382, 394, 256, 394);
-          ctx.quadraticCurveTo(130, 394, 68, 326);
+          ctx.moveTo(112, 274);
+          ctx.quadraticCurveTo(192, 252, 258, 274);
+          ctx.quadraticCurveTo(324, 294, 400, 270);
+          ctx.quadraticCurveTo(334, 314, 256, 298);
+          ctx.quadraticCurveTo(176, 282, 112, 274);
           ctx.closePath();
           ctx.fill();
 
+          const ribbon2 = ctx.createLinearGradient(132, 302, 380, 336);
+          ribbon2.addColorStop(0, 'rgba(130, 179, 199, 0.75)');
+          ribbon2.addColorStop(1, 'rgba(242, 223, 200, 0.85)');
+          ctx.fillStyle = ribbon2;
+          ctx.beginPath();
+          ctx.moveTo(136, 308);
+          ctx.quadraticCurveTo(212, 294, 276, 312);
+          ctx.quadraticCurveTo(334, 326, 376, 310);
+          ctx.quadraticCurveTo(318, 342, 256, 332);
+          ctx.quadraticCurveTo(188, 322, 136, 308);
+          ctx.closePath();
+          ctx.fill();
+
+          // 8. Editorial Serif Brand Typography & Hairline Dividers
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#F3D6BD';
-          ctx.font = '700 34px "Instrument Serif", Georgia, serif';
-          ctx.fillText('PHILSTUDY', 256, 444);
+          ctx.fillStyle = '#F7E3CA';
+          ctx.font = '700 42px "Instrument Serif", Georgia, serif';
+          ctx.fillText('PHILSTUDY', 256, 412);
+
+          // Flanking Champagne Gold Hairlines + Subtitle
+          ctx.strokeStyle = 'rgba(232, 197, 154, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(118, 437);
+          ctx.lineTo(178, 437);
+          ctx.moveTo(334, 437);
+          ctx.lineTo(394, 437);
+          ctx.stroke();
+
+          ctx.fillStyle = '#C9B196';
+          ctx.font = '700 13px "Inter", sans-serif';
+          ctx.fillText('ISLAND EDITION', 256, 442);
 
           return c.toDataURL('image/png');
         }
 
-        const icon192 = renderLuxuryResortIconPng(192);
-        const icon512 = renderLuxuryResortIconPng(512);
+        const icon192 = renderDesignerArchipelagoLogoPng(192);
+        const icon512 = renderDesignerArchipelagoLogoPng(512);
 
         const linkIcon = document.createElement('link');
         linkIcon.rel = 'icon';
@@ -304,17 +369,21 @@
   <!-- Top App Header -->
   <header class="sticky top-0 z-30 bg-canvas/90 backdrop-blur-xl hairline-b pt-[env(safe-area-inset-top,0px)]">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[64px] flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#132A3A] via-[#1D4157] to-[#2D5A70] border border-[#F3D6BD]/30 flex items-center justify-center shadow-sm shrink-0 relative overflow-hidden">
-          <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="24" cy="11.5" r="4.2" fill="url(#brandSunGrad)" />
-            <path d="M5 23.5Q12 13.5 18 20.5Q23 16.5 31 23.5Z" fill="#6A93A6" />
-            <path d="M3 24C10 21 16 26.5 23 23.8C27.5 22 30.5 23 33 24.5C28 29 19 30.5 11.5 28.8C7.5 27.8 4.5 26 3 24Z" fill="#F6F8F9" />
-            <path d="M18.5 9.2L15.2 8.2L15.9 9.2L15.2 10.2L18.5 9.2Z" fill="#FFFFFF" />
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Luxury Compass & Archipelago Crest Emblem -->
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#09151E] via-[#11293A] to-[#1B4357] border border-[#E8C59A]/45 flex items-center justify-center shadow-sm shrink-0 relative overflow-hidden">
+          <svg viewBox="0 0 40 40" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="19" r="13.5" stroke="#E8C59A" stroke-opacity="0.32" stroke-width="0.9" stroke-dasharray="1.5 2.2" />
+            <path d="M20 3.5L21 5.6L20 6.6L19 5.6L20 3.5Z" fill="#F5D6B2" />
+            <circle cx="20" cy="15.5" r="5.2" fill="url(#crestSunGrad)" />
+            <path d="M8.5 23.5Q14.5 16.5 20 21.5Q25.5 16 31.5 23.5Z" fill="#4C7D94" />
+            <path d="M11 24Q20 17 29 24Z" fill="#1D4256" />
+            <path d="M8 24.2C14.5 22 20 26.5 26 24C29 22.8 31 23.5 32.5 24.5C27.5 28 19.5 27.2 13 25.6C10.5 25 9 24.6 8 24.2Z" fill="#FAF4EC" />
+            <path d="M11 27.5C17 26.2 22.5 29.2 29.5 27.5C25.5 30.2 16.5 29.8 11 27.5Z" fill="#82B3C7" fill-opacity="0.8" />
             <defs>
-              <linearGradient id="brandSunGrad" x1="20" y1="7" x2="28" y2="16" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#F5CBA7" />
-                <stop offset="1" stop-color="#D48A6A" />
+              <linearGradient id="crestSunGrad" x1="20" y1="10" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FCE3C5" />
+                <stop offset="1" stop-color="#C97B59" />
               </linearGradient>
             </defs>
           </svg>
@@ -1525,20 +1594,45 @@
 
     function openEditSchoolProfileSheet() {
       const sp = privateVault.schoolProfile;
+      const isDefaultName = !sp.schoolName || sp.schoolName === '點擊編輯語言學校名稱';
+      const isDefaultCourse = !sp.courseType || sp.courseType === '點擊設定課程與遊學日期';
+      const isDefaultCity = !sp.city || sp.city === '宿霧 / 碧瑤';
+
       openBottomSheet('編輯語言學校與遊學日期', `
         <form onsubmit="submitEditSchoolProfile(event)" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold text-muted mb-1">語言學校名稱 *</label>
-            <input type="text" name="schoolName" required value="${sp.schoolName}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <div class="relative flex items-center">
+              <input type="text" id="editSchoolNameInp" name="schoolName" required
+                value="${isDefaultName ? '' : sp.schoolName}"
+                placeholder="例如：CG Academy / CIA / SMEAG"
+                class="w-full pl-4 pr-9 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+              <button type="button" onclick="const el=document.getElementById('editSchoolNameInp'); el.value=''; el.focus();"
+                class="absolute right-2.5 w-6 h-6 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold" title="清空內容">×</button>
+            </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">所在城市</label>
-              <input type="text" name="city" value="${sp.city}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm" />
+              <div class="relative flex items-center">
+                <input type="text" id="editSchoolCityInp" name="city"
+                  value="${isDefaultCity ? '' : sp.city}"
+                  placeholder="宿霧 / 碧瑤"
+                  class="w-full pl-3.5 pr-8 py-2.5 rounded-2xl bg-white hairline text-sm" />
+                <button type="button" onclick="const el=document.getElementById('editSchoolCityInp'); el.value=''; el.focus();"
+                  class="absolute right-2 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold" title="清空內容">×</button>
+              </div>
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">課程類別</label>
-              <input type="text" name="courseType" value="${sp.courseType}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm" />
+              <div class="relative flex items-center">
+                <input type="text" id="editSchoolCourseInp" name="courseType"
+                  value="${isDefaultCourse ? '' : sp.courseType}"
+                  placeholder="斯巴達 / ESL / IELTS"
+                  class="w-full pl-3.5 pr-8 py-2.5 rounded-2xl bg-white hairline text-sm" />
+                <button type="button" onclick="const el=document.getElementById('editSchoolCourseInp'); el.value=''; el.focus();"
+                  class="absolute right-2 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold" title="清空內容">×</button>
+              </div>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -1554,15 +1648,16 @@
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存學校資訊</button>
         </form>
       `, 'School Info');
+      setTimeout(() => document.getElementById('editSchoolNameInp')?.focus(), 120);
     }
 
     async function submitEditSchoolProfile(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
       Object.assign(privateVault.schoolProfile, {
-        schoolName: fd.get('schoolName').trim(),
-        city: fd.get('city').trim(),
-        courseType: fd.get('courseType').trim(),
+        schoolName: fd.get('schoolName').trim() || '點擊編輯語言學校名稱',
+        city: fd.get('city').trim() || '宿霧 / 碧瑤',
+        courseType: fd.get('courseType').trim() || '點擊設定課程與遊學日期',
         startDate: fd.get('startDate'),
         endDate: fd.get('endDate')
       });
