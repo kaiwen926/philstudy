@@ -30,7 +30,6 @@
   <script>
     (function setupPwaIconAndManifest() {
       try {
-        // High-End Editorial Luxury Resort Emblem (Self-Contained, Zero External Upload Needed)
         function renderLuxuryResortIconPng(size) {
           const c = document.createElement('canvas');
           c.width = size;
@@ -39,7 +38,6 @@
           const s = size / 512;
           ctx.scale(s, s);
 
-          // 1. Deep Oceanic Midnight Gradient Background (Full-Bleed)
           const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
           bgGrad.addColorStop(0, '#0E2230');
           bgGrad.addColorStop(0.52, '#1A3A4F');
@@ -47,7 +45,6 @@
           ctx.fillStyle = bgGrad;
           ctx.fillRect(0, 0, 512, 512);
 
-          // Ambient Warm Champagne Halo behind Sun
           const halo = ctx.createRadialGradient(342, 162, 8, 342, 162, 185);
           halo.addColorStop(0, 'rgba(245, 203, 167, 0.36)');
           halo.addColorStop(0.55, 'rgba(212, 138, 106, 0.12)');
@@ -55,14 +52,12 @@
           ctx.fillStyle = halo;
           ctx.fillRect(0, 0, 512, 512);
 
-          // 2. Fine Champagne-Gold Architectural Inner Frame
           ctx.strokeStyle = 'rgba(243, 214, 189, 0.35)';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.roundRect(26, 26, 460, 460, 96);
           ctx.stroke();
 
-          // 3. Coral-Gold Setting Sun
           const sunGrad = ctx.createLinearGradient(296, 116, 388, 208);
           sunGrad.addColorStop(0, '#F7D4B5');
           sunGrad.addColorStop(1, '#D48A6A');
@@ -71,7 +66,6 @@
           ctx.arc(342, 162, 46, 0, Math.PI * 2);
           ctx.fill();
 
-          // 4. Minimalist Flight Arc & Sleek Paper-Jet Silhouette
           ctx.strokeStyle = 'rgba(243, 214, 189, 0.55)';
           ctx.lineWidth = 2.5;
           ctx.setLineDash([6, 8]);
@@ -90,7 +84,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // 5. Geometric Twin Tropical Peaks Silhouette
           const peakGrad = ctx.createLinearGradient(110, 215, 390, 325);
           peakGrad.addColorStop(0, '#5E889C');
           peakGrad.addColorStop(1, '#7CA3B5');
@@ -102,7 +95,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // 6. Sculpted Ivory-Gold Lagoon Wave Crescent
           const waveGrad = ctx.createLinearGradient(72, 305, 440, 392);
           waveGrad.addColorStop(0, '#FAF6F0');
           waveGrad.addColorStop(1, '#E8DFD3');
@@ -116,7 +108,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // 7. Editorial Serif Monogram Subtitle inside Emblem
           ctx.textAlign = 'center';
           ctx.fillStyle = '#F3D6BD';
           ctx.font = '700 34px "Instrument Serif", Georgia, serif';
@@ -139,46 +130,15 @@
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
 
-        function dataUrlToBlobUrl(dataUrl) {
-          const parts = dataUrl.split(',');
-          const mime = parts[0].match(/:(.*?);/)[1];
-          const raw = atob(parts[1]);
-          const arr = new Uint8Array(raw.length);
-          for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-          return URL.createObjectURL(new Blob([arr], { type: mime }));
-        }
-
-        const icon192BlobUrl = dataUrlToBlobUrl(icon192);
-        const icon512BlobUrl = dataUrlToBlobUrl(icon512);
-
-        // Blob Manifest + Blob PNG Icons (Compatible with Samsung Internet & Chrome PWA Installer)
-        const pageOrigin = window.location.origin;
-        const pagePath = window.location.pathname || '/';
-        const manifest = {
-          id: pageOrigin + pagePath,
-          name: 'PhilStudy — 菲律賓遊學與跳島助手',
-          short_name: 'PhilStudy',
-          start_url: pageOrigin + pagePath,
-          scope: pageOrigin + '/',
-          display: 'standalone',
-          orientation: 'portrait',
-          background_color: '#0E2230',
-          theme_color: '#1A3A4F',
-          icons: [
-            { src: icon192BlobUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: icon512BlobUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
         const mLink = document.createElement('link');
         mLink.rel = 'manifest';
-        mLink.href = URL.createObjectURL(manifestBlob);
+        mLink.href = './manifest.json';
         document.head.appendChild(mLink);
 
         window.__deferredInstallPrompt = null;
-        window.addEventListener('beforeinstallprompt', (ev) => {
-          ev.preventDefault();
-          window.__deferredInstallPrompt = ev;
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          window.__deferredInstallPrompt = e;
         });
 
         if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
@@ -274,12 +234,8 @@
       align-items: center;
       gap: 4px;
     }
-    .editorial-tab:hover {
-      color: #102330;
-    }
-    .editorial-tab.active {
-      color: #102330;
-    }
+    .editorial-tab:hover { color: #102330; }
+    .editorial-tab.active { color: #102330; }
     .editorial-tab.active::after {
       content: '';
       position: absolute;
@@ -302,15 +258,6 @@
     }
     .ticket-notch-left { left: -21px; }
     .ticket-notch-right { right: -21px; }
-
-    .flip-perspective { perspective: 1000px; }
-    .flip-inner {
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      transform-style: preserve-3d;
-    }
-    .flip-inner.is-flipped { transform: rotateY(180deg); }
-    .flip-face { backface-visibility: hidden; }
-    .flip-back { transform: rotateY(180deg); }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -403,7 +350,7 @@
     <main id="mainAppContainer" class="flex-1 min-w-0 min-h-[75vh]"></main>
   </div>
 
-  <!-- Fixed Bottom Native App Navigation Bar (Mobile / Tablet Only) -->
+  <!-- Fixed Bottom Native App Navigation Bar -->
   <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/92 backdrop-blur-xl hairline-t pb-[env(safe-area-inset-bottom,0px)]">
     <div id="bottomNavGrid" class="max-w-3xl mx-auto grid grid-cols-4 h-16 px-1"></div>
   </nav>
@@ -455,7 +402,7 @@
 
   <script>
     // =========================================================================
-    // 1. LOCAL INDEXEDDB ENGINE (INSTANT OFFLINE LOAD & MULTI-PHOTO STORAGE)
+    // 1. LOCAL INDEXEDDB ENGINE
     // =========================================================================
     const LocalDB = {
       dbName: 'PhilStudyDB_v2',
@@ -542,7 +489,6 @@
     };
 
     const CHART_COLORS = ['#6A8FA3', '#D48A6A', '#C49B45', '#5B6AA8', '#6B9E78', '#A66E8E', '#568EA3', '#8C7A6B'];
-
     const todayStr = () => new Date().toISOString().slice(0, 10);
     const nowTimeStr = () => new Date().toTimeString().slice(0, 5);
 
@@ -631,14 +577,11 @@
         { id: 'pk-42', cat: '生活與教室用品', name: '隨身面紙與濕紙巾', qty: 2, tag: '' }
       ],
       foodSpots: [
-        // --- CG 語言學校周邊 (Banilad / AS Fortuna / BTC) ---
         { id: 'fd-cg-1', name: 'Banilad Town Centre (BTC) 商圈與超市', cat: '換匯所', region: 'CG 學校周邊 (Banilad)', note: '離 CG 校區最近的生活補給站，內有 Robinsons 超市、藥妝、換匯櫃台與多家餐廳，下課步行或搭車 3 分鐘即達。', mapUrl: 'https://maps.google.com/?q=Banilad+Town+Centre+Cebu', lat: 10.3407, lng: 123.9114, photos: [] },
         { id: 'fd-cg-2', name: 'AA BBQ（Banilad 分店）', cat: '在地路邊美食', region: 'CG 學校周邊 (Banilad)', note: 'CG 學生下課聚餐首選！自己夾烤肉串、烤魷魚、烤雞腿與蒜頭飯再交給櫃台現烤，人均 ₱200～300 吃超飽。', mapUrl: 'https://maps.google.com/?q=AA+BBQ+Banilad+Cebu', lat: 10.3389, lng: 123.9118, photos: [] },
         { id: 'fd-cg-3', name: 'Matias BBQ（AS Fortuna）', cat: '在地路邊美食', region: 'CG 學校周邊 (Banilad)', note: '在地人超愛的老字號炭烤店，煙燻烤雞腿與烤豬肉串香氣十足，價格平實且上菜快。', mapUrl: 'https://maps.google.com/?q=Matias+BBQ+AS+Fortuna+Mandaue', lat: 10.3432, lng: 123.9185, photos: [] },
         { id: 'fd-cg-4', name: 'Tree Shade Spa（AS Fortuna）', cat: '按摩 SPA', region: 'CG 學校周邊 (Banilad)', note: '離 CG 非常近的質感平價 SPA，環境乾淨安靜，熱石與精油按摩 1 小時約 ₱550～650，周末放鬆必去。', mapUrl: 'https://maps.google.com/?q=Tree+Shade+Spa+AS+Fortuna+Cebu', lat: 10.3421, lng: 123.9162, photos: [] },
-        { id: 'fd-cg-5', name: 'Dunkin / Bo’s Coffee（Oakridge 園區）', cat: '網美咖啡廳', region: 'CG 學校周邊 (Banilad)', note: 'Oakridge 商辦園區綠意多、冷氣涼且座位寬敞，適合週末帶筆電或課本複習單字。', mapUrl: 'https://maps.google.com/?q=Oakridge+Business+Park+Cebu', lat: 10.3415, lng: 123.9178, photos: [] },
-
-        // --- 宿霧市區 / IT Park / Mactan ---
+        { id: 'fd-cg-5', name: 'Bo’s Coffee（Oakridge 園區）', cat: '網美咖啡廳', region: 'CG 學校周邊 (Banilad)', note: 'Oakridge 商辦園區綠意多、冷氣涼且座位寬敞，適合週末帶筆電或課本複習單字。', mapUrl: 'https://maps.google.com/?q=Oakridge+Business+Park+Cebu', lat: 10.3415, lng: 123.9178, photos: [] },
         { id: 'fd-1', name: 'Pungko-pungko sa Fuente', cat: '在地路邊美食', region: '宿霧市區', note: '手抓炸豬五花、炸春捲配洋蔥醋醬＋懸掛米飯 Puso，一餐不到 ₱100 吃到撐（建議挑人潮多剛起鍋的攤位）。', mapUrl: 'https://maps.google.com/?q=Pungko-pungko+sa+Fuente+Cebu', lat: 10.3106, lng: 123.8935, photos: [] },
         { id: 'fd-2', name: 'Sugbo Mercado 週末夜市（IT Park）', cat: '夜市美食', region: 'IT Park', note: '每週五六日營業，必吃現烤牛肉串、Mango Float 芒果冰沙與焗烤扇貝，環境乾淨有座位且有駐唱。', mapUrl: 'https://maps.google.com/?q=Sugbo+Mercado+IT+Park+Cebu', lat: 10.3301, lng: 123.9062, photos: [] },
         { id: 'fd-3', name: 'Choobi Choobi（蒜頭蝦專賣）', cat: '海鮮餐廳', region: '宿霧市區', note: '招牌「蝦子在袋子裡（Shrimp in a Bag）」選奶油蒜蓉口味超下飯，點一鍋白飯就能配好幾碗。', mapUrl: 'https://maps.google.com/?q=Choobi+Choobi+Ayala+Center+Cebu', lat: 10.3181, lng: 123.9056, photos: [] },
@@ -646,8 +589,6 @@
         { id: 'fd-5', name: 'Nuat Thai Foot & Body Massage', cat: '按摩 SPA', region: 'IT Park', note: '在地平價連鎖按摩，1 小時全身泰式或精油按摩只要 ₱400～550，CP 值極高，記得自備 ₱50～100 小費。', mapUrl: 'https://maps.google.com/?q=Nuat+Thai+IT+Park+Cebu', lat: 10.3289, lng: 123.9051, photos: [] },
         { id: 'fd-7', name: 'House of Lechon（正宗宿霧烤乳豬）', cat: '菲式烤乳豬', region: '宿霧市區', note: '外皮酥脆不油膩，原味與辣味烤乳豬都很道地，搭配酸甜烤豬肝醬與蒜頭飯超滿足。', mapUrl: 'https://maps.google.com/?q=House+of+Lechon+Cebu', lat: 10.3168, lng: 123.9022, photos: [] },
         { id: 'fd-8', name: 'Bucket Shrimps（Mactan / Capitol）', cat: '海鮮餐廳', region: 'Mactan 麥克坦', note: '直接戴手套抓一整桶檸檬奶油或大蒜風味鮮蝦，價格比觀光海鮮餐廳親民許多。', mapUrl: 'https://maps.google.com/?q=Bucket+Shrimps+Cebu', lat: 10.3145, lng: 123.8902, photos: [] },
-
-        // --- 薄荷島 Panglao ---
         { id: 'fd-6', name: 'Alona Hidden Dream 換匯所', cat: '換匯所', region: '薄荷島 Panglao', note: '薄荷島匯率最好的換匯點（靠近 Alona 海灘入口小巷），美金百元大鈔匯率比機場與飯店划算很多。', mapUrl: 'https://maps.google.com/?q=Alona+Hidden+Dream+Panglao', lat: 9.5488, lng: 123.7726, photos: [] },
         { id: 'fd-bh-1', name: 'Bohol Bee Farm（蜂蜜農場海景餐廳）', cat: '海鮮餐廳', region: '薄荷島 Panglao', note: '懸崖海景超美！必點有機花朵沙拉、木薯脆片配香草抹醬與海鹽蜂蜜冰淇淋，可順便買蜂蜜伴手禮。', mapUrl: 'https://maps.google.com/?q=Bohol+Bee+Farm+Panglao', lat: 9.5754, lng: 123.8291, photos: [] },
         { id: 'fd-bh-2', name: 'Barwoo（薄荷島韓式融合料理）', cat: '日韓料理', region: '薄荷島 Panglao', note: 'Alona 周邊超高人氣排隊名店，必點芒果醬烤肋排（Mango Baby Back Ribs）與泡菜炒飯，份量十足。', mapUrl: 'https://maps.google.com/?q=Barwoo+Panglao+Bohol', lat: 9.5512, lng: 123.7745, photos: [] },
@@ -757,22 +698,20 @@
     let tripsMap = {};
     let isGuestIsolatedSession = false;
 
-    let activeBottomTab = 'life';     // 'life' | 'study' | 'travel' | 'settings'
-    let activeLifeSub = 'guide';      // 'guide' | 'ledger' | 'packing' | 'shopfood'
-    let activeStudySub = 'schedule';  // 'schedule' | 'vocab' | 'quiz'
+    let activeBottomTab = 'life';
+    let activeLifeSub = 'guide';
+    let activeStudySub = 'schedule';
     let activeTripId = null;
 
     let schoolFlightsExpanded = false;
     let tripFlightsExpanded = false;
     let unlockedTripIds = new Set();
 
-    // Guide & Travel Sub-View States
     let guideCatFilter = 'ALL';
-    let travelSubTab = 'itinerary'; // 'itinerary' | 'expenses' | 'packing'
+    let travelSubTab = 'itinerary';
     let tripDayFilter = 'ALL';
     let tempHotelPhotos = [];
 
-    // Ledger Filters & Chart States
     let ledgerDisplayCurrency = 'PHP';
     let ledgerMonthFilter = 'ALL';
     let ledgerOwnerFilter = 'ALL';
@@ -782,7 +721,6 @@
     let selectedPieCategory = null;
     let ledgerChartInstance = null;
 
-    // Packing, Food & Shopping States
     let packingCatFilter = 'ALL';
     let shopFoodTabMode = 'food';
     let foodRegionFilter = 'ALL';
@@ -791,9 +729,7 @@
     let foodMapCollapsed = false;
     let foodLeafletMap = null;
     let foodLeafletMarkers = {};
-    let regionLongPressTimer = null;
 
-    // Study & Vocabulary States
     let periodLongPressTimer = null;
     let flightLongPressTimer = null;
     let weekDrawerOpen = false;
@@ -801,7 +737,6 @@
     let vocabDateFilter = 'ALL';
     let wrongWordIds = new Set();
 
-    // Temp Photo Strips & Lightbox States
     let tempLedgerPhotos = [];
     let tempFoodPhotos = [];
     let tempShopPhotos = [];
@@ -1418,7 +1353,7 @@
     }
 
     // =========================================================================
-    // 6. TAB 1: 遊學生活 (SCHOOL CARD + LONG-PRESS EDIT FLIGHTS + SUB-TABS)
+    // 6. TAB 1: 遊學生活
     // =========================================================================
     function startFlightLongPress(flightId, targetType, parentId = '') {
       clearTimeout(flightLongPressTimer);
@@ -1435,7 +1370,6 @@
       return `
         <div onmousedown="startFlightLongPress('${flight.id}', '${targetType}', '${parentId}')" onmouseup="cancelFlightLongPress()" onmouseleave="cancelFlightLongPress()"
           ontouchstart="startFlightLongPress('${flight.id}', '${targetType}', '${parentId}')" ontouchend="cancelFlightLongPress()" ontouchcancel="cancelFlightLongPress()"
-          title="長按 0.5 秒或點右上角編輯登機證"
           class="relative rounded-2xl bg-[#FAF8F5] border border-[#D5DEE3] overflow-hidden shadow-2xs select-none cursor-pointer">
           <div class="px-4 py-2.5 bg-gradient-to-r from-[#577B8E] to-[#C89674] text-white flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -1755,7 +1689,7 @@
     }
 
     // =========================================================================
-    // 7. SUBVIEW A: 菲律賓遊學須知 (BULLET POINTS + FLOATING STICKY PILLS)
+    // 7. SUBVIEW A: 菲律賓遊學須知
     // =========================================================================
     function renderGuideSubView(container) {
       const guides = [
@@ -1886,7 +1820,7 @@
     }
 
     // =========================================================================
-    // 8. SUBVIEW B: 記帳本 (CROSS-USER SYNC + MY DEBT + COMPACT LEGEND)
+    // 8. SUBVIEW B: 記帳本
     // =========================================================================
     function renderLedgerSubView(container) {
       const all = privateVault.ledger || [];
@@ -2329,7 +2263,6 @@
             </div>
           </div>
 
-          <!-- Quick Category Chips (Tap to select, Long-Press 0.5s to rename/delete) -->
           <div class="flex flex-wrap items-center gap-1.5 select-none">
             <span class="text-[11px] font-bold text-muted">快速類別：</span>
             ${cats.map(c => `
@@ -2575,7 +2508,7 @@
     }
 
     // =========================================================================
-    // 9. SUBVIEW C: 行李清單 (SHIMMER PROGRESS BAR + 1-CLICK RESTORE IN MODAL)
+    // 9. SUBVIEW C: 行李清單
     // =========================================================================
     function renderPackingSubView(container) {
       const items = privateVault.packingItems || [];
@@ -2775,7 +2708,7 @@
     }
 
     // =========================================================================
-    // 10. SUBVIEW D: 美食地圖 & 必買伴手禮 (TWO-ROW MOBILE HEADER + DRAWER)
+    // 10. SUBVIEW D: 美食地圖 & 必買伴手禮
     // =========================================================================
     function renderShopFoodSubView(container) {
       const spots = privateVault.foodSpots || [];
@@ -2789,13 +2722,11 @@
       container.innerHTML = `
         <div class="space-y-3 pb-6">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <!-- Row 1: Full-width clean single-line mode switcher -->
             <div class="grid grid-cols-2 sm:inline-flex p-1 rounded-2xl bg-white hairline">
               <button onclick="shopFoodTabMode='food'; shopFoodDrawerOpen=false; renderMainWorkspace(); lucide.createIcons();" class="px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap text-center transition ${shopFoodTabMode === 'food' ? 'bg-coral text-white shadow-2xs' : 'text-muted hover:text-ink'}">必吃美食與生活地圖</button>
               <button onclick="shopFoodTabMode='shopping'; shopFoodDrawerOpen=false; renderMainWorkspace(); lucide.createIcons();" class="px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap text-center transition ${shopFoodTabMode === 'shopping' ? 'bg-lagoonDark text-white shadow-2xs' : 'text-muted hover:text-ink'}">必買伴手禮</button>
             </div>
 
-            <!-- Row 2 on Mobile / Right side on Desktop: Region/Category Drawer + Manage Category -->
             <div class="flex items-center justify-end gap-1.5 shrink-0 flex-wrap">
               <button onclick="shopFoodDrawerOpen = !shopFoodDrawerOpen; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap">
                 <span>${activeDrawerLabel}</span>
@@ -2834,7 +2765,7 @@
                   <span class="font-extrabold text-ink">${foodRegionFilter === 'ALL' ? `已標記 ${spots.length} 個地點` : `${foodRegionFilter} · ${spots.filter(s => s.region === foodRegionFilter).length} 個地點`}</span>
                   <div class="flex items-center gap-1.5">
                     ${!foodMapCollapsed ? `<button onclick="fitAllFoodMarkersOnMap()" class="px-2.5 py-1 rounded-lg bg-lagoonSoft text-lagoonDark font-extrabold">${foodRegionFilter === 'ALL' ? '總覽地標' : '聚焦此區'}</button>` : ''}
-                    <button onclick="foodMapCollapsed = !foodMapCollapsed; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-1 rounded-lg bg-canvas hairline text-ink flex items-center gap-1 hover:border-lagoon" title="${foodMapCollapsed ? '展開地圖' : '收起地圖'}">
+                    <button onclick="foodMapCollapsed = !foodMapCollapsed; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-1 rounded-lg bg-canvas hairline text-ink flex items-center gap-1 hover:border-lagoon">
                       <i data-lucide="${foodMapCollapsed ? 'chevron-down' : 'minimize-2'}" class="w-3.5 h-3.5"></i>
                       <span class="text-[11px] font-extrabold">${foodMapCollapsed ? '展開' : '收起'}</span>
                     </button>
@@ -3016,7 +2947,7 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">Google Maps 連結（貼上含 @緯度,經度 網址可自動標點）</label>
+            <label class="block text-xs font-bold text-muted mb-1">Google Maps 連結</label>
             <input type="url" name="mapUrl" value="${existing?.mapUrl || ''}" placeholder="https://maps.google.com/..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
           </div>
           <div>
@@ -3209,7 +3140,7 @@
     }
 
     // =========================================================================
-    // 11. TAB 2: 學習課表 (MULTI-WEEK TIMETABLE + HOLIDAY + VOCAB + QUIZ)
+    // 11. TAB 2: 學習課表
     // =========================================================================
     function ensureMultiWeekSchedule() {
       if (!privateVault.scheduleWeeks || !Array.isArray(privateVault.scheduleWeeks) || privateVault.scheduleWeeks.length === 0) {
@@ -3904,12 +3835,7 @@
 
     function ensureIslandPetState() {
       if (!privateVault.islandPet || typeof privateVault.islandPet !== 'object') {
-        privateVault.islandPet = {
-          name: '宿霧小海龜',
-          xp: 20,
-          coconuts: 2,
-          mood: 90
-        };
+        privateVault.islandPet = { name: '宿霧小海龜', xp: 20, coconuts: 2, mood: 90 };
       }
       return privateVault.islandPet;
     }
@@ -3968,7 +3894,6 @@
 
       container.innerHTML = `
         <div class="max-w-xl mx-auto space-y-3">
-          <!-- Topic Filter (Includes 錯題合集) & Pet Coconut / Score Header -->
           <div class="flex items-center justify-between gap-2">
             <select onchange="quizTopicFilter=this.value; quizIndex=0; quizCardFlipped=false; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink">
               ${topics.map(tp => {
@@ -3982,7 +3907,6 @@
             </div>
           </div>
 
-          <!-- 4 Interactive Game Modes (Including Island Pet Raising Game) -->
           <div class="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white hairline">
             ${[
               { id: 'mcq', label: '四選一' },
@@ -4017,7 +3941,7 @@
                 <span class="px-2.5 py-0.5 rounded-full bg-white hairline font-extrabold text-lagoonDark">${st.title}</span>
                 <span class="font-mono font-extrabold text-coralDark">XP ${pet.xp || 0} / ${st.nextXp} · 心情 ${pet.mood || 90}%</span>
               </div>
-              <div onclick="petIslandCompanion()" class="py-3 text-5xl sm:text-6xl cursor-pointer select-none active:scale-110 transition inline-block" title="點擊摸摸牠">${st.emoji}</div>
+              <div onclick="petIslandCompanion()" class="py-3 text-5xl sm:text-6xl cursor-pointer select-none active:scale-110 transition inline-block">${st.emoji}</div>
               <div>
                 <div class="text-base font-black text-ink">${pet.name}</div>
                 <p class="text-xs text-muted mt-0.5">${st.desc}</p>
@@ -4246,7 +4170,7 @@
     }
 
     // =========================================================================
-    // 12. TAB 3: 旅遊跳島 (ENGLISH-FIRST + INTEGRATED HOTEL + PACKING)
+    // 12. TAB 3: 旅遊跳島
     // =========================================================================
     async function autoTranslateMultiLang(text, langs = ['en']) {
       const out = {};
@@ -4347,7 +4271,6 @@
             </div>
           ` : ''}
 
-          <!-- Single Editorial Island Hero Cover (Top Action Bar includes + Plan / + Expense / + Item) -->
           <div class="rounded-3xl bg-gradient-to-br from-[#E7EFF3] via-[#FAF9F7] to-[#F8EDE7] border border-[#D8E2E8] p-4 sm:p-5 space-y-3 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="px-3 py-1 rounded-full bg-coralSoft text-coralDark text-[10.5px] font-extrabold tracking-wide uppercase">${trip.region || 'ISLAND HOPPING'}</span>
@@ -4397,7 +4320,6 @@
             ` : ''}
           </div>
 
-          <!-- Full-Width 3-Tab Switcher (No Horizontal Scroll Needed) -->
           <div class="grid grid-cols-3 p-1 rounded-2xl bg-white/95 hairline shadow-2xs">
             <button onclick="travelSubTab='itinerary'; renderMainWorkspace(); lucide.createIcons();" class="py-2 px-1 rounded-xl text-xs font-extrabold transition text-center ${travelSubTab === 'itinerary' ? 'bg-lagoonDark text-white shadow-2xs' : 'text-muted hover:text-ink'}">
               Itinerary (${(trip.itinerary || []).length})
@@ -4411,7 +4333,6 @@
           </div>
 
           ${travelSubTab === 'itinerary' ? `
-            <!-- Sub-Layer 1: Tour-Style Itinerary with Integrated Meals & Hotel -->
             <div class="space-y-3">
               <div class="px-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
                 ${dayOptions.map(d => `
@@ -4493,7 +4414,6 @@
               </div>
             </div>
           ` : travelSubTab === 'expenses' ? `
-            <!-- Sub-Layer 2: Group Expenses -->
             <div class="space-y-2.5">
               ${sortedExpenses.map(ex => {
                 const perPerson = Math.round((Number(ex.amountPhp) || 0) / (Number(ex.splitCount) || 1));
@@ -4886,7 +4806,6 @@
             <textarea id="tripNoteInput" name="note" rows="2" class="w-full px-4 py-2.5 rounded-2xl bg-white hairline text-sm">${existing?.note || ''}</textarea>
           </div>
 
-          <!-- Meals Section -->
           <div class="p-3 rounded-2xl bg-white hairline space-y-2">
             <div class="text-xs font-extrabold text-ink">Meals Arrangement (Optional)</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -4896,7 +4815,6 @@
             </div>
           </div>
 
-          <!-- Integrated Hotel Section -->
           <div class="p-3 rounded-2xl bg-lagoonSoft/45 border border-lagoon/25 space-y-2.5">
             <div class="text-xs font-extrabold text-lagoonDark">🏨 Tonight's Hotel &amp; Link (Optional)</div>
             <input type="text" name="hotelName" value="${existing?.hotelName || ''}" placeholder="Hotel / Resort name..." class="w-full px-3.5 py-2.5 rounded-xl bg-white hairline text-xs font-bold" />
@@ -4908,7 +4826,6 @@
             </div>
           </div>
 
-          <!-- Optional Zero-Key AI Multi-Language Translation -->
           <div class="p-3 rounded-2xl bg-white hairline space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-ink">✨ AI Multi-Language Translate</span>
@@ -5197,7 +5114,7 @@
     }
 
     // =========================================================================
-    // 15. TAB 4: SETTINGS & GITHUB GIST SYNC WORKSPACE (USD -> PHP / TWD FX)
+    // 15. TAB 4: SETTINGS & GITHUB GIST SYNC WORKSPACE
     // =========================================================================
     function renderSyncSettingsWorkspace(container) {
       const s = privateVault.settings || {};
@@ -5253,61 +5170,55 @@
 
           <div class="app-card p-5 space-y-3">
             <div>
-              <h3 class="text-base font-extrabold text-ink">手機桌面安裝與資料管理</h3>
-              <p class="text-xs text-muted mt-1 leading-relaxed">將 PhilStudy 安裝至手機桌面，或補齊內建推薦與重置資料。</p>
+              <h3 class="text-base font-extrabold text-ink">內建美食地圖與伴手禮</h3>
+              <p class="text-xs text-muted mt-1 leading-relaxed">一鍵補齊最新 CG 學校周邊、宿霧與薄荷島地圖地點及必買清單。</p>
             </div>
-            <button type="button" onclick="triggerNativePwaInstall()" class="w-full py-3 rounded-2xl bg-ink text-white text-xs font-extrabold hover:opacity-90 transition flex items-center justify-center gap-1.5">
-              <i data-lucide="download" class="w-4 h-4"></i><span>一鍵安裝 App 至手機桌面</span>
+            <button type="button" onclick="syncBuiltinFoodAndShopItems()" class="w-full py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">
+              更新內建地圖與伴手禮推薦
             </button>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <button type="button" onclick="mergeBuiltInRecommendationsNow()" class="flex-1 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">
-                補齊最新內建地圖與伴手禮
-              </button>
-              <button type="button" onclick="resetCurrentVaultToCleanState()" class="flex-1 py-3 rounded-2xl bg-coralSoft text-coralDark text-xs font-extrabold hover:bg-coral hover:text-white transition">
-                清空全部資料
-              </button>
+          </div>
+
+          <div class="app-card p-5 space-y-3">
+            <div>
+              <h3 class="text-base font-extrabold text-ink">重置為空白狀態</h3>
+              <p class="text-xs text-muted mt-1 leading-relaxed">清空所有課表、單字、記帳、地圖與行程。</p>
             </div>
+            <button type="button" onclick="resetCurrentVaultToCleanState()" class="w-full py-3 rounded-2xl bg-coralSoft text-coralDark text-xs font-extrabold hover:bg-coral hover:text-white transition">
+              清空全部資料
+            </button>
           </div>
         </div>
       `;
     }
 
-    async function triggerNativePwaInstall() {
-      if (window.__deferredInstallPrompt) {
-        window.__deferredInstallPrompt.prompt();
-        const choice = await window.__deferredInstallPrompt.userChoice;
-        window.__deferredInstallPrompt = null;
-        if (choice?.outcome === 'accepted') showToast('正在安裝 PhilStudy 至手機桌面...');
-        return;
-      }
-      showToast('請點瀏覽器選單「新增頁面至 → 主螢幕」（若桌面已有舊圖示請先長按移除）');
-    }
-
-    async function mergeBuiltInRecommendationsNow() {
-      const deletedSet = new Set(privateVault.deletedIds || []);
-      let addedSpots = 0;
-      let addedShop = 0;
+    async function syncBuiltinFoodAndShopItems() {
       const existingSpotIds = new Set((privateVault.foodSpots || []).map(s => s.id));
+      const existingSpotNames = new Set((privateVault.foodSpots || []).map(s => s.name));
+      let addedSpots = 0;
       DEFAULT_PRIVATE_VAULT.foodSpots.forEach(s => {
-        if (!deletedSet.has(s.id) && !existingSpotIds.has(s.id)) {
-          privateVault.foodSpots.push(JSON.parse(JSON.stringify(s)));
+        if (!existingSpotIds.has(s.id) && !existingSpotNames.has(s.name)) {
+          privateVault.foodSpots.push({ ...s });
+          if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
+          if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
           addedSpots += 1;
         }
-        if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
-        if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
       });
+
       const existingShopIds = new Set((privateVault.shoppingItems || []).map(i => i.id));
+      const existingShopNames = new Set((privateVault.shoppingItems || []).map(i => i.name));
+      let addedShops = 0;
       DEFAULT_PRIVATE_VAULT.shoppingItems.forEach(i => {
-        if (!deletedSet.has(i.id) && !existingShopIds.has(i.id)) {
-          privateVault.shoppingItems.push(JSON.parse(JSON.stringify(i)));
-          addedShop += 1;
+        if (!existingShopIds.has(i.id) && !existingShopNames.has(i.name)) {
+          privateVault.shoppingItems.push({ ...i });
+          if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
+          addedShops += 1;
         }
-        if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
       });
+
       await persistPrivateVault();
-      renderMainWorkspace();
+      renderAppShell();
       lucide.createIcons();
-      showToast(`已補齊 ${addedSpots} 個地圖地點與 ${addedShop} 項伴手禮！`);
+      showToast(addedSpots + addedShops > 0 ? `已補齊 ${addedSpots} 個地點與 ${addedShops} 項伴手禮！` : '目前已是最新完整推薦清單！');
     }
 
     async function resetCurrentVaultToCleanState() {
@@ -5770,29 +5681,35 @@
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
       if (!Array.isArray(privateVault.deletedIds)) privateVault.deletedIds = [];
       const deletedSet = new Set(privateVault.deletedIds);
+
       if (!Array.isArray(privateVault.foodSpots)) privateVault.foodSpots = [];
       const existingSpotIds = new Set(privateVault.foodSpots.map(s => s.id));
-      let mergedBuiltIns = false;
+      const existingSpotNames = new Set(privateVault.foodSpots.map(s => s.name));
+      let mergedBuiltinCount = 0;
       DEFAULT_PRIVATE_VAULT.foodSpots.forEach(s => {
-        if (!deletedSet.has(s.id) && !existingSpotIds.has(s.id)) {
+        if (!deletedSet.has(s.id) && !existingSpotIds.has(s.id) && !existingSpotNames.has(s.name)) {
           privateVault.foodSpots.push(JSON.parse(JSON.stringify(s)));
-          mergedBuiltIns = true;
+          if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
+          if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
+          mergedBuiltinCount += 1;
         }
-        if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
-        if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
       });
+
       if (!Array.isArray(privateVault.shoppingItems)) privateVault.shoppingItems = [];
       const existingShopIds = new Set(privateVault.shoppingItems.map(i => i.id));
+      const existingShopNames = new Set(privateVault.shoppingItems.map(i => i.name));
       DEFAULT_PRIVATE_VAULT.shoppingItems.forEach(i => {
-        if (!deletedSet.has(i.id) && !existingShopIds.has(i.id)) {
+        if (!deletedSet.has(i.id) && !existingShopIds.has(i.id) && !existingShopNames.has(i.name)) {
           privateVault.shoppingItems.push(JSON.parse(JSON.stringify(i)));
-          mergedBuiltIns = true;
+          if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
+          mergedBuiltinCount += 1;
         }
-        if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
       });
-      if (mergedBuiltIns) {
-        await LocalDB.set(getVaultStorageKey(), privateVault);
+
+      if (mergedBuiltinCount > 0) {
+        LocalDB.set(getVaultStorageKey(), privateVault).catch(() => {});
       }
+
       if (!privateVault.timetablePeriods) privateVault.timetablePeriods = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.timetablePeriods));
       if (!privateVault.scheduleGrid) privateVault.scheduleGrid = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.scheduleGrid));
       ensureMultiWeekSchedule();
