@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="PhilStudy" />
   <title>PhilStudy — Philippine Study & Island Life</title>
 
-  <!-- Fonts: Instrument Serif + Inter + Noto Sans TC -->
+  <!-- Fonts: Alex Brush + Instrument Serif + Inter + Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -199,6 +199,7 @@
             fontFamily: {
               sans: ['"Inter"', '"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
               serif: ['"Instrument Serif"', '"Noto Sans TC"', 'serif'],
+              hand: ['"Alex Brush"', 'cursive'],
             },
             colors: {
               canvas: '#F6F8F9',
@@ -358,8 +359,8 @@
 
   <!-- Top App Header -->
   <header class="sticky top-0 z-30 bg-canvas/90 backdrop-blur-xl hairline-b">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[54px] flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[60px] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#132A3A] via-[#1D4157] to-[#2D5A70] border border-[#F3D6BD]/30 flex items-center justify-center shadow-sm shrink-0 relative overflow-hidden">
           <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="24" cy="11.5" r="4.2" fill="url(#brandSunGrad)" />
@@ -374,16 +375,16 @@
             </defs>
           </svg>
         </div>
-        <div>
-          <div class="font-serif text-xl font-bold text-ink leading-none tracking-tight">PhilStudy</div>
-          <div class="text-[9px] font-bold tracking-[0.18em] text-muted uppercase mt-0.5">STUDY &amp; ISLAND LIFE</div>
+        <div class="flex flex-col justify-center min-w-0">
+          <div class="font-hand font-bold text-[28px] sm:text-[32px] text-[#102330] drop-shadow-[0_1px_0_rgba(106,143,163,0.28)] tracking-[0.02em] leading-none pb-0.5 pr-1">PhilStudy</div>
+          <div class="flex items-center gap-1 mt-1">
+            <span class="w-2.5 h-[1px] bg-coral/80 shrink-0"></span>
+            <span class="text-[7px] sm:text-[7.5px] font-extrabold tracking-[0.2em] text-muted uppercase leading-none whitespace-nowrap">ISLAND STUDY</span>
+          </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="activeUserPillBtn" onclick="openUserProfileSwitcherSheet()" class="pl-1.5 pr-2.5 py-1 rounded-full bg-lagoonSoft/85 hover:bg-lagoonSoft border border-lagoon/20 flex items-center gap-1.5 text-xs font-extrabold text-lagoonDark transition active:scale-95" title="切換或輸入使用者">
-          <span id="activeUserAvatarBadge" class="w-6 h-6 rounded-full bg-white/90 flex items-center justify-center text-sm leading-none overflow-hidden shrink-0">🐶</span>
-          <span id="activeUserNameLabel" class="max-w-[72px] truncate">我</span>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i>
         </button>
 
