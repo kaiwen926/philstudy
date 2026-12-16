@@ -30,7 +30,8 @@
   <script>
     (function setupPwaIconAndManifest() {
       try {
-        function renderLogoPng(size) {
+        // Full-bleed Hand-Drawn Watercolor Island & Handwritten Typography App Icon (External Home Screen Icon)
+        function renderWatercolorAppIconPng(size) {
           const c = document.createElement('canvas');
           c.width = size;
           c.height = size;
@@ -38,100 +39,155 @@
           const s = size / 512;
           ctx.scale(s, s);
 
-          // 1. Deep Midnight Ocean Background with Subtle Warm Rim
-          const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
-          bgGrad.addColorStop(0, '#132A3A');
-          bgGrad.addColorStop(0.55, '#1D4157');
-          bgGrad.addColorStop(1, '#2D5A70');
-          ctx.fillStyle = bgGrad;
+          // 1. Warm Cream Paper Base + Full-Bleed Watercolor Washes (No White Margin)
+          ctx.fillStyle = '#FAF6F0';
+          ctx.fillRect(0, 0, 512, 512);
+
+          const washTopLeft = ctx.createRadialGradient(75, 75, 10, 95, 95, 250);
+          washTopLeft.addColorStop(0, 'rgba(236, 196, 152, 0.58)');
+          washTopLeft.addColorStop(0.6, 'rgba(242, 214, 182, 0.25)');
+          washTopLeft.addColorStop(1, 'rgba(250, 246, 240, 0)');
+          ctx.fillStyle = washTopLeft;
+          ctx.fillRect(0, 0, 512, 512);
+
+          const washTopRight = ctx.createRadialGradient(435, 80, 10, 420, 95, 260);
+          washTopRight.addColorStop(0, 'rgba(232, 174, 162, 0.56)');
+          washTopRight.addColorStop(0.6, 'rgba(238, 198, 188, 0.24)');
+          washTopRight.addColorStop(1, 'rgba(250, 246, 240, 0)');
+          ctx.fillStyle = washTopRight;
+          ctx.fillRect(0, 0, 512, 512);
+
+          const washBottomLeft = ctx.createRadialGradient(70, 445, 10, 90, 430, 240);
+          washBottomLeft.addColorStop(0, 'rgba(148, 194, 198, 0.56)');
+          washBottomLeft.addColorStop(0.65, 'rgba(176, 212, 214, 0.22)');
+          washBottomLeft.addColorStop(1, 'rgba(250, 246, 240, 0)');
+          ctx.fillStyle = washBottomLeft;
+          ctx.fillRect(0, 0, 512, 512);
+
+          const washBottomRight = ctx.createRadialGradient(440, 450, 10, 420, 430, 240);
+          washBottomRight.addColorStop(0, 'rgba(234, 192, 156, 0.52)');
+          washBottomRight.addColorStop(1, 'rgba(250, 246, 240, 0)');
+          ctx.fillStyle = washBottomRight;
+          ctx.fillRect(0, 0, 512, 512);
+
+          const washCenter = ctx.createRadialGradient(260, 180, 15, 260, 185, 195);
+          washCenter.addColorStop(0, 'rgba(235, 178, 166, 0.48)');
+          washCenter.addColorStop(0.55, 'rgba(236, 196, 154, 0.28)');
+          washCenter.addColorStop(1, 'rgba(250, 246, 240, 0)');
+          ctx.fillStyle = washCenter;
+          ctx.fillRect(0, 0, 512, 512);
+
+          // 2. Lagoon Water & Sandy Island Mound
+          const waterGrad = ctx.createLinearGradient(95, 245, 415, 315);
+          waterGrad.addColorStop(0, 'rgba(156, 202, 206, 0.65)');
+          waterGrad.addColorStop(0.5, 'rgba(136, 188, 194, 0.72)');
+          waterGrad.addColorStop(1, 'rgba(164, 206, 208, 0.55)');
+          ctx.fillStyle = waterGrad;
           ctx.beginPath();
-          ctx.roundRect(0, 0, 512, 512, 116);
+          ctx.ellipse(256, 286, 168, 34, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          // Soft Champagne-Gold Inner Hairline Frame
-          ctx.strokeStyle = 'rgba(243, 214, 189, 0.28)';
-          ctx.lineWidth = 3;
+          ctx.fillStyle = '#EED4A6';
           ctx.beginPath();
-          ctx.roundRect(24, 24, 464, 464, 96);
+          ctx.ellipse(235, 266, 118, 24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#332C28';
+          ctx.lineWidth = 2.4;
           ctx.stroke();
 
-          // 2. Warm Sunset Coral-Gold Sun with Ambient Halo
-          const haloGrad = ctx.createRadialGradient(332, 174, 24, 332, 174, 130);
-          haloGrad.addColorStop(0, 'rgba(232, 157, 114, 0.42)');
-          haloGrad.addColorStop(1, 'rgba(232, 157, 114, 0)');
-          ctx.fillStyle = haloGrad;
+          // 3. Hand-Drawn Palm Tree & Island Hut
+          ctx.fillStyle = '#B88964';
           ctx.beginPath();
-          ctx.arc(332, 174, 130, 0, Math.PI * 2);
-          ctx.fill();
-
-          const sunGrad = ctx.createLinearGradient(290, 125, 375, 225);
-          sunGrad.addColorStop(0, '#F5CBA7');
-          sunGrad.addColorStop(1, '#D48A6A');
-          ctx.fillStyle = sunGrad;
-          ctx.beginPath();
-          ctx.arc(332, 174, 52, 0, Math.PI * 2);
-          ctx.fill();
-
-          // 3. Minimalist Geometric Island Twin Peaks Silhouette
-          const islandGrad = ctx.createLinearGradient(110, 220, 390, 345);
-          islandGrad.addColorStop(0, '#78A2B5');
-          islandGrad.addColorStop(1, '#4D7286');
-          ctx.fillStyle = islandGrad;
-          ctx.beginPath();
-          ctx.moveTo(96, 332);
-          ctx.quadraticCurveTo(182, 204, 258, 294);
-          ctx.quadraticCurveTo(318, 242, 416, 332);
+          ctx.moveTo(166, 264);
+          ctx.quadraticCurveTo(162, 185, 194, 118);
+          ctx.lineTo(206, 122);
+          ctx.quadraticCurveTo(178, 188, 184, 264);
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
 
-          // 4. Sculpted Lagoon Waves (Champagne Cream & Misty Teal)
-          ctx.fillStyle = '#F6F8F9';
+          const fronds = [
+            [-68, -14, -34, -30], [-74, 16, -42, -10], [-48, 42, -26, 12],
+            [68, -12, 34, -28], [74, 18, 42, -8], [46, 42, 24, 12], [6, -44, 4, -24]
+          ];
+          fronds.forEach(([dx, dy, cx1, cy1]) => {
+            ctx.fillStyle = '#7C9B72';
+            ctx.beginPath();
+            ctx.moveTo(200, 118);
+            ctx.quadraticCurveTo(200 + cx1, 118 + cy1, 200 + dx, 118 + dy);
+            ctx.quadraticCurveTo(200 + cx1 * 0.7, 118 + cy1 + 14, 200, 118);
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          ctx.fillStyle = '#DFC198';
+          ctx.fillRect(216, 214, 62, 42);
+          ctx.strokeRect(216, 214, 62, 42);
+          ctx.fillStyle = '#C99E6B';
           ctx.beginPath();
-          ctx.moveTo(76, 338);
-          ctx.bezierCurveTo(155, 304, 232, 366, 312, 336);
-          ctx.bezierCurveTo(366, 316, 408, 326, 436, 344);
-          ctx.bezierCurveTo(378, 394, 274, 412, 184, 392);
-          ctx.bezierCurveTo(132, 380, 96, 360, 76, 338);
+          ctx.moveTo(206, 216);
+          ctx.lineTo(247, 182);
+          ctx.lineTo(288, 216);
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
 
-          ctx.fillStyle = '#9BB8C7';
+          // 4. Sailboat, Open Book & Paper Airplane
+          ctx.fillStyle = '#FFFDF9';
           ctx.beginPath();
-          ctx.moveTo(116, 396);
-          ctx.bezierCurveTo(196, 372, 286, 424, 396, 386);
-          ctx.bezierCurveTo(352, 430, 266, 448, 188, 434);
-          ctx.bezierCurveTo(154, 428, 130, 412, 116, 396);
+          ctx.moveTo(334, 238);
+          ctx.lineTo(334, 196);
+          ctx.lineTo(356, 238);
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
 
-          // 5. Sleek Minimalist Flight Arc & Paper-Plane Dart
-          ctx.strokeStyle = 'rgba(246, 248, 249, 0.72)';
-          ctx.lineWidth = 4;
-          ctx.setLineDash([8, 10]);
+          ctx.strokeStyle = '#332C28';
+          ctx.setLineDash([5, 6]);
           ctx.beginPath();
-          ctx.moveTo(112, 234);
-          ctx.quadraticCurveTo(182, 146, 262, 144);
+          ctx.moveTo(282, 162);
+          ctx.quadraticCurveTo(324, 178, 356, 134);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          ctx.save();
-          ctx.translate(274, 144);
-          ctx.rotate(-0.12);
           ctx.fillStyle = '#FFFFFF';
           ctx.beginPath();
-          ctx.moveTo(22, 0);
-          ctx.lineTo(-14, -11);
-          ctx.lineTo(-7, 0);
-          ctx.lineTo(-14, 11);
+          ctx.moveTo(396, 108);
+          ctx.lineTo(354, 122);
+          ctx.lineTo(368, 130);
+          ctx.lineTo(376, 144);
           ctx.closePath();
           ctx.fill();
-          ctx.restore();
+          ctx.stroke();
+
+          // Open Book on Right
+          ctx.fillStyle = '#FFFDF8';
+          ctx.beginPath();
+          ctx.moveTo(344, 294);
+          ctx.quadraticCurveTo(368, 286, 384, 298);
+          ctx.quadraticCurveTo(402, 286, 424, 294);
+          ctx.lineTo(418, 322);
+          ctx.quadraticCurveTo(398, 314, 384, 324);
+          ctx.quadraticCurveTo(368, 314, 348, 322);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // 5. Large Clear Handwritten Brand Title (External Home Screen Icon)
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#262220';
+          ctx.font = '700 84px "Instrument Serif", Georgia, serif';
+          ctx.fillText('PhilStudy', 256, 408);
+
+          ctx.font = 'italic 600 28px "Instrument Serif", Georgia, serif';
+          ctx.fillStyle = '#3A3330';
+          ctx.fillText('Philippine Study & Island Life', 256, 452);
 
           return c.toDataURL('image/png');
         }
 
-        const icon192 = renderLogoPng(192);
-        const icon512 = renderLogoPng(512);
+        const icon192 = renderWatercolorAppIconPng(192);
+        const icon512 = renderWatercolorAppIconPng(512);
 
         const linkIcon = document.createElement('link');
         linkIcon.rel = 'icon';
@@ -144,9 +200,10 @@
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
 
-        // Android WebAPK requires HTTPS icon URLs; use clean minimalist resort icon so Samsung Internet installs smoothly
+        // Point manifest icon to same-origin ./app-icon.png (fallback to HTTPS icon if not uploaded yet)
         const pageOrigin = window.location.origin;
         const pagePath = window.location.pathname || '/';
+        const baseDir = pageOrigin + pagePath.replace(/[^/]*$/, '');
         const manifest = {
           id: pageOrigin + pagePath,
           name: 'PhilStudy — 菲律賓遊學與跳島助手',
@@ -155,18 +212,18 @@
           scope: pageOrigin + '/',
           display: 'standalone',
           orientation: 'portrait',
-          background_color: '#132A3A',
-          theme_color: '#132A3A',
+          background_color: '#FAF6F0',
+          theme_color: '#FAF6F0',
           icons: [
             {
-              src: 'https://img.icons8.com/fluency/192/island-on-water.png',
-              sizes: '192x192',
+              src: baseDir + 'app-icon.png',
+              sizes: '512x512',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'https://img.icons8.com/fluency/512/island-on-water.png',
-              sizes: '512x512',
+              src: baseDir + 'app-icon.png',
+              sizes: '192x192',
               type: 'image/png',
               purpose: 'any'
             }
