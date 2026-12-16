@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0B1924" />
+  <meta name="theme-color" content="#11293A" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PhilStudy" />
-  <title>PhilStudy — Philippine Study & Island Life</title>
+  <link rel="manifest" href="./manifest.json" />
+  <title>PhilStudy — 海島遊學誌</title>
 
   <!-- Fonts: Alex Brush + Instrument Serif + Inter + Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,11 +27,11 @@
   <!-- Tesseract.js for Local Schedule OCR -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
-  <!-- Architectural Luxury Archipelago Crest App Icon + PWA Manifest -->
+  <!-- Luxury Architectural Island Crest Icon & Service Worker Setup -->
   <script>
-    (function setupPwaIconAndManifest() {
+    (function setupLuxuryIslandCrest() {
       try {
-        function renderDesignerArchipelagoLogoPng(size) {
+        function renderCrestPng(size) {
           const c = document.createElement('canvas');
           c.width = size;
           c.height = size;
@@ -38,151 +39,106 @@
           const s = size / 512;
           ctx.scale(s, s);
 
-          // 1. Obsidian-Sapphire Deep Velvet Gradient Base
-          const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
-          bgGrad.addColorStop(0, '#09151E');
-          bgGrad.addColorStop(0.5, '#11293A');
-          bgGrad.addColorStop(1, '#1B4357');
-          ctx.fillStyle = bgGrad;
+          // 1. Obsidian-Sapphire Velvet Background
+          const bg = ctx.createLinearGradient(0, 0, 512, 512);
+          bg.addColorStop(0, '#09151E');
+          bg.addColorStop(0.5, '#11293A');
+          bg.addColorStop(1, '#1E465C');
+          ctx.fillStyle = bg;
           ctx.fillRect(0, 0, 512, 512);
 
-          // 2. Subtle Luxury Radial Gold & Lagoon Aura
-          const aura = ctx.createRadialGradient(256, 200, 12, 256, 220, 250);
-          aura.addColorStop(0, 'rgba(244, 207, 168, 0.30)');
-          aura.addColorStop(0.55, 'rgba(77, 134, 156, 0.14)');
-          aura.addColorStop(1, 'rgba(9, 21, 30, 0)');
-          ctx.fillStyle = aura;
+          // Ambient Warm Sun Glow
+          const glow = ctx.createRadialGradient(256, 195, 10, 256, 195, 220);
+          glow.addColorStop(0, 'rgba(247, 212, 181, 0.34)');
+          glow.addColorStop(0.55, 'rgba(212, 138, 106, 0.12)');
+          glow.addColorStop(1, 'rgba(9, 21, 30, 0)');
+          ctx.fillStyle = glow;
           ctx.fillRect(0, 0, 512, 512);
 
-          // 3. Double Champagne-Gold Architectural Frame
-          ctx.strokeStyle = 'rgba(232, 197, 154, 0.42)';
-          ctx.lineWidth = 2;
+          // 2. Double Champagne-Gold Architectural Frame
+          ctx.strokeStyle = 'rgba(243, 214, 189, 0.42)';
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.roundRect(22, 22, 468, 468, 102);
+          ctx.roundRect(24, 24, 464, 464, 98);
           ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(232, 197, 154, 0.16)';
+          ctx.strokeStyle = 'rgba(243, 214, 189, 0.18)';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.roundRect(32, 32, 448, 448, 92);
+          ctx.roundRect(36, 36, 440, 440, 88);
           ctx.stroke();
 
-          // 4. Celestial Compass Ring & Meridian Marks
-          ctx.save();
-          ctx.translate(256, 222);
-          ctx.strokeStyle = 'rgba(232, 197, 154, 0.28)';
-          ctx.lineWidth = 1.5;
+          // 3. Celestial Compass Ring & North Starburst
+          ctx.strokeStyle = 'rgba(243, 214, 189, 0.32)';
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.arc(0, 0, 146, 0, Math.PI * 2);
+          ctx.arc(256, 232, 138, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Fine degree ticks
-          for (let i = 0; i < 36; i++) {
-            const ang = (i * 10 * Math.PI) / 180;
-            const r1 = i % 3 === 0 ? 136 : 141;
-            const r2 = 146;
-            ctx.beginPath();
-            ctx.moveTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
-            ctx.lineTo(Math.cos(ang) * r2, Math.sin(ang) * r2);
-            ctx.stroke();
-          }
-
-          // 4-Point Champagne Starburst Compass Needle
-          ctx.fillStyle = 'rgba(245, 214, 178, 0.85)';
-          const starPoints = [
-            [0, -162], [7, -142], [0, -132], [-7, -142]
-          ];
+          // 4-point Starburst at Top of Compass
+          ctx.fillStyle = '#F7D4B5';
           ctx.beginPath();
-          starPoints.forEach(([x, y], idx) => idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-
-          // 5. Radiant Warm Coral-Gold Horizon Sun
-          const sunGrad = ctx.createLinearGradient(256, 118, 256, 232);
-          sunGrad.addColorStop(0, '#FCE3C5');
-          sunGrad.addColorStop(0.55, '#E4A87E');
-          sunGrad.addColorStop(1, '#C97B59');
-          ctx.fillStyle = sunGrad;
-          ctx.beginPath();
-          ctx.arc(256, 184, 58, 0, Math.PI * 2);
-          ctx.fill();
-
-          // 6. Layered Sculptural Archipelago Peaks (Chocolate Hills & Bohol Cliffs)
-          const backPeak = ctx.createLinearGradient(120, 195, 390, 290);
-          backPeak.addColorStop(0, '#36647A');
-          backPeak.addColorStop(1, '#58899E');
-          ctx.fillStyle = backPeak;
-          ctx.beginPath();
-          ctx.moveTo(118, 272);
-          ctx.quadraticCurveTo(185, 192, 248, 252);
-          ctx.quadraticCurveTo(312, 186, 394, 272);
+          ctx.moveTo(256, 76);
+          ctx.lineTo(262, 90);
+          ctx.lineTo(276, 94);
+          ctx.lineTo(262, 98);
+          ctx.lineTo(256, 112);
+          ctx.lineTo(250, 98);
+          ctx.lineTo(236, 94);
+          ctx.lineTo(250, 90);
           ctx.closePath();
           ctx.fill();
 
-          const frontPeak = ctx.createLinearGradient(145, 215, 365, 285);
-          frontPeak.addColorStop(0, '#1D4256');
-          frontPeak.addColorStop(1, '#2D5E75');
-          ctx.fillStyle = frontPeak;
+          // 4. Coral-Gold Sun Disc
+          const sun = ctx.createLinearGradient(220, 145, 292, 215);
+          sun.addColorStop(0, '#FBE2C8');
+          sun.addColorStop(1, '#D48A6A');
+          ctx.fillStyle = sun;
           ctx.beginPath();
-          ctx.moveTo(142, 276);
-          ctx.quadraticCurveTo(256, 196, 370, 276);
+          ctx.arc(256, 182, 36, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 5. Layered Archipelago Peaks
+          const peak = ctx.createLinearGradient(135, 200, 375, 285);
+          peak.addColorStop(0, '#4E7B91');
+          peak.addColorStop(1, '#7CA6B8');
+          ctx.fillStyle = peak;
+          ctx.beginPath();
+          ctx.moveTo(132, 278);
+          ctx.quadraticCurveTo(204, 192, 258, 252);
+          ctx.quadraticCurveTo(312, 206, 380, 278);
           ctx.closePath();
           ctx.fill();
 
-          // 7. Luxury Ivory & Champagne Lagoon Ribbons
-          const ribbon1 = ctx.createLinearGradient(108, 268, 404, 304);
-          ribbon1.addColorStop(0, '#FAF4EC');
-          ribbon1.addColorStop(0.5, '#F2DFC8');
-          ribbon1.addColorStop(1, '#FAF4EC');
-          ctx.fillStyle = ribbon1;
+          // 6. Sculpted Ivory Lagoon Wave Ribbons
+          const wave = ctx.createLinearGradient(125, 268, 388, 336);
+          wave.addColorStop(0, '#FAF6F0');
+          wave.addColorStop(1, '#E6DDD0');
+          ctx.fillStyle = wave;
           ctx.beginPath();
-          ctx.moveTo(112, 274);
-          ctx.quadraticCurveTo(192, 252, 258, 274);
-          ctx.quadraticCurveTo(324, 294, 400, 270);
-          ctx.quadraticCurveTo(334, 314, 256, 298);
-          ctx.quadraticCurveTo(176, 282, 112, 274);
+          ctx.moveTo(124, 276);
+          ctx.quadraticCurveTo(196, 254, 258, 278);
+          ctx.quadraticCurveTo(320, 300, 388, 274);
+          ctx.quadraticCurveTo(344, 332, 256, 332);
+          ctx.quadraticCurveTo(168, 332, 124, 276);
           ctx.closePath();
           ctx.fill();
 
-          const ribbon2 = ctx.createLinearGradient(132, 302, 380, 336);
-          ribbon2.addColorStop(0, 'rgba(130, 179, 199, 0.75)');
-          ribbon2.addColorStop(1, 'rgba(242, 223, 200, 0.85)');
-          ctx.fillStyle = ribbon2;
-          ctx.beginPath();
-          ctx.moveTo(136, 308);
-          ctx.quadraticCurveTo(212, 294, 276, 312);
-          ctx.quadraticCurveTo(334, 326, 376, 310);
-          ctx.quadraticCurveTo(318, 342, 256, 332);
-          ctx.quadraticCurveTo(188, 322, 136, 308);
-          ctx.closePath();
-          ctx.fill();
-
-          // 8. Editorial Serif Brand Typography & Hairline Dividers
+          // 7. Editorial Serif Monogram
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#F7E3CA';
-          ctx.font = '700 42px "Instrument Serif", Georgia, serif';
-          ctx.fillText('PHILSTUDY', 256, 412);
+          ctx.fillStyle = '#F7D4B5';
+          ctx.font = '700 34px "Instrument Serif", Georgia, serif';
+          ctx.fillText('PHILSTUDY', 256, 418);
 
-          // Flanking Champagne Gold Hairlines + Subtitle
-          ctx.strokeStyle = 'rgba(232, 197, 154, 0.55)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(118, 437);
-          ctx.lineTo(178, 437);
-          ctx.moveTo(334, 437);
-          ctx.lineTo(394, 437);
-          ctx.stroke();
-
-          ctx.fillStyle = '#C9B196';
+          ctx.fillStyle = 'rgba(243, 214, 189, 0.65)';
           ctx.font = '700 13px "Inter", sans-serif';
-          ctx.fillText('ISLAND EDITION', 256, 442);
+          ctx.fillText('I S L A N D   E D I T I O N', 256, 444);
 
           return c.toDataURL('image/png');
         }
 
-        const icon192 = renderDesignerArchipelagoLogoPng(192);
-        const icon512 = renderDesignerArchipelagoLogoPng(512);
+        const icon192 = renderCrestPng(192);
+        const icon512 = renderCrestPng(512);
 
         const linkIcon = document.createElement('link');
         linkIcon.rel = 'icon';
@@ -194,17 +150,6 @@
         appleIcon.rel = 'apple-touch-icon';
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
-
-        const mLink = document.createElement('link');
-        mLink.rel = 'manifest';
-        mLink.href = './manifest.json';
-        document.head.appendChild(mLink);
-
-        window.__deferredInstallPrompt = null;
-        window.addEventListener('beforeinstallprompt', (e) => {
-          e.preventDefault();
-          window.__deferredInstallPrompt = e;
-        });
 
         if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -369,21 +314,19 @@
   <!-- Top App Header -->
   <header class="sticky top-0 z-30 bg-canvas/90 backdrop-blur-xl hairline-b pt-[env(safe-area-inset-top,0px)]">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-[64px] flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <!-- Luxury Compass & Archipelago Crest Emblem -->
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#09151E] via-[#11293A] to-[#1B4357] border border-[#E8C59A]/45 flex items-center justify-center shadow-sm shrink-0 relative overflow-hidden">
-          <svg viewBox="0 0 40 40" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="20" cy="19" r="13.5" stroke="#E8C59A" stroke-opacity="0.32" stroke-width="0.9" stroke-dasharray="1.5 2.2" />
-            <path d="M20 3.5L21 5.6L20 6.6L19 5.6L20 3.5Z" fill="#F5D6B2" />
-            <circle cx="20" cy="15.5" r="5.2" fill="url(#crestSunGrad)" />
-            <path d="M8.5 23.5Q14.5 16.5 20 21.5Q25.5 16 31.5 23.5Z" fill="#4C7D94" />
-            <path d="M11 24Q20 17 29 24Z" fill="#1D4256" />
-            <path d="M8 24.2C14.5 22 20 26.5 26 24C29 22.8 31 23.5 32.5 24.5C27.5 28 19.5 27.2 13 25.6C10.5 25 9 24.6 8 24.2Z" fill="#FAF4EC" />
-            <path d="M11 27.5C17 26.2 22.5 29.2 29.5 27.5C25.5 30.2 16.5 29.8 11 27.5Z" fill="#82B3C7" fill-opacity="0.8" />
+      <div class="flex items-center gap-2 min-w-0">
+        <!-- Luxury Architectural Island Crest Brand Mark -->
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#09151E] via-[#11293A] to-[#1E465C] border border-[#F3D6BD]/40 flex items-center justify-center shadow-sm shrink-0 relative overflow-hidden">
+          <svg viewBox="0 0 36 36" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="18" cy="18" r="13.5" stroke="#F3D6BD" stroke-opacity="0.32" stroke-width="0.8" />
+            <path d="M18 3.2L18.7 4.8L20.3 5.5L18.7 6.2L18 7.8L17.3 6.2L15.7 5.5L17.3 4.8L18 3.2Z" fill="#FBE2C8" />
+            <circle cx="18" cy="13.2" r="3.6" fill="url(#luxurySunGrad)" />
+            <path d="M7.5 22.8Q13.5 14.5 18.2 20.2Q22.8 16 28.5 22.8Z" fill="#6390A6" />
+            <path d="M6.8 22.6C12.5 20.6 17.5 24.8 23.2 22.5C26.2 21.3 28 22 29.2 23C25.5 27.6 19.5 28.8 13.5 27.5C10.2 26.8 7.8 24.8 6.8 22.6Z" fill="#FAF6F0" />
             <defs>
-              <linearGradient id="crestSunGrad" x1="20" y1="10" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#FCE3C5" />
-                <stop offset="1" stop-color="#C97B59" />
+              <linearGradient id="luxurySunGrad" x1="14.5" y1="9.5" x2="21.5" y2="17" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FBE2C8" />
+                <stop offset="1" stop-color="#D48A6A" />
               </linearGradient>
             </defs>
           </svg>
@@ -419,7 +362,7 @@
     <main id="mainAppContainer" class="flex-1 min-w-0 min-h-[75vh]"></main>
   </div>
 
-  <!-- Fixed Bottom Native App Navigation Bar -->
+  <!-- Fixed Bottom Native App Navigation Bar (Mobile / Tablet Only) -->
   <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/92 backdrop-blur-xl hairline-t pb-[env(safe-area-inset-bottom,0px)]">
     <div id="bottomNavGrid" class="max-w-3xl mx-auto grid grid-cols-4 h-16 px-1"></div>
   </nav>
@@ -471,7 +414,7 @@
 
   <script>
     // =========================================================================
-    // 1. LOCAL INDEXEDDB ENGINE
+    // 1. LOCAL INDEXEDDB ENGINE (INSTANT OFFLINE LOAD & MULTI-PHOTO STORAGE)
     // =========================================================================
     const LocalDB = {
       dbName: 'PhilStudyDB_v2',
@@ -558,6 +501,7 @@
     };
 
     const CHART_COLORS = ['#6A8FA3', '#D48A6A', '#C49B45', '#5B6AA8', '#6B9E78', '#A66E8E', '#568EA3', '#8C7A6B'];
+
     const todayStr = () => new Date().toISOString().slice(0, 10);
     const nowTimeStr = () => new Date().toTimeString().slice(0, 5);
 
@@ -650,7 +594,7 @@
         { id: 'fd-cg-2', name: 'AA BBQ（Banilad 分店）', cat: '在地路邊美食', region: 'CG 學校周邊 (Banilad)', note: 'CG 學生下課聚餐首選！自己夾烤肉串、烤魷魚、烤雞腿與蒜頭飯再交給櫃台現烤，人均 ₱200～300 吃超飽。', mapUrl: 'https://maps.google.com/?q=AA+BBQ+Banilad+Cebu', lat: 10.3389, lng: 123.9118, photos: [] },
         { id: 'fd-cg-3', name: 'Matias BBQ（AS Fortuna）', cat: '在地路邊美食', region: 'CG 學校周邊 (Banilad)', note: '在地人超愛的老字號炭烤店，煙燻烤雞腿與烤豬肉串香氣十足，價格平實且上菜快。', mapUrl: 'https://maps.google.com/?q=Matias+BBQ+AS+Fortuna+Mandaue', lat: 10.3432, lng: 123.9185, photos: [] },
         { id: 'fd-cg-4', name: 'Tree Shade Spa（AS Fortuna）', cat: '按摩 SPA', region: 'CG 學校周邊 (Banilad)', note: '離 CG 非常近的質感平價 SPA，環境乾淨安靜，熱石與精油按摩 1 小時約 ₱550～650，周末放鬆必去。', mapUrl: 'https://maps.google.com/?q=Tree+Shade+Spa+AS+Fortuna+Cebu', lat: 10.3421, lng: 123.9162, photos: [] },
-        { id: 'fd-cg-5', name: 'Bo’s Coffee（Oakridge 園區）', cat: '網美咖啡廳', region: 'CG 學校周邊 (Banilad)', note: 'Oakridge 商辦園區綠意多、冷氣涼且座位寬敞，適合週末帶筆電或課本複習單字。', mapUrl: 'https://maps.google.com/?q=Oakridge+Business+Park+Cebu', lat: 10.3415, lng: 123.9178, photos: [] },
+        { id: 'fd-cg-5', name: 'Dunkin / Bo’s Coffee（Oakridge 園區）', cat: '網美咖啡廳', region: 'CG 學校周邊 (Banilad)', note: 'Oakridge 商辦園區綠意多、冷氣涼且座位寬敞，適合週末帶筆電或課本複習單字。', mapUrl: 'https://maps.google.com/?q=Oakridge+Business+Park+Cebu', lat: 10.3415, lng: 123.9178, photos: [] },
         { id: 'fd-1', name: 'Pungko-pungko sa Fuente', cat: '在地路邊美食', region: '宿霧市區', note: '手抓炸豬五花、炸春捲配洋蔥醋醬＋懸掛米飯 Puso，一餐不到 ₱100 吃到撐（建議挑人潮多剛起鍋的攤位）。', mapUrl: 'https://maps.google.com/?q=Pungko-pungko+sa+Fuente+Cebu', lat: 10.3106, lng: 123.8935, photos: [] },
         { id: 'fd-2', name: 'Sugbo Mercado 週末夜市（IT Park）', cat: '夜市美食', region: 'IT Park', note: '每週五六日營業，必吃現烤牛肉串、Mango Float 芒果冰沙與焗烤扇貝，環境乾淨有座位且有駐唱。', mapUrl: 'https://maps.google.com/?q=Sugbo+Mercado+IT+Park+Cebu', lat: 10.3301, lng: 123.9062, photos: [] },
         { id: 'fd-3', name: 'Choobi Choobi（蒜頭蝦專賣）', cat: '海鮮餐廳', region: '宿霧市區', note: '招牌「蝦子在袋子裡（Shrimp in a Bag）」選奶油蒜蓉口味超下飯，點一鍋白飯就能配好幾碗。', mapUrl: 'https://maps.google.com/?q=Choobi+Choobi+Ayala+Center+Cebu', lat: 10.3181, lng: 123.9056, photos: [] },
@@ -767,9 +711,9 @@
     let tripsMap = {};
     let isGuestIsolatedSession = false;
 
-    let activeBottomTab = 'life';
-    let activeLifeSub = 'guide';
-    let activeStudySub = 'schedule';
+    let activeBottomTab = 'life';     // 'life' | 'study' | 'travel' | 'settings'
+    let activeLifeSub = 'guide';      // 'guide' | 'ledger' | 'packing' | 'shopfood'
+    let activeStudySub = 'schedule';  // 'schedule' | 'vocab' | 'quiz'
     let activeTripId = null;
 
     let schoolFlightsExpanded = false;
@@ -879,8 +823,30 @@
     }
 
     // =========================================================================
-    // 5. PERSISTENCE, CLOUD SYNC ENGINE & IMAGE / AI HELPERS
+    // 5. UNIFIED COLLAPSIBLE COMBO-SELECT HELPER & CLOUD SYNC ENGINE
     // =========================================================================
+    function renderComboInput({ id, name, value = '', placeholder = '', options = [], required = false, inputClass = 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-sm font-bold', extraAttrs = '', onSelectExtra = '' }) {
+      const safeOpts = Array.from(new Set((options || []).filter(Boolean)));
+      return `
+        <div class="relative flex items-center w-full">
+          <input type="text" id="${id}" name="${name}" ${required ? 'required' : ''} value="${String(value || '').replace(/"/g, '&quot;')}" placeholder="${placeholder}" ${extraAttrs} class="${inputClass}" />
+          <button type="button" onclick="const el=document.getElementById('${id}'); el.value=''; el.focus();"
+            class="absolute right-7 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold z-10" title="清空內容">×</button>
+          <select aria-label="${placeholder || name}" onchange="if(this.value){ const inp=document.getElementById('${id}'); inp.value=this.value; ${onSelectExtra} this.selectedIndex=0; }"
+            class="absolute right-0 top-0 bottom-0 w-8 opacity-0 cursor-pointer z-20">
+            <option value="">選擇常見選項...</option>
+            ${safeOpts.map(opt => {
+              const parts = String(opt).split('||');
+              const val = parts[0];
+              const lbl = parts[1] || parts[0];
+              return `<option value="${val.replace(/"/g, '&quot;')}">${lbl}</option>`;
+            }).join('')}
+          </select>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-muted absolute right-2.5 pointer-events-none"></i>
+        </div>
+      `;
+    }
+
     function updateSyncBadge(status, label) {
       const dot = document.getElementById('syncDot');
       const txt = document.getElementById('syncLabel');
@@ -1422,7 +1388,7 @@
     }
 
     // =========================================================================
-    // 6. TAB 1: 遊學生活
+    // 6. TAB 1: 遊學生活 (SCHOOL CARD + COLLAPSIBLE SELECTORS + SUB-TABS)
     // =========================================================================
     function startFlightLongPress(flightId, targetType, parentId = '') {
       clearTimeout(flightLongPressTimer);
@@ -1439,6 +1405,7 @@
       return `
         <div onmousedown="startFlightLongPress('${flight.id}', '${targetType}', '${parentId}')" onmouseup="cancelFlightLongPress()" onmouseleave="cancelFlightLongPress()"
           ontouchstart="startFlightLongPress('${flight.id}', '${targetType}', '${parentId}')" ontouchend="cancelFlightLongPress()" ontouchcancel="cancelFlightLongPress()"
+          title="長按 0.5 秒或點右上角編輯登機證"
           class="relative rounded-2xl bg-[#FAF8F5] border border-[#D5DEE3] overflow-hidden shadow-2xs select-none cursor-pointer">
           <div class="px-4 py-2.5 bg-gradient-to-r from-[#577B8E] to-[#C89674] text-white flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -1594,90 +1561,65 @@
 
     function openEditSchoolProfileSheet() {
       const sp = privateVault.schoolProfile;
-      const isDefaultName = !sp.schoolName || sp.schoolName === '點擊編輯語言學校名稱';
-      const isDefaultCourse = !sp.courseType || sp.courseType === '點擊設定課程與遊學日期';
+      const isDefaultName = !sp.schoolName || sp.schoolName.includes('點擊編輯');
+      const isDefaultCourse = !sp.courseType || sp.courseType.includes('點擊設定');
       const isDefaultCity = !sp.city || sp.city === '宿霧 / 碧瑤';
 
       const commonSchools = [
-        { name: 'CG Academy（Banilad / Sparta）', city: '宿霧 Cebu' },
-        { name: 'CIA Language Academy', city: '宿霧 Mactan' },
-        { name: 'SMEAG Capital / Encanto', city: '宿霧 Cebu' },
-        { name: 'EV Academy', city: '宿霧 Cebu' },
-        { name: 'CPI 語言學校', city: '宿霧 Cebu' },
-        { name: 'QQ English（IT Park / Seafront）', city: '宿霧 Cebu' },
-        { name: 'Cella 語言學校', city: '宿霧 Cebu' },
-        { name: 'PINES 語言學校', city: '碧瑤 Baguio' },
-        { name: 'BECI 語言學校', city: '碧瑤 Baguio' }
+        { name: 'CG Banilad', city: '宿霧' },
+        { name: 'CG Sparta', city: '宿霧' },
+        { name: 'CIA Language Academy', city: '宿霧' },
+        { name: 'SMEAG Capital / Encanto', city: '宿霧' },
+        { name: 'EV Academy', city: '宿霧' },
+        { name: 'CPI 語言學校', city: '宿霧' },
+        { name: 'QQ English (IT Park / Beach)', city: '宿霧' },
+        { name: 'Cella 語言學校', city: '宿霧' },
+        { name: 'I.Breeze 語言學校', city: '宿霧' },
+        { name: 'Philinter 語言學校', city: '宿霧' },
+        { name: 'PINES 語言學校', city: '碧瑤' },
+        { name: 'BECI 語言學校', city: '碧瑤' },
+        { name: 'MONOL 語言學校', city: '碧瑤' },
+        { name: 'WALES 語言學校', city: '碧瑤' },
+        { name: 'CIP 語言學校', city: '克拉克' }
       ];
-      const commonCourses = ['斯巴達 ESL', '半斯巴達 ESL', '密集口說 Power Speaking', 'IELTS 雅思保證班', 'TOEIC 多益課程', '商業英文 Business'];
+      const commonCities = ['宿霧', '碧瑤', '克拉克', '薄荷島', '馬尼拉', '怡朗'];
+      const commonCourses = ['斯巴達 ESL', '半斯巴達 ESL', '密集口說 Power Speaking', 'IELTS 雅思保證班', 'TOEIC 多益課程', '商業英文 Business', '親子遊學課程'];
 
       openBottomSheet('編輯語言學校與遊學日期', `
         <form onsubmit="submitEditSchoolProfile(event)" class="space-y-3.5">
-          <div class="space-y-1.5">
-            <div class="text-[11px] font-bold text-muted">快速點選常見語言學校（也可下方自行輸入）：</div>
-            <div class="flex flex-wrap gap-1.5">
-              ${commonSchools.map(s => `
-                <button type="button" onclick="document.getElementById('editSchoolNameInp').value='${s.name}'; document.getElementById('editSchoolCityInp').value='${s.city}';"
-                  class="px-2.5 py-1 rounded-full bg-white hairline hover:border-lagoonDark text-[11px] font-extrabold text-ink transition active:scale-95">
-                  ${s.name.split('（')[0]}
-                </button>
-              `).join('')}
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">語言學校名稱 *（點右側 ⌄ 選擇或直接輸入）</label>
+            <div class="relative flex items-center">
+              <input type="text" id="schoolNameInput" name="schoolName" required value="${isDefaultName ? '' : sp.schoolName}" placeholder="選擇常見學校或自行輸入..." class="w-full pl-4 pr-16 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+              <button type="button" onclick="const el=document.getElementById('schoolNameInput'); el.value=''; el.focus();" class="absolute right-8 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold z-10" title="清空">×</button>
+              <select aria-label="選擇常見語言學校" onchange="if(this.value){ const [n,c]=this.value.split('||'); document.getElementById('schoolNameInput').value=n; if(c) document.getElementById('schoolCityInput').value=c; this.selectedIndex=0; }"
+                class="absolute right-0 top-0 bottom-0 w-9 opacity-0 cursor-pointer z-20">
+                <option value="">選擇常見語言學校...</option>
+                ${commonSchools.map(s => `<option value="${s.name}||${s.city}">${s.name}（${s.city}）</option>`).join('')}
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-muted absolute right-3 pointer-events-none"></i>
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">語言學校名稱 *</label>
-            <div class="relative flex items-center">
-              <input type="text" id="editSchoolNameInp" name="schoolName" required
-                value="${isDefaultName ? '' : sp.schoolName}"
-                placeholder="點選上方學校或自行輸入校名..."
-                class="w-full pl-4 pr-9 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
-              <button type="button" onclick="const el=document.getElementById('editSchoolNameInp'); el.value=''; el.focus();"
-                class="absolute right-2.5 w-6 h-6 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold" title="清空內容">×</button>
-            </div>
-          </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">所在城市</label>
-              <div class="relative flex items-center">
-                <input type="text" id="editSchoolCityInp" name="city"
-                  value="${isDefaultCity ? '' : sp.city}"
-                  placeholder="宿霧 / 碧瑤"
-                  class="w-full pl-3.5 pr-8 py-2.5 rounded-2xl bg-white hairline text-sm" />
-                <button type="button" onclick="const el=document.getElementById('editSchoolCityInp'); el.value=''; el.focus();"
-                  class="absolute right-2 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold" title="清空內容">×</button>
-              </div>
+              <label class="block text-xs font-bold text-muted mb-1">所在城市（點 ⌄ 選擇）</label>
+              ${renderComboInput({ id: 'schoolCityInput', name: 'city', value: isDefaultCity ? '' : sp.city, placeholder: '宿霧 / 碧瑤...', options: commonCities })}
             </div>
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">課程類別</label>
-              <div class="relative flex items-center">
-                <input type="text" id="editSchoolCourseInp" name="courseType"
-                  value="${isDefaultCourse ? '' : sp.courseType}"
-                  placeholder="點選下方或自行輸入"
-                  class="w-full pl-3.5 pr-8 py-2.5 rounded-2xl bg-white hairline text-sm" />
-                <button type="button" onclick="const el=document.getElementById('editSchoolCourseInp'); el.value=''; el.focus();"
-                  class="absolute right-2 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold" title="清空內容">×</button>
-              </div>
+              <label class="block text-xs font-bold text-muted mb-1">課程類別（點 ⌄ 選擇）</label>
+              ${renderComboInput({ id: 'schoolCourseInput', name: 'courseType', value: isDefaultCourse ? '' : sp.courseType, placeholder: '選擇課程類別...', options: commonCourses })}
             </div>
-          </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            ${commonCourses.map(c => `
-              <button type="button" onclick="document.getElementById('editSchoolCourseInp').value='${c}';"
-                class="px-2.5 py-1 rounded-full bg-lagoonSoft/70 text-lagoonDark text-[11px] font-bold transition active:scale-95">
-                ${c}
-              </button>
-            `).join('')}
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">開學日期</label>
-              <input type="date" name="startDate" value="${sp.startDate}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm" />
+              <input type="date" name="startDate" value="${sp.startDate}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-bold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">結業日期</label>
-              <input type="date" name="endDate" value="${sp.endDate}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm" />
+              <input type="date" name="endDate" value="${sp.endDate}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-bold" />
             </div>
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存學校資訊</button>
@@ -1712,12 +1654,17 @@
         }
       }
 
+      const commonDirections = ['去程', '回程', '國內線去程', '國內線回程', '去程船班', '回程船班'];
+      const commonAirlines = ['長榮航空 EVA Air', '中華航空 China Airlines', '星宇航空 STARLUX', '宿霧太平洋航空 Cebu Pacific', '菲律賓航空 Philippine Airlines', '亞洲航空 AirAsia', 'OceanJet 高速渡輪', 'SuperCat 渡輪'];
+      const commonAirports = ['TPE||TPE 桃園機場', 'KHH||KHH 高雄小港', 'RMQ||RMQ 台中清泉崗', 'CEB||CEB 宿霧麥克坦', 'MNL||MNL 馬尼拉', 'CRK||CRK 克拉克', 'TAG||TAG 薄荷島邦勞', 'MPH||MPH 長灘島卡提克蘭', 'PPS||PPS 巴拉望公主港', 'ILO||ILO 怡朗'];
+      const commonTerminals = ['T1', 'T2', 'T3', 'Pier 1 碼頭', 'Tagbilaran 碼頭'];
+
       openBottomSheet(existing ? '編輯電子登機證 / 船票' : '新增航班 / 船班電子票券', `
         <form onsubmit="submitFlightForm(event, '${targetType}', '${editFlightId}', '${tripId}')" class="space-y-3.5">
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">航段方向</label>
-              <input type="text" name="direction" value="${existing ? existing.direction : '去程'}" placeholder="去程 / 回程 / 國內線" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-bold" />
+              ${renderComboInput({ id: 'fltDirInp', name: 'direction', value: existing ? existing.direction : '去程', placeholder: '選擇或輸入方向', options: commonDirections })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">訂位代號 PNR</label>
@@ -1727,21 +1674,21 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">航空公司 / 船公司 *</label>
-              <input type="text" name="airline" required value="${existing?.airline || ''}" placeholder="例如：長榮航空 / 宿霧太平洋" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm" />
+              ${renderComboInput({ id: 'fltAirlineInp', name: 'airline', required: true, value: existing?.airline || '', placeholder: '選擇或輸入公司', options: commonAirlines })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">航班編號 *</label>
-              <input type="text" name="flightNo" required value="${existing?.flightNo || ''}" placeholder="例如：BR 281" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-mono" />
+              <input type="text" name="flightNo" required value="${existing?.flightNo || ''}" placeholder="例如：BR 281 / 5J 301" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-mono" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">出發機場三碼 *</label>
-              <input type="text" name="depCode" required maxlength="4" value="${existing?.depCode || ''}" placeholder="TPE" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-mono uppercase font-bold" />
+              ${renderComboInput({ id: 'fltDepInp', name: 'depCode', required: true, value: existing?.depCode || '', placeholder: 'TPE / CEB', options: commonAirports, extraAttrs: 'maxlength="4"', inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-sm font-mono uppercase font-bold' })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">抵達機場三碼 *</label>
-              <input type="text" name="arrCode" required maxlength="4" value="${existing?.arrCode || ''}" placeholder="CEB" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-mono uppercase font-bold" />
+              ${renderComboInput({ id: 'fltArrInp', name: 'arrCode', required: true, value: existing?.arrCode || '', placeholder: 'CEB / TAG', options: commonAirports, extraAttrs: 'maxlength="4"', inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-sm font-mono uppercase font-bold' })}
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
@@ -1760,7 +1707,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-muted mb-1">航廈 / 登機門備註</label>
-            <input type="text" name="terminal" value="${existing?.terminal || ''}" placeholder="例如：T2" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm" />
+            ${renderComboInput({ id: 'fltTermInp', name: 'terminal', value: existing?.terminal || '', placeholder: '選擇或輸入航廈', options: commonTerminals })}
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">${existing ? '儲存修改' : '加入電子登機證'}</button>
         </form>
@@ -2270,64 +2217,6 @@
 
     let ledgerInputCurrency = 'PHP';
     let ledgerCalcExpr = '';
-    let ledgerCatLongPressTimer = null;
-
-    function startLedgerCatLongPress(catName, editId = '') {
-      clearTimeout(ledgerCatLongPressTimer);
-      ledgerCatLongPressTimer = setTimeout(() => {
-        openRenameLedgerCatInlineSheet(catName, editId);
-      }, 500);
-    }
-
-    function cancelLedgerCatLongPress() {
-      clearTimeout(ledgerCatLongPressTimer);
-    }
-
-    function openRenameLedgerCatInlineSheet(oldName, editId = '') {
-      openBottomSheet('修改快速類別名稱', `
-        <form onsubmit="submitRenameLedgerCatInline(event, '${oldName.replace(/'/g, "\\'")}', '${editId}')" class="space-y-4">
-          <p class="text-xs text-muted leading-relaxed">修改後會自動同步更新「快速類別」記憶選單，以及所有使用此類別的歷史帳務紀錄。</p>
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">類別名稱 *</label>
-            <input type="text" name="newName" required value="${oldName}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
-          </div>
-          <div class="flex gap-2">
-            <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">確認修改</button>
-            <button type="button" onclick="deleteLedgerCatFromChip('${oldName.replace(/'/g, "\\'")}', '${editId}')" class="px-4 py-3.5 rounded-2xl bg-coralSoft text-coralDark text-sm font-bold">刪除此類別</button>
-          </div>
-        </form>
-      `, 'Edit Category');
-    }
-
-    async function submitRenameLedgerCatInline(e, oldName, editId = '') {
-      e.preventDefault();
-      const newName = e.target.querySelector('input[name="newName"]').value.trim();
-      if (!newName || newName === oldName) {
-        openLedgerFormSheet(editId);
-        return;
-      }
-      const list = privateVault.customLists.ledgerCats || [];
-      const idx = list.indexOf(oldName);
-      if (idx >= 0) {
-        if (list.includes(newName)) list.splice(idx, 1);
-        else list[idx] = newName;
-      }
-      (privateVault.ledger || []).forEach(l => {
-        if (l.category === oldName) l.category = newName;
-      });
-      await persistPrivateVault();
-      openLedgerFormSheet(editId);
-      const catInp = document.getElementById('ledgerCategoryInput');
-      if (catInp) catInp.value = newName;
-      showToast(`已將類別改名為「${newName}」`);
-    }
-
-    async function deleteLedgerCatFromChip(catName, editId = '') {
-      privateVault.customLists.ledgerCats = (privateVault.customLists.ledgerCats || []).filter(c => c !== catName);
-      await persistPrivateVault();
-      openLedgerFormSheet(editId);
-      showToast(`已移除類別「${catName}」`);
-    }
 
     function openLedgerFormSheet(editId = '') {
       const existing = editId ? (privateVault.ledger || []).find(i => i.id === editId) : null;
@@ -2342,12 +2231,13 @@
       const cats = privateVault.customLists.ledgerCats;
       const friends = Array.from(new Set([...(privateVault.customLists.memorizedFriends || []), ...userProfiles.filter(u => u !== activeUserName)]));
       const curOwner = existing?.ownerType || '自己支付';
+      const commonExpenseTitles = ['Grab 叫車車資', 'Mall 晚餐聚餐', '咖啡廳讀書飲品', '超市採買日用品', '全身精油按摩 SPA', 'Globe / Smart 儲值', '宿舍水電冷氣費', 'SSP / 延簽學費雜費', '週末跳島船票／包車', '7D 芒果乾＆伴手禮'];
 
       openBottomSheet(existing ? '編輯記帳明細' : '新增一筆帳務', `
         <form onsubmit="submitLedgerForm(event, '${editId}')" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">消費項目 *</label>
-            <input type="text" name="title" required value="${existing ? existing.title : ''}" placeholder="例如：Ayala Mall 晚餐 / Grab 車資" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">消費項目 *（點右側 ⌄ 選擇或直接輸入）</label>
+            ${renderComboInput({ id: 'ledgerTitleInput', name: 'title', required: true, value: existing ? existing.title : '', placeholder: '選擇常見項目或自行輸入...', options: commonExpenseTitles, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
 
           <div class="space-y-2">
@@ -2385,28 +2275,8 @@
             </div>
             <div class="min-w-0">
               <label class="block text-xs font-bold text-muted mb-1">支出類別 *</label>
-              <input type="text" id="ledgerCategoryInput" name="category" list="ledgerCatMemoryList" value="${existing ? existing.category : cats[0]}" placeholder="點選或輸入..." class="w-full min-w-0 px-2 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-              <datalist id="ledgerCatMemoryList">
-                ${cats.map(c => `<option value="${c}"></option>`).join('')}
-              </datalist>
+              ${renderComboInput({ id: 'ledgerCategoryInput', name: 'category', required: true, value: existing ? existing.category : cats[0], placeholder: '選擇類別', options: cats, inputClass: 'w-full min-w-0 pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5 select-none">
-            <span class="text-[11px] font-bold text-muted">快速類別：</span>
-            ${cats.map(c => `
-              <button type="button"
-                onmousedown="startLedgerCatLongPress('${c.replace(/'/g, "\\'")}', '${editId}')"
-                onmouseup="cancelLedgerCatLongPress()"
-                onmouseleave="cancelLedgerCatLongPress()"
-                ontouchstart="startLedgerCatLongPress('${c.replace(/'/g, "\\'")}', '${editId}')"
-                ontouchend="cancelLedgerCatLongPress()"
-                ontouchcancel="cancelLedgerCatLongPress()"
-                onclick="document.getElementById('ledgerCategoryInput').value='${c.replace(/'/g, "\\'")}'"
-                class="px-2.5 py-1 rounded-full bg-white hairline hover:border-lagoonDark text-[11px] font-bold text-ink transition active:scale-95">
-                ${c}
-              </button>
-            `).join('')}
           </div>
 
           <div class="space-y-2">
@@ -2461,23 +2331,8 @@
           </div>
 
           <div class="space-y-2">
-            <label class="block text-xs font-bold text-muted">朋友對象</label>
-            <input type="text" id="ledgerFriendInput" name="friendName" list="friendMemoryList" value="${existing?.friendName || ''}" placeholder="點選或輸入名字..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-            <datalist id="friendMemoryList">
-              ${friends.map(f => `<option value="${f}"></option>`).join('')}
-            </datalist>
-
-            ${friends.length > 0 ? `
-              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span class="text-[11px] font-bold text-muted">快速點選：</span>
-                ${friends.map(f => `
-                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white hairline text-xs font-bold text-ink">
-                    <button type="button" onclick="document.getElementById('ledgerFriendInput').value='${f.replace(/'/g, "\\'")}'">${f}${userProfiles.includes(f) ? ' 🔄' : ''}</button>
-                    <button type="button" onclick="removeMemorizedFriend('${f.replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-red-500">×</button>
-                  </span>
-                `).join('')}
-              </div>
-            ` : ''}
+            <label class="block text-xs font-bold text-muted">朋友對象（點右側 ⌄ 選擇已記憶對象或直接輸入）</label>
+            ${renderComboInput({ id: 'ledgerFriendInput', name: 'friendName', value: existing?.friendName || '', placeholder: '選擇朋友或輸入名字...', options: friends, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
           </div>
 
           <div>
@@ -2569,12 +2424,6 @@
           <button type="button" onclick="tempLedgerPhotos.splice(${idx}, 1); renderTempLedgerPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
         </div>
       `).join('');
-    }
-
-    async function removeMemorizedFriend(name) {
-      privateVault.customLists.memorizedFriends = (privateVault.customLists.memorizedFriends || []).filter(f => f !== name);
-      await persistPrivateVault();
-      openLedgerFormSheet();
     }
 
     async function submitLedgerForm(e, editId = '') {
@@ -2769,17 +2618,19 @@
     function openPackingItemFormSheet(editId = '') {
       const existing = editId ? (privateVault.packingItems || []).find(i => i.id === editId) : null;
       const cats = privateVault.customLists.packingCats || ['證件與金錢'];
+      const commonPackItems = ['潛水面鏡與呼吸管', '萬用轉接頭與延長線', '海洋友善防曬乳', '腸胃止瀉藥與暈船藥', '薄長袖外套（教室冷氣）', '網狀洗衣袋', '手機防水袋與掛繩', '快乾海灘巾'];
+      const commonPackTags = ['手提隨身', '托運限液體', '跳島必備', '教室必備', '必備', '超實用'];
+
       openBottomSheet(existing ? '編輯行李清單項目' : '新增行李清單項目', `
         <form onsubmit="submitPackingItemForm(event, '${editId}')" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">物品名稱 *</label>
-            <input type="text" name="name" required value="${existing ? existing.name : ''}" placeholder="例如：潛水面鏡 / 轉換插頭" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">物品名稱 *（點右側 ⌄ 選擇或直接輸入）</label>
+            ${renderComboInput({ id: 'packNameInp', name: 'name', required: true, value: existing ? existing.name : '', placeholder: '選擇常見必帶物品或直接輸入...', options: commonPackItems, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">分類</label>
-              <input type="text" name="cat" list="packCatList" value="${existing ? existing.cat : cats[0]}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-              <datalist id="packCatList">${cats.map(c => `<option value="${c}"></option>`).join('')}</datalist>
+              ${renderComboInput({ id: 'packCatInp', name: 'cat', value: existing ? existing.cat : cats[0], placeholder: '分類', options: cats, inputClass: 'w-full pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">數量</label>
@@ -2787,7 +2638,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">標籤</label>
-              <input type="text" name="tag" value="${existing ? (existing.tag || '') : ''}" placeholder="手提 / 托運" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs" />
+              ${renderComboInput({ id: 'packTagInp', name: 'tag', value: existing ? (existing.tag || '') : '', placeholder: '選擇標籤', options: commonPackTags, inputClass: 'w-full pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">${existing ? '儲存修改' : '加入行李清單'}</button>
@@ -2894,7 +2745,7 @@
                   <span class="font-extrabold text-ink">${foodRegionFilter === 'ALL' ? `已標記 ${spots.length} 個地點` : `${foodRegionFilter} · ${spots.filter(s => s.region === foodRegionFilter).length} 個地點`}</span>
                   <div class="flex items-center gap-1.5">
                     ${!foodMapCollapsed ? `<button onclick="fitAllFoodMarkersOnMap()" class="px-2.5 py-1 rounded-lg bg-lagoonSoft text-lagoonDark font-extrabold">${foodRegionFilter === 'ALL' ? '總覽地標' : '聚焦此區'}</button>` : ''}
-                    <button onclick="foodMapCollapsed = !foodMapCollapsed; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-1 rounded-lg bg-canvas hairline text-ink flex items-center gap-1 hover:border-lagoon">
+                    <button onclick="foodMapCollapsed = !foodMapCollapsed; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-1 rounded-lg bg-canvas hairline text-ink flex items-center gap-1 hover:border-lagoon" title="${foodMapCollapsed ? '展開地圖' : '收起地圖'}">
                       <i data-lucide="${foodMapCollapsed ? 'chevron-down' : 'minimize-2'}" class="w-3.5 h-3.5"></i>
                       <span class="text-[11px] font-extrabold">${foodMapCollapsed ? '展開' : '收起'}</span>
                     </button>
@@ -3065,18 +2916,16 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">類型分類（自動記憶）</label>
-              <input type="text" name="cat" list="foodCatList" value="${existing ? existing.cat : cats[0]}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-              <datalist id="foodCatList">${cats.map(c => `<option value="${c}"></option>`).join('')}</datalist>
+              <label class="block text-xs font-bold text-muted mb-1">類型分類（點右側 ⌄ 選擇）</label>
+              ${renderComboInput({ id: 'foodCatInp', name: 'cat', value: existing ? existing.cat : cats[0], placeholder: '選擇或輸入分類', options: cats, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">所在區域</label>
-              <input type="text" name="region" list="foodRegList" value="${existing ? existing.region : regions[0]}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-              <datalist id="foodRegList">${regions.map(r => `<option value="${r}"></option>`).join('')}</datalist>
+              <label class="block text-xs font-bold text-muted mb-1">所在區域（點右側 ⌄ 選擇）</label>
+              ${renderComboInput({ id: 'foodRegInp', name: 'region', value: existing ? existing.region : regions[0], placeholder: '選擇或輸入區域', options: regions, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">Google Maps 連結</label>
+            <label class="block text-xs font-bold text-muted mb-1">Google Maps 連結（貼上含 @緯度,經度 網址可自動標點）</label>
             <input type="url" name="mapUrl" value="${existing?.mapUrl || ''}" placeholder="https://maps.google.com/..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
           </div>
           <div>
@@ -3169,18 +3018,18 @@
       const existing = editId ? (privateVault.shoppingItems || []).find(i => i.id === editId) : null;
       tempShopPhotos = existing?.photos ? [...existing.photos] : [];
       const cats = privateVault.customLists.shoppingCats || ['零食伴手禮'];
+      const commonSouvenirs = ['7D 宿霧芒果乾', 'Jovys 香蕉脆片', 'Oishi 巧克力脆餅', 'Sunsilk 護髮素', 'Human Nature 椰子油護唇膏', 'Katinko 薄荷舒緩膏', 'Bohol Bee Farm 蜂蜜抹醬'];
 
       openBottomSheet(existing ? '編輯必買伴手禮' : '新增必買伴手禮', `
         <form onsubmit="submitShopForm(event, '${editId}')" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">商品名稱 *</label>
-            <input type="text" name="name" required value="${existing ? existing.name : ''}" placeholder="例如：7D 芒果乾 / 香蕉片" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">商品名稱 *（點右側 ⌄ 選擇或直接輸入）</label>
+            ${renderComboInput({ id: 'shopNameInp', name: 'name', required: true, value: existing ? existing.name : '', placeholder: '選擇常見伴手禮或直接輸入...', options: commonSouvenirs, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">分類（自動記憶）</label>
-              <input type="text" name="cat" list="shopCatList" value="${existing ? existing.cat : cats[0]}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-              <datalist id="shopCatList">${cats.map(c => `<option value="${c}"></option>`).join('')}</datalist>
+              <label class="block text-xs font-bold text-muted mb-1">分類（點右側 ⌄ 選擇）</label>
+              ${renderComboInput({ id: 'shopCatInp', name: 'cat', value: existing ? existing.cat : cats[0], placeholder: '選擇或輸入分類', options: cats, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">參考價格（PHP）</label>
@@ -3269,7 +3118,7 @@
     }
 
     // =========================================================================
-    // 11. TAB 2: 學習課表
+    // 11. TAB 2: 學習課表 (MULTI-WEEK TIMETABLE + HOLIDAY + VOCAB + QUIZ)
     // =========================================================================
     function ensureMultiWeekSchedule() {
       if (!privateVault.scheduleWeeks || !Array.isArray(privateVault.scheduleWeeks) || privateVault.scheduleWeeks.length === 0) {
@@ -3625,6 +3474,8 @@
       const activeWeek = ensureMultiWeekSchedule();
       const key = `${day}-${periodId}`;
       const cell = activeWeek.grid?.[key] || { courseType: '1:1', subject: '', teacher: '', room: '', color: 'lagoon', notes: '' };
+      const commonSubjects = ['Speaking 口說', 'Listening 聽力', 'Reading 閱讀', 'Writing 寫作', 'Grammar 文法', 'Vocabulary 單字', 'Pronunciation 發音', 'IELTS Speaking', 'IELTS Writing', 'CNN / Discussion', 'Self Study 自習', 'Weekly Test 週考', 'Holiday 放假'];
+
       openBottomSheet('編輯課程內容', `
         <form onsubmit="submitScheduleCell(event, '${day}', '${periodId}')" class="space-y-3.5">
           <div>
@@ -3641,8 +3492,8 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">課程名稱 *</label>
-            <input type="text" id="schedSubjectInput" name="subject" required value="${cell.subject}" placeholder="例如：Speaking / Grammar / Holiday" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">課程名稱 *（點右側 ⌄ 選擇或直接輸入）</label>
+            ${renderComboInput({ id: 'schedSubjectInput', name: 'subject', required: true, value: cell.subject, placeholder: '選擇常見科目或直接輸入...', options: commonSubjects, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -3876,6 +3727,7 @@
 
     function openVocabFormSheet() {
       const topics = privateVault.customLists.wordTopics || ['生活會話'];
+      const commonPos = ['n.', 'v.', 'adj.', 'adv.', 'phr.', 'prep.'];
       openBottomSheet('新增今日單字（免金鑰 AI 自動補全）', `
         <form onsubmit="submitSingleVocab(event)" class="space-y-3.5">
           <div class="flex gap-2">
@@ -3885,7 +3737,7 @@
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">詞性</label>
-              <input type="text" id="newVocabPos" name="pos" placeholder="n. / v." class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs" />
+              ${renderComboInput({ id: 'newVocabPos', name: 'pos', value: '', placeholder: 'n. / v.', options: commonPos, inputClass: 'w-full pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div class="col-span-2">
               <label class="block text-xs font-bold text-muted mb-1">中文釋義 *</label>
@@ -3902,9 +3754,8 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">主題分類</label>
-              <input type="text" name="topic" list="vocabTopicList" value="${topics[0]}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-              <datalist id="vocabTopicList">${topics.map(t => `<option value="${t}"></option>`).join('')}</datalist>
+              <label class="block text-xs font-bold text-muted mb-1">主題分類（點右側 ⌄ 選擇）</label>
+              ${renderComboInput({ id: 'newVocabTopicInp', name: 'topic', value: topics[0], placeholder: '主題分類', options: topics, inputClass: 'w-full pl-3 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">學習日期</label>
@@ -4299,7 +4150,7 @@
     }
 
     // =========================================================================
-    // 12. TAB 3: 旅遊跳島
+    // 12. TAB 3: 旅遊跳島 (ENGLISH-FIRST + INTEGRATED HOTEL + PACKING)
     // =========================================================================
     async function autoTranslateMultiLang(text, langs = ['en']) {
       const out = {};
@@ -4714,15 +4565,19 @@
     function openTripPackingFormSheet(tripId, editId = '') {
       const trip = tripsMap[tripId];
       const existing = editId ? (trip.packingItems || []).find(i => i.id === editId) : null;
+      const commonEnItems = ['Swimsuit & Rash Guard', 'Aqua Shoes', 'Quick-Dry Beach Towel', 'Snorkel Mask & Dry Bag', 'Reef-Safe Sunscreen', 'Motion Sickness Pills', 'Waterproof Phone Pouch', 'Power Bank & Cable'];
+      const commonZhItems = ['泳衣與長袖水母衣', '溯溪防滑膠鞋', '快乾沙灘巾', '潛水面鏡與防水包', '海洋友善防曬乳', '暈船藥（搭船前服用）', '手機防水袋與掛繩', '行動電源與充電線'];
+      const commonTripTags = ['Must-have', 'Important', 'Carry-on', 'Ferry', 'Snorkeling'];
+
       openBottomSheet(existing ? 'Edit Trip Packing Item' : 'Add Trip Packing Item', `
         <form onsubmit="submitTripPackingForm(event, '${tripId}', '${editId}')" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">English Item Name (Optional)</label>
-            <input type="text" name="nameEn" value="${existing ? (existing.nameEn || existing.name || '') : ''}" placeholder="e.g., Waterproof Dry Bag" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">English Item Name (Tap ⌄ to select or type)</label>
+            ${renderComboInput({ id: 'tripPackEnInp', name: 'nameEn', value: existing ? (existing.nameEn || existing.name || '') : '', placeholder: 'Select or type English item...', options: commonEnItems, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">中文物品名稱（選填，英文或中文至少填一項）</label>
-            <input type="text" name="nameZh" value="${existing ? (existing.nameZh || '') : ''}" placeholder="例如：海洋防水袋" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">中文物品名稱（點右側 ⌄ 選擇或直接輸入）</label>
+            ${renderComboInput({ id: 'tripPackZhInp', name: 'nameZh', value: existing ? (existing.nameZh || '') : '', placeholder: '選擇或輸入中文名稱...', options: commonZhItems, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -4731,7 +4586,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">Tag (Optional)</label>
-              <input type="text" name="tag" value="${existing ? (existing.tag || '') : ''}" placeholder="Must-have / Ferry" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+              ${renderComboInput({ id: 'tripPackTagInp', name: 'tag', value: existing ? (existing.tag || '') : '', placeholder: 'Select tag...', options: commonTripTags, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">${existing ? 'Save Changes' : 'Add to Trip Packing'}</button>
@@ -4908,12 +4763,16 @@
       const trip = tripsMap[tripId];
       const existing = editId ? trip.itinerary.find(i => i.id === editId) : null;
       tempHotelPhotos = existing?.hotelPhotos ? [...existing.hotelPhotos] : [];
+      const commonDays = ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5'];
+      const commonSpots = ['Balicasag Island Snorkeling & Dolphin Watching', 'Chocolate Hills & Tarsier Sanctuary Tour', 'Oslob Whale Shark & Tumalog Falls', 'Moalboal Sardine Run & Kawasan Canyoneering', 'Virgin Island Sandbar', 'Alona Beach Sunset Dinner'];
+      const commonHotels = ['Henann Resort Alona Beach', 'Henann Tawala Resort', 'Bellevue Resort Bohol', 'Amorita Resort Panglao', 'Best Western Plus The Ivywall'];
+
       openBottomSheet(existing ? 'Edit Itinerary & Hotel' : 'Add Itinerary & Hotel', `
         <form onsubmit="submitTripItemForm(event, '${tripId}', '${editId}')" class="space-y-3.5">
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">Day</label>
-              <input type="text" name="dayLabel" value="${existing ? existing.dayLabel : 'Day 1'}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+              ${renderComboInput({ id: 'tripDayInp', name: 'dayLabel', value: existing ? existing.dayLabel : 'Day 1', placeholder: 'Day 1', options: commonDays, inputClass: 'w-full pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">Date</label>
@@ -4926,8 +4785,8 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">Activity / Spot *</label>
-            <input type="text" id="tripPlaceInput" name="place" required value="${existing ? existing.place : ''}" placeholder="e.g., Balicasag Island Snorkeling" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">Activity / Spot * (Tap ⌄ to select or type)</label>
+            ${renderComboInput({ id: 'tripPlaceInput', name: 'place', required: true, value: existing ? existing.place : '', placeholder: 'Select popular activity or type...', options: commonSpots, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
 
           <div>
@@ -4946,7 +4805,7 @@
 
           <div class="p-3 rounded-2xl bg-lagoonSoft/45 border border-lagoon/25 space-y-2.5">
             <div class="text-xs font-extrabold text-lagoonDark">🏨 Tonight's Hotel &amp; Link (Optional)</div>
-            <input type="text" name="hotelName" value="${existing?.hotelName || ''}" placeholder="Hotel / Resort name..." class="w-full px-3.5 py-2.5 rounded-xl bg-white hairline text-xs font-bold" />
+            ${renderComboInput({ id: 'tripHotelNameInp', name: 'hotelName', value: existing?.hotelName || '', placeholder: 'Select resort or type hotel name...', options: commonHotels, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-xl bg-white hairline text-xs font-bold' })}
             <input type="url" name="hotelUrl" value="${existing?.hotelUrl || ''}" placeholder="Booking or Google Maps URL..." class="w-full px-3.5 py-2.5 rounded-xl bg-white hairline text-xs" />
             <div>
               <label class="block text-[11px] font-bold text-muted mb-1">Hotel Photos</label>
@@ -5083,11 +4942,14 @@
     function openTripExpenseFormSheet(tripId, editId = '') {
       const trip = tripsMap[tripId];
       const existing = editId ? trip.expenses.find(e => e.id === editId) : null;
+      const commonGroupExpenses = ['Island Hopping Boat Charter', 'Private Van / Tricycle Charter', 'Group Seafood Dinner', 'Snorkeling & Environmental Fee', 'Ferry Terminal Fee & Tickets', 'Hotel & Resort Room Split'];
+      const payers = Array.from(new Set(['我', ...(privateVault.customLists.memorizedFriends || []), ...userProfiles]));
+
       openBottomSheet(existing ? 'Edit Group Expense' : 'Add Group Expense', `
         <form onsubmit="submitTripExpenseForm(event, '${tripId}', '${editId}')" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">Expense Title *</label>
-            <input type="text" id="tripExTitleInput" name="title" required value="${existing ? existing.title : ''}" placeholder="e.g., Island Hopping Boat Charter" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">Expense Title * (Tap ⌄ to select or type)</label>
+            ${renderComboInput({ id: 'tripExTitleInput', name: 'title', required: true, value: existing ? existing.title : '', placeholder: 'Select common expense or type...', options: commonGroupExpenses, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -5110,7 +4972,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">Paid By</label>
-              <input type="text" name="paidBy" value="${existing ? existing.paidBy : '我'}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+              ${renderComboInput({ id: 'tripExPaidByInp', name: 'paidBy', value: existing ? existing.paidBy : '我', placeholder: 'Paid by', options: payers, inputClass: 'w-full pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
 
@@ -5299,16 +5161,6 @@
 
           <div class="app-card p-5 space-y-3">
             <div>
-              <h3 class="text-base font-extrabold text-ink">內建美食地圖與伴手禮</h3>
-              <p class="text-xs text-muted mt-1 leading-relaxed">一鍵補齊最新 CG 學校周邊、宿霧與薄荷島地圖地點及必買清單。</p>
-            </div>
-            <button type="button" onclick="syncBuiltinFoodAndShopItems()" class="w-full py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">
-              更新內建地圖與伴手禮推薦
-            </button>
-          </div>
-
-          <div class="app-card p-5 space-y-3">
-            <div>
               <h3 class="text-base font-extrabold text-ink">重置為空白狀態</h3>
               <p class="text-xs text-muted mt-1 leading-relaxed">清空所有課表、單字、記帳、地圖與行程。</p>
             </div>
@@ -5318,36 +5170,6 @@
           </div>
         </div>
       `;
-    }
-
-    async function syncBuiltinFoodAndShopItems() {
-      const existingSpotIds = new Set((privateVault.foodSpots || []).map(s => s.id));
-      const existingSpotNames = new Set((privateVault.foodSpots || []).map(s => s.name));
-      let addedSpots = 0;
-      DEFAULT_PRIVATE_VAULT.foodSpots.forEach(s => {
-        if (!existingSpotIds.has(s.id) && !existingSpotNames.has(s.name)) {
-          privateVault.foodSpots.push({ ...s });
-          if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
-          if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
-          addedSpots += 1;
-        }
-      });
-
-      const existingShopIds = new Set((privateVault.shoppingItems || []).map(i => i.id));
-      const existingShopNames = new Set((privateVault.shoppingItems || []).map(i => i.name));
-      let addedShops = 0;
-      DEFAULT_PRIVATE_VAULT.shoppingItems.forEach(i => {
-        if (!existingShopIds.has(i.id) && !existingShopNames.has(i.name)) {
-          privateVault.shoppingItems.push({ ...i });
-          if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
-          addedShops += 1;
-        }
-      });
-
-      await persistPrivateVault();
-      renderAppShell();
-      lucide.createIcons();
-      showToast(addedSpots + addedShops > 0 ? `已補齊 ${addedSpots} 個地點與 ${addedShops} 項伴手禮！` : '目前已是最新完整推薦清單！');
     }
 
     async function resetCurrentVaultToCleanState() {
@@ -5810,35 +5632,25 @@
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
       if (!Array.isArray(privateVault.deletedIds)) privateVault.deletedIds = [];
       const deletedSet = new Set(privateVault.deletedIds);
-
-      if (!Array.isArray(privateVault.foodSpots)) privateVault.foodSpots = [];
-      const existingSpotIds = new Set(privateVault.foodSpots.map(s => s.id));
-      const existingSpotNames = new Set(privateVault.foodSpots.map(s => s.name));
-      let mergedBuiltinCount = 0;
-      DEFAULT_PRIVATE_VAULT.foodSpots.forEach(s => {
-        if (!deletedSet.has(s.id) && !existingSpotIds.has(s.id) && !existingSpotNames.has(s.name)) {
-          privateVault.foodSpots.push(JSON.parse(JSON.stringify(s)));
-          if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
-          if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
-          mergedBuiltinCount += 1;
+      if (!Array.isArray(privateVault.foodSpots) || privateVault.foodSpots.length === 0) {
+        const seedSpots = DEFAULT_PRIVATE_VAULT.foodSpots.filter(s => !deletedSet.has(s.id));
+        if (seedSpots.length > 0) {
+          privateVault.foodSpots = JSON.parse(JSON.stringify(seedSpots));
+          seedSpots.forEach(s => {
+            if (!privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
+            if (!privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
+          });
         }
-      });
-
-      if (!Array.isArray(privateVault.shoppingItems)) privateVault.shoppingItems = [];
-      const existingShopIds = new Set(privateVault.shoppingItems.map(i => i.id));
-      const existingShopNames = new Set(privateVault.shoppingItems.map(i => i.name));
-      DEFAULT_PRIVATE_VAULT.shoppingItems.forEach(i => {
-        if (!deletedSet.has(i.id) && !existingShopIds.has(i.id) && !existingShopNames.has(i.name)) {
-          privateVault.shoppingItems.push(JSON.parse(JSON.stringify(i)));
-          if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
-          mergedBuiltinCount += 1;
-        }
-      });
-
-      if (mergedBuiltinCount > 0) {
-        LocalDB.set(getVaultStorageKey(), privateVault).catch(() => {});
       }
-
+      if (!Array.isArray(privateVault.shoppingItems) || privateVault.shoppingItems.length === 0) {
+        const seedShop = DEFAULT_PRIVATE_VAULT.shoppingItems.filter(i => !deletedSet.has(i.id));
+        if (seedShop.length > 0) {
+          privateVault.shoppingItems = JSON.parse(JSON.stringify(seedShop));
+          seedShop.forEach(i => {
+            if (!privateVault.customLists.shoppingCats.includes(i.cat)) privateVault.customLists.shoppingCats.push(i.cat);
+          });
+        }
+      }
       if (!privateVault.timetablePeriods) privateVault.timetablePeriods = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.timetablePeriods));
       if (!privateVault.scheduleGrid) privateVault.scheduleGrid = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.scheduleGrid));
       ensureMultiWeekSchedule();
