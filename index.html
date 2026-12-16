@@ -139,7 +139,19 @@
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
 
-        // Standard HTTPS PNG icons required by Samsung Internet / Android WebAPK installer
+        function dataUrlToBlobUrl(dataUrl) {
+          const parts = dataUrl.split(',');
+          const mime = parts[0].match(/:(.*?);/)[1];
+          const raw = atob(parts[1]);
+          const arr = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+          return URL.createObjectURL(new Blob([arr], { type: mime }));
+        }
+
+        const icon192BlobUrl = dataUrlToBlobUrl(icon192);
+        const icon512BlobUrl = dataUrlToBlobUrl(icon512);
+
+        // Blob Manifest + Blob PNG Icons (Compatible with Samsung Internet & Chrome PWA Installer)
         const pageOrigin = window.location.origin;
         const pagePath = window.location.pathname || '/';
         const manifest = {
@@ -153,14 +165,21 @@
           background_color: '#0E2230',
           theme_color: '#1A3A4F',
           icons: [
-            { src: 'https://img.icons8.com/fluency/192/beach.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: 'https://img.icons8.com/fluency/512/beach.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            { src: icon192BlobUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: icon512BlobUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
           ]
         };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
         const mLink = document.createElement('link');
         mLink.rel = 'manifest';
-        mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        mLink.href = URL.createObjectURL(manifestBlob);
         document.head.appendChild(mLink);
+
+        window.__deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (ev) => {
+          ev.preventDefault();
+          window.__deferredInstallPrompt = ev;
+        });
 
         if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -5234,9 +5253,12 @@
 
           <div class="app-card p-5 space-y-3">
             <div>
-              <h3 class="text-base font-extrabold text-ink">重置為空白狀態</h3>
-              <p class="text-xs text-muted mt-1 leading-relaxed">清空所有課表、單字、記帳、地圖與行程。</p>
+              <h3 class="text-base font-extrabold text-ink">手機桌面安裝與資料管理</h3>
+              <p class="text-xs text-muted mt-1 leading-relaxed">將 PhilStudy 安裝至手機桌面，或補齊內建推薦與重置資料。</p>
             </div>
+            <button type="button" onclick="triggerNativePwaInstall()" class="w-full py-3 rounded-2xl bg-ink text-white text-xs font-extrabold hover:opacity-90 transition flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i><span>一鍵安裝 App 至手機桌面</span>
+            </button>
             <div class="flex flex-col sm:flex-row gap-2">
               <button type="button" onclick="mergeBuiltInRecommendationsNow()" class="flex-1 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">
                 補齊最新內建地圖與伴手禮
@@ -5248,6 +5270,17 @@
           </div>
         </div>
       `;
+    }
+
+    async function triggerNativePwaInstall() {
+      if (window.__deferredInstallPrompt) {
+        window.__deferredInstallPrompt.prompt();
+        const choice = await window.__deferredInstallPrompt.userChoice;
+        window.__deferredInstallPrompt = null;
+        if (choice?.outcome === 'accepted') showToast('正在安裝 PhilStudy 至手機桌面...');
+        return;
+      }
+      showToast('請點瀏覽器選單「新增頁面至 → 主螢幕」（若桌面已有舊圖示請先長按移除）');
     }
 
     async function mergeBuiltInRecommendationsNow() {
