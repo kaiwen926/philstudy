@@ -200,39 +200,53 @@
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
 
-        // Point manifest icon to same-origin ./app-icon.png (fallback to HTTPS icon if not uploaded yet)
+        // Expose one-click exporter so user can save exact watercolor app-icon.png to upload to GitHub
+        window.downloadWatercolorAppIconPng = function () {
+          const a = document.createElement('a');
+          a.href = icon512;
+          a.download = 'app-icon.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          if (typeof showToast === 'function') showToast('已下載 app-icon.png，上傳至 GitHub 同層資料夾即可！');
+        };
+
+        // Check if ./app-icon.png exists on GitHub Pages; fallback to guaranteed-valid HTTPS icon so Samsung Internet NEVER fails with 404
         const pageOrigin = window.location.origin;
         const pagePath = window.location.pathname || '/';
         const baseDir = pageOrigin + pagePath.replace(/[^/]*$/, '');
-        const manifest = {
-          id: pageOrigin + pagePath,
-          name: 'PhilStudy — 菲律賓遊學與跳島助手',
-          short_name: 'PhilStudy',
-          start_url: pageOrigin + pagePath,
-          scope: pageOrigin + '/',
-          display: 'standalone',
-          orientation: 'portrait',
-          background_color: '#FAF6F0',
-          theme_color: '#FAF6F0',
-          icons: [
-            {
-              src: baseDir + 'app-icon.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any'
-            },
-            {
-              src: baseDir + 'app-icon.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any'
-            }
-          ]
-        };
-        const mLink = document.createElement('link');
-        mLink.rel = 'manifest';
-        mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-        document.head.appendChild(mLink);
+        const localAppIconUrl = baseDir + 'app-icon.png';
+        const fallbackHttpsIcon = 'https://img.icons8.com/fluency/512/island-on-water.png';
+
+        function injectWebManifest(resolvedIconUrl) {
+          const oldManifest = document.querySelector('link[rel="manifest"]');
+          if (oldManifest) oldManifest.remove();
+          const manifest = {
+            id: pageOrigin + pagePath,
+            name: 'PhilStudy — 菲律賓遊學與跳島助手',
+            short_name: 'PhilStudy',
+            start_url: pageOrigin + pagePath,
+            scope: pageOrigin + '/',
+            display: 'standalone',
+            orientation: 'portrait',
+            background_color: '#FAF6F0',
+            theme_color: '#FAF6F0',
+            icons: [
+              { src: resolvedIconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' },
+              { src: resolvedIconUrl, sizes: '192x192', type: 'image/png', purpose: 'any' }
+            ]
+          };
+          const mLink = document.createElement('link');
+          mLink.rel = 'manifest';
+          mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+          document.head.appendChild(mLink);
+        }
+
+        // Inject valid manifest immediately so fast clicks never fail, then upgrade to ./app-icon.png if present
+        injectWebManifest(fallbackHttpsIcon);
+        fetch(localAppIconUrl, { method: 'HEAD', cache: 'no-store' })
+          .then(res => { if (res.ok) injectWebManifest(localAppIconUrl); })
+          .catch(() => {});
 
         if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
           const swCode = `
@@ -442,6 +456,9 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="activeUserPillBtn" onclick="openUserProfileSwitcherSheet()" class="px-2.5 py-1.5 rounded-full bg-white hairline hover:border-lagoon/50 flex items-center gap-1.5 text-xs font-extrabold text-ink transition active:scale-95 whitespace-nowrap">
+          <span id="activeUserAvatarBadge" class="w-5 h-5 rounded-full bg-lagoonSoft flex items-center justify-center text-xs overflow-hidden shrink-0">🐶</span>
+          <span id="activeUserNameLabel">我</span>
           <i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i>
         </button>
 
@@ -5235,6 +5252,18 @@
 
       container.innerHTML = `
         <div class="px-4 sm:px-6 pt-5 pb-8 space-y-4 fade-in">
+          <div class="app-card p-5 space-y-3 bg-gradient-to-r from-[#FAF6F0] via-[#FFFFFF] to-[#F9EFEA]">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-ink">外部桌面 App Logo（水彩手繪款）</h3>
+                <p class="text-xs text-muted mt-0.5 leading-relaxed">下載專屬滿版水彩手繪圖檔 <code class="font-mono font-bold text-ink">app-icon.png</code> 並上傳至 GitHub 與 <code class="font-mono font-bold text-ink">index.html</code> 同層，重新安裝即可換成水彩圖標。</p>
+              </div>
+              <button type="button" onclick="downloadWatercolorAppIconPng()" class="px-3.5 py-2.5 rounded-2xl bg-coral text-white text-xs font-extrabold shrink-0 shadow-2xs active:scale-95">
+                下載圖檔
+              </button>
+            </div>
+          </div>
+
           <div class="app-card p-5 space-y-4">
             <div>
               <h3 class="text-base font-extrabold text-ink">美金換匯成本與雙幣匯率設定</h3>
