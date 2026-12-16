@@ -5282,8 +5282,17 @@
 
     async function resetCurrentVaultToCleanState() {
       const keepSettings = { ...(privateVault?.settings || {}) };
+      const keepFood = Array.isArray(privateVault?.foodSpots) && privateVault.foodSpots.length > 0
+        ? JSON.parse(JSON.stringify(privateVault.foodSpots))
+        : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.foodSpots));
+      const keepShop = Array.isArray(privateVault?.shoppingItems) && privateVault.shoppingItems.length > 0
+        ? JSON.parse(JSON.stringify(privateVault.shoppingItems))
+        : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.shoppingItems));
+
       privateVault = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
       privateVault.settings = keepSettings;
+      privateVault.foodSpots = keepFood;
+      privateVault.shoppingItems = keepShop;
       ensureMultiWeekSchedule();
       await LocalDB.set(getVaultStorageKey(), privateVault);
 
@@ -5293,7 +5302,7 @@
 
       renderAppShell();
       lucide.createIcons();
-      showToast('已清空所有範例資料，現在是完全乾淨的空間！');
+      showToast('已清空舊範例資料，並保留精選美食地圖與伴手禮！');
     }
 
     function previewEffectiveFx() {
