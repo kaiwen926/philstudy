@@ -1598,14 +1598,39 @@
       const isDefaultCourse = !sp.courseType || sp.courseType === '點擊設定課程與遊學日期';
       const isDefaultCity = !sp.city || sp.city === '宿霧 / 碧瑤';
 
+      const commonSchools = [
+        { name: 'CG Academy（Banilad / Sparta）', city: '宿霧 Cebu' },
+        { name: 'CIA Language Academy', city: '宿霧 Mactan' },
+        { name: 'SMEAG Capital / Encanto', city: '宿霧 Cebu' },
+        { name: 'EV Academy', city: '宿霧 Cebu' },
+        { name: 'CPI 語言學校', city: '宿霧 Cebu' },
+        { name: 'QQ English（IT Park / Seafront）', city: '宿霧 Cebu' },
+        { name: 'Cella 語言學校', city: '宿霧 Cebu' },
+        { name: 'PINES 語言學校', city: '碧瑤 Baguio' },
+        { name: 'BECI 語言學校', city: '碧瑤 Baguio' }
+      ];
+      const commonCourses = ['斯巴達 ESL', '半斯巴達 ESL', '密集口說 Power Speaking', 'IELTS 雅思保證班', 'TOEIC 多益課程', '商業英文 Business'];
+
       openBottomSheet('編輯語言學校與遊學日期', `
         <form onsubmit="submitEditSchoolProfile(event)" class="space-y-3.5">
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold text-muted">快速點選常見語言學校（也可下方自行輸入）：</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${commonSchools.map(s => `
+                <button type="button" onclick="document.getElementById('editSchoolNameInp').value='${s.name}'; document.getElementById('editSchoolCityInp').value='${s.city}';"
+                  class="px-2.5 py-1 rounded-full bg-white hairline hover:border-lagoonDark text-[11px] font-extrabold text-ink transition active:scale-95">
+                  ${s.name.split('（')[0]}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
           <div>
             <label class="block text-xs font-bold text-muted mb-1">語言學校名稱 *</label>
             <div class="relative flex items-center">
               <input type="text" id="editSchoolNameInp" name="schoolName" required
                 value="${isDefaultName ? '' : sp.schoolName}"
-                placeholder="例如：CG Academy / CIA / SMEAG"
+                placeholder="點選上方學校或自行輸入校名..."
                 class="w-full pl-4 pr-9 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
               <button type="button" onclick="const el=document.getElementById('editSchoolNameInp'); el.value=''; el.focus();"
                 class="absolute right-2.5 w-6 h-6 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold" title="清空內容">×</button>
@@ -1628,13 +1653,23 @@
               <div class="relative flex items-center">
                 <input type="text" id="editSchoolCourseInp" name="courseType"
                   value="${isDefaultCourse ? '' : sp.courseType}"
-                  placeholder="斯巴達 / ESL / IELTS"
+                  placeholder="點選下方或自行輸入"
                   class="w-full pl-3.5 pr-8 py-2.5 rounded-2xl bg-white hairline text-sm" />
                 <button type="button" onclick="const el=document.getElementById('editSchoolCourseInp'); el.value=''; el.focus();"
                   class="absolute right-2 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold" title="清空內容">×</button>
               </div>
             </div>
           </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            ${commonCourses.map(c => `
+              <button type="button" onclick="document.getElementById('editSchoolCourseInp').value='${c}';"
+                class="px-2.5 py-1 rounded-full bg-lagoonSoft/70 text-lagoonDark text-[11px] font-bold transition active:scale-95">
+                ${c}
+              </button>
+            `).join('')}
+          </div>
+
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">開學日期</label>
@@ -1648,7 +1683,6 @@
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存學校資訊</button>
         </form>
       `, 'School Info');
-      setTimeout(() => document.getElementById('editSchoolNameInp')?.focus(), 120);
     }
 
     async function submitEditSchoolProfile(e) {
