@@ -148,6 +148,33 @@
         appleIcon.rel = 'apple-touch-icon';
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
+
+        // 動態產生並掛載 PWA Manifest（Samsung / Android 安裝必備）
+        const manifestObj = {
+          name: 'PhilStudy — Study, Spend & Sail',
+          short_name: 'PhilStudy',
+          description: '菲律賓遊學誌：課表、單字、記帳與跳島行程管理',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#F6F8F9',
+          theme_color: '#11293A',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        // 註冊 Service Worker（HTTPS 環境下啟用可安裝性）
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
       } catch (e) {}
     })();
   </script>
@@ -584,8 +611,6 @@
         { id: 'pk-toi-8', cat: '盥洗保養', name: '生理用品', qty: 1, tag: '' },
         { id: 'pk-toi-9', cat: '盥洗保養', name: '隱形眼鏡與保養液', qty: 1, tag: '托運限液體' },
 
-        // 3C與攝影（源自截圖 19187 + 相機、攝影機、攝影機配備）
-        { id: 'pk-3c-1', cat: '3C與攝影', name: 'Globe / Smart 網卡', qty: 1, tag: '手提隨身' },
         // 3C與攝影（源自截圖 19187 + 相機、攝影機合併）
         { id: 'pk-3c-1', cat: '3C與攝影', name: 'Globe / Smart 網卡', qty: 1, tag: '手提隨身' },
         { id: 'pk-3c-2', cat: '3C與攝影', name: 'SIM 卡退卡針', qty: 1, tag: '手提隨身' },
