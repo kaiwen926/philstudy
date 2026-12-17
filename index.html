@@ -7,7 +7,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PhilStudy" />
-  <link rel="manifest" href="./manifest.json" />
   <title>PhilStudy — 海島遊學誌</title>
 
   <!-- Fonts: Alex Brush + Instrument Serif + Inter + Noto Sans TC -->
@@ -27,7 +26,7 @@
   <!-- Tesseract.js for Local Schedule OCR -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
-  <!-- Luxury Architectural Island Crest Icon & Service Worker Setup -->
+  <!-- Luxury Architectural Island Crest Icon Setup -->
   <script>
     (function setupLuxuryIslandCrest() {
       try {
@@ -39,7 +38,7 @@
           const s = size / 512;
           ctx.scale(s, s);
 
-          // 1. Obsidian-Sapphire Velvet Background
+          // Obsidian-Sapphire Velvet Background
           const bg = ctx.createLinearGradient(0, 0, 512, 512);
           bg.addColorStop(0, '#09151E');
           bg.addColorStop(0.5, '#11293A');
@@ -55,7 +54,7 @@
           ctx.fillStyle = glow;
           ctx.fillRect(0, 0, 512, 512);
 
-          // 2. Double Champagne-Gold Architectural Frame
+          // Double Champagne-Gold Architectural Frame
           ctx.strokeStyle = 'rgba(243, 214, 189, 0.42)';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -68,14 +67,13 @@
           ctx.roundRect(36, 36, 440, 440, 88);
           ctx.stroke();
 
-          // 3. Celestial Compass Ring & North Starburst
+          // Celestial Compass Ring & North Starburst
           ctx.strokeStyle = 'rgba(243, 214, 189, 0.32)';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
           ctx.arc(256, 232, 138, 0, Math.PI * 2);
           ctx.stroke();
 
-          // 4-point Starburst at Top of Compass
           ctx.fillStyle = '#F7D4B5';
           ctx.beginPath();
           ctx.moveTo(256, 76);
@@ -89,7 +87,7 @@
           ctx.closePath();
           ctx.fill();
 
-          // 4. Coral-Gold Sun Disc
+          // Coral-Gold Sun Disc
           const sun = ctx.createLinearGradient(220, 145, 292, 215);
           sun.addColorStop(0, '#FBE2C8');
           sun.addColorStop(1, '#D48A6A');
@@ -98,7 +96,7 @@
           ctx.arc(256, 182, 36, 0, Math.PI * 2);
           ctx.fill();
 
-          // 5. Layered Archipelago Peaks
+          // Layered Archipelago Peaks
           const peak = ctx.createLinearGradient(135, 200, 375, 285);
           peak.addColorStop(0, '#4E7B91');
           peak.addColorStop(1, '#7CA6B8');
@@ -110,7 +108,7 @@
           ctx.closePath();
           ctx.fill();
 
-          // 6. Sculpted Ivory Lagoon Wave Ribbons
+          // Sculpted Ivory Lagoon Wave Ribbons
           const wave = ctx.createLinearGradient(125, 268, 388, 336);
           wave.addColorStop(0, '#FAF6F0');
           wave.addColorStop(1, '#E6DDD0');
@@ -124,7 +122,7 @@
           ctx.closePath();
           ctx.fill();
 
-          // 7. Editorial Serif Monogram
+          // Editorial Serif Monogram
           ctx.textAlign = 'center';
           ctx.fillStyle = '#F7D4B5';
           ctx.font = '700 34px "Instrument Serif", Georgia, serif';
@@ -150,10 +148,6 @@
         appleIcon.rel = 'apple-touch-icon';
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
-
-        if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        }
       } catch (e) {}
     })();
   </script>
@@ -508,6 +502,7 @@
     const DEFAULT_PRIVATE_VAULT = {
       updatedAt: '2026-01-01T00:00:00.000Z',
       deletedIds: [],
+      crossSyncRules: [],
       settings: {
         githubToken: '',
         privateGistId: '',
@@ -521,12 +516,13 @@
         courseType: '點擊設定課程與遊學日期',
         startDate: todayStr(),
         endDate: todayStr(),
-        flights: []
+        flights: [],
+        transfers: []
       },
       customLists: {
         ledgerCats: ['三餐飲食', '咖啡甜點', '交通 Grab', '日用品採買', '網卡通訊', '學費雜費', '按摩放鬆', '跳島旅遊', '伴手禮購物', '宿舍生活'],
         memorizedFriends: [],
-        packingCats: ['證件與金錢', '3C 與網卡', '衣物與防曬', '常備藥品', '生活與教室用品'],
+        packingCats: ['證件', '隨身物', '衣/配件/防曬', '盥洗保養', '3C', '藥品', '生活與學習用品', '其他'],
         foodCats: ['在地路邊美食', '夜市美食', '海鮮餐廳', '網美咖啡廳', '按摩 SPA', '換匯所', '菲式烤乳豬', '日韓料理'],
         foodRegions: ['CG 學校周邊 (Banilad)', '宿霧市區', 'IT Park', 'Mactan 麥克坦', '薄荷島 Panglao'],
         shoppingCats: ['零食伴手禮', '美妝保養', '服飾配件', '藥妝保健'],
@@ -543,51 +539,123 @@
         { id: 'p8', time: '16:00 - 16:50', slot: 'afternoon' }
       ],
       scheduleGrid: {},
+      // 單字先不要內建（維持空白陣列）
       vocabList: [],
       ledger: [],
+      // 打包清單：依照片內容與指定八大分類（證件、隨身物、衣/配件/防曬、盥洗保養、3C、藥品、生活與學習用品、其他）
       packingItems: [
-        { id: 'pk-1', cat: '證件與金錢', name: '護照正本（效期6個月以上）', qty: 1, tag: '手提隨身' },
-        { id: 'pk-2', cat: '證件與金錢', name: '紙本電子機票', qty: 2, tag: '手提隨身' },
-        { id: 'pk-3', cat: '證件與金錢', name: '語言學校入學許可 LOA', qty: 2, tag: '手提隨身' },
-        { id: 'pk-4', cat: '證件與金錢', name: 'eTravel QR Code 截圖', qty: 1, tag: '手提隨身' },
-        { id: 'pk-5', cat: '證件與金錢', name: '旅遊平安險英文證明', qty: 1, tag: '手提隨身' },
-        { id: 'pk-6', cat: '證件與金錢', name: '2 吋白底大頭照（SSP用）', qty: 4, tag: '手提隨身' },
-        { id: 'pk-7', cat: '證件與金錢', name: '美金百元新鈔（換匯用）', qty: 1, tag: '手提隨身' },
-        { id: 'pk-8', cat: '證件與金錢', name: '海外高回饋信用卡', qty: 1, tag: '手提隨身' },
-        { id: 'pk-9', cat: '證件與金錢', name: '國際駕照（租車備用）', qty: 1, tag: '手提隨身' },
-        { id: 'pk-10', cat: '證件與金錢', name: '小零錢包（裝披索硬幣）', qty: 1, tag: '' },
-        { id: 'pk-11', cat: '3C 與網卡', name: 'Globe / Smart 網卡', qty: 1, tag: '手提隨身' },
-        { id: 'pk-12', cat: '3C 與網卡', name: 'SIM 卡退卡針', qty: 1, tag: '手提隨身' },
-        { id: 'pk-13', cat: '3C 與網卡', name: '行動電源（限手提登機）', qty: 1, tag: '手提隨身' },
-        { id: 'pk-14', cat: '3C 與網卡', name: '多孔延長線', qty: 1, tag: '' },
-        { id: 'pk-15', cat: '3C 與網卡', name: '手機與電腦快充頭', qty: 1, tag: '' },
-        { id: 'pk-16', cat: '3C 與網卡', name: '手機防水袋與掛繩', qty: 1, tag: '跳島必備' },
-        { id: 'pk-17', cat: '3C 與網卡', name: '耳機（自習與聽力課用）', qty: 1, tag: '' },
-        { id: 'pk-18', cat: '衣物與防曬', name: '薄長袖外套（教室冷氣強）', qty: 2, tag: '教室必備' },
-        { id: 'pk-19', cat: '衣物與防曬', name: '夏季短袖上衣與短褲', qty: 7, tag: '' },
-        { id: 'pk-20', cat: '衣物與防曬', name: '貼身內衣褲與襪子', qty: 7, tag: '' },
-        { id: 'pk-21', cat: '衣物與防曬', name: '泳衣與長袖水母衣', qty: 1, tag: '跳島必備' },
-        { id: 'pk-22', cat: '衣物與防曬', name: '溯溪防滑膠鞋', qty: 1, tag: '跳島必備' },
-        { id: 'pk-23', cat: '衣物與防曬', name: '遮陽帽與太陽眼鏡', qty: 1, tag: '' },
-        { id: 'pk-24', cat: '衣物與防曬', name: '海灘涼拖鞋', qty: 1, tag: '' },
-        { id: 'pk-25', cat: '衣物與防曬', name: '海洋友善防曬乳', qty: 2, tag: '托運限液體' },
-        { id: 'pk-26', cat: '衣物與防曬', name: '曬後蘆薈凝膠', qty: 1, tag: '托運限液體' },
-        { id: 'pk-27', cat: '常備藥品', name: '腸胃止瀉藥與益生菌', qty: 1, tag: '必備' },
-        { id: 'pk-28', cat: '常備藥品', name: '感冒退燒藥與止痛藥', qty: 1, tag: '必備' },
-        { id: 'pk-29', cat: '常備藥品', name: '暈船藥（跳島拉車必備）', qty: 1, tag: '跳島必備' },
-        { id: 'pk-30', cat: '常備藥品', name: '人工淚液與眼藥水', qty: 1, tag: '' },
-        { id: 'pk-31', cat: '常備藥品', name: '防蚊液與止癢藥膏', qty: 1, tag: '' },
-        { id: 'pk-32', cat: '常備藥品', name: '防水 OK 繃與優碘棉片', qty: 1, tag: '' },
-        { id: 'pk-33', cat: '生活與教室用品', name: '網狀洗衣袋（宿舍送洗用）', qty: 3, tag: '超實用' },
-        { id: 'pk-34', cat: '生活與教室用品', name: '保溫水壺（飲水機裝水）', qty: 1, tag: '' },
-        { id: 'pk-35', cat: '生活與教室用品', name: '快乾浴巾與海灘毛巾', qty: 1, tag: '' },
-        { id: 'pk-36', cat: '生活與教室用品', name: '個人盥洗旅行組', qty: 1, tag: '' },
-        { id: 'pk-37', cat: '生活與教室用品', name: '筆記本與資料夾', qty: 1, tag: '上課必備' },
-        { id: 'pk-38', cat: '生活與教室用品', name: '原子筆與螢光筆組', qty: 1, tag: '上課必備' },
-        { id: 'pk-39', cat: '生活與教室用品', name: '抗噪耳塞與遮光眼罩', qty: 1, tag: '' },
-        { id: 'pk-40', cat: '生活與教室用品', name: '摺疊晴雨傘', qty: 1, tag: '' },
-        { id: 'pk-41', cat: '生活與教室用品', name: '輕便折疊衣架與曬衣夾', qty: 1, tag: '' },
-        { id: 'pk-42', cat: '生活與教室用品', name: '隨身面紙與濕紙巾', qty: 2, tag: '' }
+        // 證件
+        { id: 'pk-doc-1', cat: '證件', name: '護照', qty: 1, tag: '手提隨身' },
+        { id: 'pk-doc-2', cat: '證件', name: '簽證', qty: 1, tag: '手提隨身' },
+        { id: 'pk-doc-3', cat: '證件', name: '來回機票（確認姓名與護照上相同）', qty: 2, tag: '手提隨身' },
+
+        // 隨身物
+        { id: 'pk-car-1', cat: '隨身物', name: '城市移動小背包', qty: 1, tag: '手提隨身' },
+        { id: 'pk-car-2', cat: '隨身物', name: '防扒包', qty: 1, tag: '手提隨身' },
+        { id: 'pk-car-3', cat: '隨身物', name: '台幣', qty: 1, tag: '手提隨身' },
+        { id: 'pk-car-4', cat: '隨身物', name: '美金（$US）', qty: 1, tag: '手提隨身' },
+        { id: 'pk-car-5', cat: '隨身物', name: '信用卡（可刷國外）', qty: 1, tag: '手提隨身' },
+        { id: 'pk-car-6', cat: '隨身物', name: '行程規劃表', qty: 1, tag: '手提隨身' },
+        { id: 'pk-car-7', cat: '隨身物', name: '旅遊書', qty: 1, tag: '' },
+        { id: 'pk-car-8', cat: '隨身物', name: '地圖', qty: 1, tag: '' },
+        { id: 'pk-car-9', cat: '隨身物', name: '海外旅行保險', qty: 1, tag: '手提隨身' },
+
+        // 衣/配件/防曬
+        { id: 'pk-clo-1', cat: '衣/配件/防曬', name: '內衣內褲', qty: 7, tag: '' },
+        { id: 'pk-clo-2', cat: '衣/配件/防曬', name: '襪子', qty: 7, tag: '' },
+        { id: 'pk-clo-3', cat: '衣/配件/防曬', name: '鞋子', qty: 1, tag: '' },
+        { id: 'pk-clo-4', cat: '衣/配件/防曬', name: '夏天上衣', qty: 7, tag: '' },
+        { id: 'pk-clo-5', cat: '衣/配件/防曬', name: '褲子或裙子', qty: 5, tag: '' },
+        { id: 'pk-clo-6', cat: '衣/配件/防曬', name: '外套', qty: 2, tag: '' },
+        { id: 'pk-clo-7', cat: '衣/配件/防曬', name: '睡衣', qty: 2, tag: '' },
+        { id: 'pk-clo-8', cat: '衣/配件/防曬', name: '睡褲', qty: 2, tag: '' },
+        { id: 'pk-clo-9', cat: '衣/配件/防曬', name: '圍巾', qty: 1, tag: '' },
+        { id: 'pk-clo-10', cat: '衣/配件/防曬', name: '手套', qty: 1, tag: '' },
+        { id: 'pk-clo-11', cat: '衣/配件/防曬', name: '雨衣', qty: 1, tag: '' },
+        { id: 'pk-clo-12', cat: '衣/配件/防曬', name: '泳衣', qty: 1, tag: '跳島必備' },
+        { id: 'pk-clo-13', cat: '衣/配件/防曬', name: '海灘褲', qty: 1, tag: '跳島必備' },
+        { id: 'pk-clo-14', cat: '衣/配件/防曬', name: '拖鞋', qty: 1, tag: '' },
+        { id: 'pk-clo-15', cat: '衣/配件/防曬', name: '涼鞋', qty: 1, tag: '' },
+        { id: 'pk-clo-16', cat: '衣/配件/防曬', name: '蛙鏡', qty: 1, tag: '跳島必備' },
+        { id: 'pk-clo-17', cat: '衣/配件/防曬', name: '太陽眼鏡', qty: 1, tag: '' },
+        { id: 'pk-clo-18', cat: '衣/配件/防曬', name: '帽子', qty: 1, tag: '' },
+        { id: 'pk-clo-19', cat: '衣/配件/防曬', name: '防曬乳', qty: 2, tag: '托運限液體' },
+        { id: 'pk-clo-20', cat: '衣/配件/防曬', name: '頭巾', qty: 1, tag: '' },
+
+        // 盥洗保養
+        { id: 'pk-toi-1', cat: '盥洗保養', name: '牙膏', qty: 1, tag: '' },
+        { id: 'pk-toi-2', cat: '盥洗保養', name: '牙（線）刷', qty: 1, tag: '' },
+        { id: 'pk-toi-3', cat: '盥洗保養', name: '毛巾', qty: 1, tag: '' },
+        { id: 'pk-toi-4', cat: '盥洗保養', name: '棉花棒', qty: 1, tag: '' },
+        { id: 'pk-toi-5', cat: '盥洗保養', name: '洗髮精', qty: 1, tag: '托運限液體' },
+        { id: 'pk-toi-6', cat: '盥洗保養', name: '肥皂', qty: 1, tag: '' },
+        { id: 'pk-toi-7', cat: '盥洗保養', name: '洗面乳', qty: 1, tag: '托運限液體' },
+        { id: 'pk-toi-8', cat: '盥洗保養', name: '梳子', qty: 1, tag: '' },
+        { id: 'pk-toi-9', cat: '盥洗保養', name: '指甲刀', qty: 1, tag: '托運' },
+        { id: 'pk-toi-10', cat: '盥洗保養', name: '保養品', qty: 1, tag: '托運限液體' },
+        { id: 'pk-toi-11', cat: '盥洗保養', name: '彩（卸）妝品', qty: 1, tag: '托運限液體' },
+        { id: 'pk-toi-12', cat: '盥洗保養', name: '生理用品', qty: 1, tag: '' },
+        { id: 'pk-toi-13', cat: '盥洗保養', name: '隱形眼鏡（盒）', qty: 1, tag: '' },
+        { id: 'pk-toi-14', cat: '盥洗保養', name: '隱形眼鏡保養液', qty: 1, tag: '托運限液體' },
+
+        // 3C
+        { id: 'pk-3c-1', cat: '3C', name: '220V 吹風機', qty: 1, tag: '注意電壓' },
+        { id: 'pk-3c-2', cat: '3C', name: '手機', qty: 1, tag: '手提隨身' },
+        { id: 'pk-3c-3', cat: '3C', name: 'SIM 卡', qty: 1, tag: '手提隨身' },
+        { id: 'pk-3c-4', cat: '3C', name: '手錶', qty: 1, tag: '' },
+        { id: 'pk-3c-5', cat: '3C', name: '相機或立可拍', qty: 1, tag: '手提隨身' },
+        { id: 'pk-3c-6', cat: '3C', name: '腳架或自拍器', qty: 1, tag: '' },
+        { id: 'pk-3c-7', cat: '3C', name: '各種充電器', qty: 1, tag: '' },
+        { id: 'pk-3c-8', cat: '3C', name: '筆電', qty: 1, tag: '手提隨身' },
+        { id: 'pk-3c-9', cat: '3C', name: '平板', qty: 1, tag: '手提隨身' },
+        { id: 'pk-3c-10', cat: '3C', name: 'MP3 & 耳機', qty: 1, tag: '' },
+        { id: 'pk-3c-11', cat: '3C', name: '翻譯機', qty: 1, tag: '' },
+        { id: 'pk-3c-12', cat: '3C', name: '手機防水套', qty: 1, tag: '跳島必備' },
+        { id: 'pk-3c-13', cat: '3C', name: '轉接頭', qty: 1, tag: '' },
+        { id: 'pk-3c-14', cat: '3C', name: '變壓器', qty: 1, tag: '注意電壓' },
+
+        // 藥品
+        { id: 'pk-med-1', cat: '藥品', name: '感冒藥', qty: 1, tag: '必備' },
+        { id: 'pk-med-2', cat: '藥品', name: '頭痛藥', qty: 1, tag: '必備' },
+        { id: 'pk-med-3', cat: '藥品', name: '腸胃藥', qty: 1, tag: '必備' },
+        { id: 'pk-med-4', cat: '藥品', name: '暈車藥', qty: 1, tag: '跳島必備' },
+        { id: 'pk-med-5', cat: '藥品', name: '小護士 & 綠油精', qty: 1, tag: '' },
+        { id: 'pk-med-6', cat: '藥品', name: '痠痛膏', qty: 1, tag: '' },
+        { id: 'pk-med-7', cat: '藥品', name: 'OK 繃', qty: 1, tag: '' },
+        { id: 'pk-med-8', cat: '藥品', name: '防蚊液', qty: 1, tag: '' },
+        { id: 'pk-med-9', cat: '藥品', name: '食鹽水', qty: 1, tag: '托運限液體' },
+        { id: 'pk-med-10', cat: '藥品', name: '快篩', qty: 1, tag: '' },
+
+        // 生活與學習用品
+        { id: 'pk-lif-1', cat: '生活與學習用品', name: '面紙', qty: 2, tag: '' },
+        { id: 'pk-lif-2', cat: '生活與學習用品', name: '濕紙巾', qty: 2, tag: '必備' },
+        { id: 'pk-lif-3', cat: '生活與學習用品', name: '髮圈', qty: 3, tag: '' },
+        { id: 'pk-lif-4', cat: '生活與學習用品', name: '筆記本', qty: 1, tag: '上課必備' },
+        { id: 'pk-lif-5', cat: '生活與學習用品', name: '口罩', qty: 1, tag: '手提隨身' },
+        { id: 'pk-lif-6', cat: '生活與學習用品', name: '酒精', qty: 1, tag: '必備' },
+        { id: 'pk-lif-7', cat: '生活與學習用品', name: '眼鏡（布）', qty: 1, tag: '' },
+        { id: 'pk-lif-8', cat: '生活與學習用品', name: '麥克筆 & 原子筆', qty: 1, tag: '上課必備' },
+        { id: 'pk-lif-9', cat: '生活與學習用品', name: '水壺', qty: 1, tag: '' },
+        { id: 'pk-lif-10', cat: '生活與學習用品', name: '杯子', qty: 1, tag: '' },
+
+        // 其他
+        { id: 'pk-oth-1', cat: '其他', name: '行李箱或大包包', qty: 1, tag: '托運' },
+        { id: 'pk-oth-2', cat: '其他', name: '防水袋', qty: 1, tag: '跳島必備' },
+        { id: 'pk-oth-3', cat: '其他', name: '鎖頭', qty: 1, tag: '' },
+        { id: 'pk-oth-4', cat: '其他', name: '折傘', qty: 1, tag: '' },
+        { id: 'pk-oth-5', cat: '其他', name: '書或小說', qty: 1, tag: '' },
+        { id: 'pk-oth-6', cat: '其他', name: '夾鏈袋', qty: 1, tag: '' },
+        { id: 'pk-oth-7', cat: '其他', name: '夾子', qty: 1, tag: '' },
+        { id: 'pk-oth-8', cat: '其他', name: '洗衣袋', qty: 3, tag: '超實用' },
+        { id: 'pk-oth-9', cat: '其他', name: '洗衣粉', qty: 1, tag: '' },
+        { id: 'pk-oth-10', cat: '其他', name: '針線包', qty: 1, tag: '' },
+        { id: 'pk-oth-11', cat: '其他', name: '小紀念品', qty: 1, tag: '' },
+        { id: 'pk-oth-12', cat: '其他', name: '耳塞', qty: 1, tag: '' },
+        { id: 'pk-oth-13', cat: '其他', name: '眼罩', qty: 1, tag: '' },
+        { id: 'pk-oth-14', cat: '其他', name: '頸枕', qty: 1, tag: '手提隨身' },
+        { id: 'pk-oth-15', cat: '其他', name: '手電筒', qty: 1, tag: '' },
+        { id: 'pk-oth-16', cat: '其他', name: '台灣小零食或泡麵', qty: 1, tag: '' },
+        { id: 'pk-oth-17', cat: '其他', name: '購物袋', qty: 1, tag: '' }
       ],
       foodSpots: [
         { id: 'fd-cg-1', name: 'Banilad Town Centre (BTC) 商圈與超市', cat: '換匯所', region: 'CG 學校周邊 (Banilad)', note: '離 CG 校區最近的生活補給站，內有 Robinsons 超市、藥妝、換匯櫃台與多家餐廳，下課步行或搭車 3 分鐘即達。', mapUrl: 'https://maps.google.com/?q=Banilad+Town+Centre+Cebu', lat: 10.3407, lng: 123.9114, photos: [] },
@@ -650,6 +718,7 @@
       flights: [
         { id: 'tflt-1', direction: '去程船班', airline: 'OceanJet 高速渡輪', flightNo: 'OJ 09:20', depCode: 'CEB', arrCode: 'TAG', date: '2026-07-18', depTime: '09:20', arrTime: '11:20', terminal: 'Pier 1', pnr: 'BOHOL88' }
       ],
+      transfers: [],
       itinerary: [
         { id: 'ti-1', dayLabel: 'Day 1', date: '2026-07-18', time: '13:30', place: '巧克力山 & 眼鏡猴保護區包車', note: '碼頭集合後包車前往，記得帶防曬與小額零錢門票。', breakfast: '碼頭 7-11 輕食咖啡', lunch: 'Loboc 漂流竹筏菲式自助餐', dinner: 'Alona Beach 沙灘海鮮 BBQ', hotelName: 'Henann Resort Alona Beach', hotelUrl: 'https://maps.google.com/?q=Henann+Resort+Alona+Beach', hotelPhotos: [], photos: [] },
         { id: 'ti-2', dayLabel: 'Day 2', date: '2026-07-19', time: '06:00', place: '巴里卡薩島大斷層浮潛追海豚', note: 'Alona Beach 沙灘集合上螃蟹船，穿水母衣防曬傷。', breakfast: '飯店海景早餐', lunch: 'Bee Farm 有機蜂蜜花朵沙拉餐', dinner: '返程宿霧 Ayala Mall 烤乳豬', hotelName: '', hotelUrl: '', hotelPhotos: [], photos: [] }
@@ -703,8 +772,12 @@
       return `<span class="${sizeClasses} rounded-full flex items-center justify-center leading-none shrink-0">${avatarVal || '🐶'}</span>`;
     }
 
+    function getVaultStorageKeyForUser(userName) {
+      return userName === '我' ? 'private_vault' : `private_vault_user_${userName}`;
+    }
+
     function getVaultStorageKey() {
-      return activeUserName === '我' ? 'private_vault' : `private_vault_user_${activeUserName}`;
+      return getVaultStorageKeyForUser(activeUserName);
     }
 
     let privateVault = null;
@@ -717,14 +790,18 @@
     let activeTripId = null;
 
     let schoolFlightsExpanded = false;
+    let schoolTransfersExpanded = false;
     let tripFlightsExpanded = false;
+    let tripTransfersExpanded = false;
     let unlockedTripIds = new Set();
 
+    // Guide & Travel Sub-View States
     let guideCatFilter = 'ALL';
-    let travelSubTab = 'itinerary';
+    let travelSubTab = 'itinerary'; // 'itinerary' | 'expenses' | 'packing'
     let tripDayFilter = 'ALL';
     let tempHotelPhotos = [];
 
+    // Ledger Filters & Chart States
     let ledgerDisplayCurrency = 'PHP';
     let ledgerMonthFilter = 'ALL';
     let ledgerOwnerFilter = 'ALL';
@@ -734,6 +811,7 @@
     let selectedPieCategory = null;
     let ledgerChartInstance = null;
 
+    // Packing, Food & Shopping States
     let packingCatFilter = 'ALL';
     let shopFoodTabMode = 'food';
     let foodRegionFilter = 'ALL';
@@ -743,6 +821,7 @@
     let foodLeafletMap = null;
     let foodLeafletMarkers = {};
 
+    // Study & Vocabulary States
     let periodLongPressTimer = null;
     let flightLongPressTimer = null;
     let weekDrawerOpen = false;
@@ -750,9 +829,11 @@
     let vocabDateFilter = 'ALL';
     let wrongWordIds = new Set();
 
+    // Temp Photo Strips & Lightbox States
     let tempLedgerPhotos = [];
     let tempFoodPhotos = [];
     let tempShopPhotos = [];
+    let tempGenericPhotos = [];
     let lightboxImages = [];
     let lightboxIndex = 0;
     let lightboxTitle = '';
@@ -823,26 +904,59 @@
     }
 
     // =========================================================================
-    // 5. UNIFIED COLLAPSIBLE COMBO-SELECT HELPER & CLOUD SYNC ENGINE
+    // 5. PERSISTENCE, CLOUD SYNC ENGINE & COMBO INPUT HELPERS
     // =========================================================================
-    function renderComboInput({ id, name, value = '', placeholder = '', options = [], required = false, inputClass = 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-sm font-bold', extraAttrs = '', onSelectExtra = '' }) {
+    function syncComboDropdownSelection(selectEl, inputId) {
+      const inp = document.getElementById(inputId);
+      if (!selectEl || !inp) return;
+      const cur = inp.value.trim().toLowerCase();
+      if (!cur) {
+        selectEl.selectedIndex = 0;
+        return;
+      }
+      let matchedIdx = 0;
+      for (let i = 1; i < selectEl.options.length; i++) {
+        const opt = selectEl.options[i];
+        const optVal = (opt.value || '').split('||')[0].trim().toLowerCase();
+        const optTxt = (opt.textContent || '').trim().toLowerCase();
+        if (optVal === cur || optTxt === cur || optTxt.startsWith(cur + '（') || optTxt.startsWith(cur + ' ')) {
+          matchedIdx = i;
+          break;
+        }
+      }
+      selectEl.selectedIndex = matchedIdx;
+    }
+
+    function renderComboInput({
+      id,
+      name,
+      value = '',
+      placeholder = '',
+      options = [],
+      required = false,
+      inputClass = 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-sm font-bold',
+      extraAttrs = '',
+      onSelectExtra = ''
+    }) {
       const safeOpts = Array.from(new Set((options || []).filter(Boolean)));
+      const curTrim = String(value || '').trim().toLowerCase();
       return `
         <div class="relative flex items-center w-full">
           <input type="text" id="${id}" name="${name}" ${required ? 'required' : ''} value="${String(value || '').replace(/"/g, '&quot;')}" placeholder="${placeholder}" ${extraAttrs} class="${inputClass}" />
-          <button type="button" onclick="const el=document.getElementById('${id}'); el.value=''; el.focus();"
-            class="absolute right-7 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold z-10" title="清空內容">×</button>
-          <select aria-label="${placeholder || name}" onchange="if(this.value){ const inp=document.getElementById('${id}'); inp.value=this.value; ${onSelectExtra} this.selectedIndex=0; }"
+          <button type="button" onclick="const el=document.getElementById('${id}'); el.value=''; el.focus();" class="absolute right-7 w-4 h-4 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-[11px] font-bold z-10" title="清空">×</button>
+          <select aria-label="展開常見選項"
+            onfocus="syncComboDropdownSelection(this, '${id}')"
+            ontouchstart="syncComboDropdownSelection(this, '${id}')"
+            onchange="if(this.value){ const inp=document.getElementById('${id}'); inp.value=this.value; ${onSelectExtra} }"
             class="absolute right-0 top-0 bottom-0 w-8 opacity-0 cursor-pointer z-20">
             <option value="">選擇常見選項...</option>
             ${safeOpts.map(opt => {
-              const parts = String(opt).split('||');
-              const val = parts[0];
-              const lbl = parts[1] || parts[0];
-              return `<option value="${val.replace(/"/g, '&quot;')}">${lbl}</option>`;
+              const [valPart, labelPart] = opt.includes('||') ? opt.split('||') : [opt, opt];
+              const isMatch = curTrim && (valPart.trim().toLowerCase() === curTrim || labelPart.trim().toLowerCase() === curTrim);
+              return `<option value="${valPart.replace(/"/g, '&quot;')}" ${isMatch ? 'selected' : ''}>${labelPart}</option>`;
             }).join('')}
           </select>
-          <i data-lucide="chevron-down" class="w-4 h-4 text-muted absolute right-2.5 pointer-events-none"></i>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted absolute right-2.5 pointer-events-none"></i>
         </div>
       `;
     }
@@ -887,9 +1001,10 @@
 
     function openUserProfileSwitcherSheet() {
       tempCustomAvatarDataUrl = '';
-      openBottomSheet('選擇、改名或新增使用者', `
+      const otherUsers = userProfiles.filter(u => u !== activeUserName);
+      openBottomSheet('選擇、改名或條件代入使用者資料', `
         <div class="space-y-4">
-          <p class="text-xs text-muted leading-relaxed">每位使用者皆擁有獨立的記帳本、課表、單字庫與行李清單；點擊右側編輯筆可修改名字與上傳頭像照片！</p>
+          <p class="text-xs text-muted leading-relaxed">每位使用者皆擁有獨立的記帳本、課表、單字庫與行李清單；也可透過下方「條件式代入」從其他使用者選擇性複製或同步課表、單字、航班、旅程或分帳！</p>
           <div class="space-y-2">
             ${userProfiles.map((u, idx) => `
               <div class="p-3 rounded-2xl bg-white hairline flex items-center justify-between gap-2">
@@ -913,6 +1028,16 @@
               </div>
             `).join('')}
           </div>
+
+          ${otherUsers.length > 0 ? `
+            <button type="button" onclick="openCrossUserImportSheet()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-lagoonSoft to-coralSoft/70 border border-lagoon/30 text-xs font-extrabold text-ink flex items-center justify-between gap-2 hover:border-lagoonDark transition">
+              <span class="flex items-center gap-2">
+                <i data-lucide="git-merge" class="w-4 h-4 text-lagoonDark"></i>
+                <span>條件式代入與同步其他使用者的內容 →「${activeUserName}」</span>
+              </span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-lagoonDark"></i>
+            </button>
+          ` : ''}
 
           <form onsubmit="addAndSwitchUserProfile(event)" class="space-y-2.5 pt-2 border-t border-black/5">
             <div class="flex items-center justify-between gap-2">
@@ -940,6 +1065,520 @@
           </form>
         </div>
       `, 'User Profile');
+    }
+
+    // =========================================================================
+    // 3B. CONDITIONAL CROSS-USER CONTENT IMPORT & MULTI-MODE SYNC ENGINE
+    // =========================================================================
+    let crossImportSourceUser = '';
+    let crossImportSourceVault = null;
+
+    async function fetchRemoteVaultForUser(userName) {
+      const token = privateVault?.settings?.githubToken;
+      const gistId = privateVault?.settings?.privateGistId;
+      if (!token || !gistId) return null;
+      const cloudFile = userName === '我' ? 'philstudy_private.json' : `philstudy_user_${encodeURIComponent(userName)}.json`;
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, {
+          headers: { 'Authorization': `token ${token}` },
+          cache: 'no-store'
+        });
+        if (!res.ok) return null;
+        const gist = await res.json();
+        const raw = gist?.files?.[cloudFile]?.content;
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function openCrossUserImportSheet(selectedSource = '') {
+      const candidates = userProfiles.filter(u => u !== activeUserName);
+      if (candidates.length === 0) {
+        showToast('請先新增第二位使用者，即可條件式代入對方的內容！');
+        return;
+      }
+      crossImportSourceUser = (selectedSource && candidates.includes(selectedSource)) ? selectedSource : candidates[0];
+
+      let srcVault = await LocalDB.get(getVaultStorageKeyForUser(crossImportSourceUser));
+      if (!srcVault) {
+        srcVault = await fetchRemoteVaultForUser(crossImportSourceUser);
+      }
+      crossImportSourceVault = srcVault ? { ...DEFAULT_PRIVATE_VAULT, ...srcVault } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
+
+      const srcWeeks = Array.isArray(crossImportSourceVault.scheduleWeeks) && crossImportSourceVault.scheduleWeeks.length > 0
+        ? crossImportSourceVault.scheduleWeeks
+        : [{ id: 'wk-1', label: 'Week 1', periods: crossImportSourceVault.timetablePeriods || [], grid: crossImportSourceVault.scheduleGrid || {} }];
+
+      const srcVocab = crossImportSourceVault.vocabList || [];
+      const vocabTopics = Array.from(new Set(srcVocab.map(v => v.topic).filter(Boolean)));
+      const vocabDates = Array.from(new Set(srcVocab.map(v => v.studyDate).filter(Boolean))).sort().reverse();
+
+      const srcLedger = crossImportSourceVault.ledger || [];
+      const splitRelevantCount = srcLedger.filter(item => {
+        const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付'].includes(item.ownerType);
+        if (!isSplitType) return false;
+        const fn = (item.friendName || '').trim();
+        return !fn || fn === activeUserName;
+      }).length;
+
+      const srcFlightsCount = (crossImportSourceVault.schoolProfile?.flights || []).length;
+      const srcTransfersCount = (crossImportSourceVault.schoolProfile?.transfers || []).length;
+      const srcFoodCount = (crossImportSourceVault.foodSpots || []).length;
+      const srcShopCount = (crossImportSourceVault.shoppingItems || []).length;
+      const srcPackCount = (crossImportSourceVault.packingItems || []).length;
+      const tripsCount = Object.keys(tripsMap || {}).length;
+      const activeRules = privateVault?.crossSyncRules || [];
+
+      openBottomSheet(`條件式代入與同步 →「${activeUserName}」`, `
+        <form onsubmit="executeConditionalCrossUserImport(event)" class="space-y-3.5">
+          <div class="p-3 rounded-2xl bg-lagoonSoft/65 text-xs text-lagoonDark space-y-2">
+            <div class="font-extrabold">選擇資料來源使用者：</div>
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              ${candidates.map(u => `
+                <button type="button" onclick="openCrossUserImportSheet('${u.replace(/'/g, "\\'")}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition ${u === crossImportSourceUser ? 'bg-lagoonDark text-white shadow-2xs' : 'bg-white hairline text-ink'}">
+                  ${renderAvatarVisual(getUserAvatar(u), 'w-5 h-5 text-xs')}
+                  <span>${u}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          ${activeRules.length > 0 ? `
+            <div class="p-3 rounded-2xl bg-white hairline space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-lagoonDark">已啟用自動同步規則 (${activeRules.length})</span>
+                <button type="button" onclick="clearCrossSyncRules()" class="text-[10.5px] font-bold text-coralDark">清除規則</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${activeRules.map(r => `
+                  <span class="px-2 py-0.5 rounded-full bg-lagoonSoft text-[10px] font-extrabold text-ink">
+                    ${r.sourceUser} ↔ ${r.targetUser}（${r.mode === 'two_way' ? '雙向' : r.mode === 'multi_way' ? '多向' : '單向'}）
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Condition 1: School, Flights & Transfers -->
+          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" name="impSchool" class="w-4 h-4 rounded accent-[#6A8FA3]" />
+                <span class="text-xs sm:text-sm font-extrabold text-ink">1. 學校資訊、航班與機場接送</span>
+              </div>
+              <span class="text-[11px] font-bold text-muted">${srcFlightsCount} 航段 · ${srcTransfersCount} 接送</span>
+            </label>
+            <div class="pl-6 grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" name="impSchoolMeta" checked class="rounded accent-[#6A8FA3]" />
+                <span>校名與日期</span>
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" name="impSchoolFlights" checked class="rounded accent-[#6A8FA3]" />
+                <span>合併航班票券</span>
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" name="impSchoolTransfers" checked class="rounded accent-[#6A8FA3]" />
+                <span>合併接送憑證</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Condition 2: Weekly Timetable -->
+          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" name="impSchedule" class="w-4 h-4 rounded accent-[#6A8FA3]" />
+                <span class="text-xs sm:text-sm font-extrabold text-ink">2. 每週課表</span>
+              </div>
+              <span class="text-[11px] font-bold text-muted">共 ${srcWeeks.length} 週</span>
+            </label>
+            <div class="pl-6 grid grid-cols-2 gap-2">
+              <select name="scheduleWeekId" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
+                <option value="ALL">全部週次 (${srcWeeks.length} 週)</option>
+                ${srcWeeks.map(w => `<option value="${w.id}">${w.label}</option>`).join('')}
+              </select>
+              <select name="scheduleMode" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
+                <option value="fill_empty">僅補齊我空白的時段</option>
+                <option value="overwrite">完整覆蓋同名週次</option>
+                <option value="append_new">新增為獨立新週課表</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Condition 3: Daily Vocabulary -->
+          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" name="impVocab" class="w-4 h-4 rounded accent-[#6A8FA3]" />
+                <span class="text-xs sm:text-sm font-extrabold text-ink">3. 每日單字庫（自動略過重複字）</span>
+              </div>
+              <span class="text-[11px] font-bold text-muted">共 ${srcVocab.length} 字</span>
+            </label>
+            <div class="pl-6 space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <select name="vocabTopic" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
+                  <option value="ALL">全部主題分類</option>
+                  ${vocabTopics.map(t => `<option value="${t}">${t}</option>`).join('')}
+                </select>
+                <select name="vocabDate" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
+                  <option value="ALL">全部學習日期</option>
+                  ${vocabDates.map(d => `<option value="${d}">${d}</option>`).join('')}
+                </select>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted cursor-pointer">
+                <input type="checkbox" name="vocabUnmasteredOnly" class="rounded accent-[#6A8FA3]" />
+                <span>僅代入對方標記「尚未熟記」的重點單字</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Condition 4: Shared Ledger Split / Advances -->
+          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" name="impLedger" class="w-4 h-4 rounded accent-[#6A8FA3]" />
+                <span class="text-xs sm:text-sm font-extrabold text-ink">4. 記帳本分帳與代墊紀錄</span>
+              </div>
+              <span class="text-[11px] font-extrabold text-coralDark">${splitRelevantCount} 筆相關</span>
+            </label>
+            <div class="pl-6 space-y-1.5">
+              <select name="ledgerRule" class="w-full px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
+                <option value="related_only">僅代入「AA平分／代墊／先付」且對象是我或未指定（自動反轉欠款方向）</option>
+                <option value="all_split">代入對方所有「AA平分／代墊／先付」紀錄（自動反轉欠款方向）</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Condition 5: Food Map, Souvenirs & Packing (No Photos for Packing) -->
+          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
+            <div class="text-xs sm:text-sm font-extrabold text-ink">5. 生活清單與地圖（打包清單不帶照片）</div>
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold pt-0.5">
+              <label class="p-2 rounded-xl bg-canvas hairline flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="impFood" class="rounded accent-[#6A8FA3]" />
+                <span>美食地圖 (${srcFoodCount})</span>
+              </label>
+              <label class="p-2 rounded-xl bg-canvas hairline flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="impShop" class="rounded accent-[#6A8FA3]" />
+                <span>伴手禮 (${srcShopCount})</span>
+              </label>
+              <label class="p-2 rounded-xl bg-canvas hairline flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" name="impPack" class="rounded accent-[#6A8FA3]" />
+                <span>行李清單 (${srcPackCount})</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Condition 6: Island Trips -->
+          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" name="impTrips" class="w-4 h-4 rounded accent-[#6A8FA3]" />
+                <span class="text-xs sm:text-sm font-extrabold text-ink">6. 旅遊跳島旅程（行程／住宿／公費／裝備）</span>
+              </div>
+              <span class="text-[11px] font-bold text-muted">${tripsCount} 趟旅程</span>
+            </label>
+          </div>
+
+          <!-- Sync Mode -->
+          <div class="p-3.5 rounded-2xl bg-lagoonSoft/45 border border-lagoon/25 space-y-2">
+            <div class="text-xs font-extrabold text-lagoonDark">同步方式（新增輸入時是否自動同步？）</div>
+            <select name="syncMode" class="w-full px-3 py-2.5 rounded-xl bg-white hairline text-xs font-bold text-ink">
+              <option value="once">單次代入（僅複製此刻資料，之後各自獨立）</option>
+              <option value="one_way">單向追蹤（來源有新輸入時，自動同步給我）</option>
+              <option value="two_way">雙向同步（我與來源雙方有新輸入時，自動互通）</option>
+              <option value="multi_way">多向同步（所有使用者有新輸入時，自動互通）</option>
+            </select>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold shadow-sm">
+            確認執行條件式代入與同步設定
+          </button>
+        </form>
+      `, 'Conditional Import & Sync');
+    }
+
+    async function clearCrossSyncRules() {
+      privateVault.crossSyncRules = [];
+      await persistPrivateVault();
+      openCrossUserImportSheet(crossImportSourceUser);
+      showToast('已清除自動同步規則');
+    }
+
+    async function executeConditionalCrossUserImport(e) {
+      e.preventDefault();
+      if (!crossImportSourceVault || !privateVault) return;
+      const fd = new FormData(e.target);
+      const summaryParts = [];
+
+      // 1. School Profile, Flights & Transfers
+      if (fd.get('impSchool')) {
+        const srcSp = crossImportSourceVault.schoolProfile || {};
+        if (fd.get('impSchoolMeta')) {
+          if (srcSp.schoolName && !srcSp.schoolName.includes('點擊編輯')) privateVault.schoolProfile.schoolName = srcSp.schoolName;
+          if (srcSp.city && srcSp.city !== '宿霧 / 碧瑤') privateVault.schoolProfile.city = srcSp.city;
+          if (srcSp.courseType && !srcSp.courseType.includes('點擊設定')) privateVault.schoolProfile.courseType = srcSp.courseType;
+          if (srcSp.startDate) privateVault.schoolProfile.startDate = srcSp.startDate;
+          if (srcSp.endDate) privateVault.schoolProfile.endDate = srcSp.endDate;
+          if (srcSp.note) privateVault.schoolProfile.note = srcSp.note;
+        }
+        if (fd.get('impSchoolFlights') && Array.isArray(srcSp.flights)) {
+          if (!Array.isArray(privateVault.schoolProfile.flights)) privateVault.schoolProfile.flights = [];
+          const existingKeys = new Set(privateVault.schoolProfile.flights.map(f => `${f.flightNo}_${f.date}`));
+          let addedFlt = 0;
+          srcSp.flights.forEach(f => {
+            const key = `${f.flightNo}_${f.date}`;
+            if (!existingKeys.has(key)) {
+              privateVault.schoolProfile.flights.push({ ...JSON.parse(JSON.stringify(f)), id: 'flt-imp-' + Date.now() + Math.random().toString(36).slice(2, 5) });
+              existingKeys.add(key);
+              addedFlt++;
+            }
+          });
+          if (addedFlt > 0) summaryParts.push(`${addedFlt} 筆航班`);
+        }
+        if (fd.get('impSchoolTransfers') && Array.isArray(srcSp.transfers)) {
+          if (!Array.isArray(privateVault.schoolProfile.transfers)) privateVault.schoolProfile.transfers = [];
+          const existingTr = new Set(privateVault.schoolProfile.transfers.map(t => `${t.date}_${t.time}_${t.provider}`));
+          let addedTr = 0;
+          srcSp.transfers.forEach(t => {
+            const key = `${t.date}_${t.time}_${t.provider}`;
+            if (!existingTr.has(key)) {
+              privateVault.schoolProfile.transfers.push({ ...JSON.parse(JSON.stringify(t)), id: 'tr-imp-' + Date.now() + Math.random().toString(36).slice(2, 5) });
+              existingTr.add(key);
+              addedTr++;
+            }
+          });
+          if (addedTr > 0) summaryParts.push(`${addedTr} 筆接送`);
+        }
+        if (fd.get('impSchoolMeta') && summaryParts.length === 0) summaryParts.push('學校資訊');
+      }
+
+      // 2. Weekly Timetable
+      if (fd.get('impSchedule')) {
+        ensureMultiWeekSchedule();
+        const srcWeeks = Array.isArray(crossImportSourceVault.scheduleWeeks) && crossImportSourceVault.scheduleWeeks.length > 0
+          ? crossImportSourceVault.scheduleWeeks
+          : [{ id: 'wk-1', label: 'Week 1', periods: crossImportSourceVault.timetablePeriods || [], grid: crossImportSourceVault.scheduleGrid || {} }];
+        const targetWeekId = fd.get('scheduleWeekId');
+        const mode = fd.get('scheduleMode');
+        const chosenWeeks = targetWeekId === 'ALL' ? srcWeeks : srcWeeks.filter(w => w.id === targetWeekId);
+
+        chosenWeeks.forEach(sw => {
+          if (mode === 'append_new') {
+            privateVault.scheduleWeeks.push({
+              id: 'wk-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
+              label: `${sw.label} (${crossImportSourceUser})`,
+              periods: JSON.parse(JSON.stringify(sw.periods || DEFAULT_PRIVATE_VAULT.timetablePeriods)),
+              grid: JSON.parse(JSON.stringify(sw.grid || {})),
+              visibleRows: sw.visibleRows
+            });
+          } else {
+            let destWeek = privateVault.scheduleWeeks.find(w => w.label === sw.label);
+            if (!destWeek) {
+              destWeek = {
+                id: 'wk-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
+                label: sw.label,
+                periods: JSON.parse(JSON.stringify(sw.periods || DEFAULT_PRIVATE_VAULT.timetablePeriods)),
+                grid: {},
+                visibleRows: sw.visibleRows
+              };
+              privateVault.scheduleWeeks.push(destWeek);
+            }
+            if (mode === 'overwrite') {
+              destWeek.periods = JSON.parse(JSON.stringify(sw.periods || destWeek.periods));
+              destWeek.grid = JSON.parse(JSON.stringify(sw.grid || {}));
+              destWeek.visibleRows = sw.visibleRows;
+            } else {
+              Object.entries(sw.grid || {}).forEach(([cellKey, cellVal]) => {
+                if (!destWeek.grid[cellKey] || !destWeek.grid[cellKey].subject) {
+                  destWeek.grid[cellKey] = JSON.parse(JSON.stringify(cellVal));
+                }
+              });
+            }
+          }
+        });
+        if (chosenWeeks.length > 0) summaryParts.push(`${chosenWeeks.length} 週課表`);
+      }
+
+      // 3. Daily Vocabulary
+      if (fd.get('impVocab')) {
+        const topicFilter = fd.get('vocabTopic');
+        const dateFilter = fd.get('vocabDate');
+        const unmasteredOnly = !!fd.get('vocabUnmasteredOnly');
+        const existingWords = new Set((privateVault.vocabList || []).map(v => (v.word || '').trim().toLowerCase()));
+        let addedVocab = 0;
+
+        (crossImportSourceVault.vocabList || []).forEach(v => {
+          const wLower = (v.word || '').trim().toLowerCase();
+          if (!wLower || existingWords.has(wLower)) return;
+          if (topicFilter !== 'ALL' && v.topic !== topicFilter) return;
+          if (dateFilter !== 'ALL' && v.studyDate !== dateFilter) return;
+          if (unmasteredOnly && v.mastered) return;
+
+          privateVault.vocabList.unshift({
+            ...JSON.parse(JSON.stringify(v)),
+            id: 'v-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
+            mastered: false,
+            updatedAt: new Date().toISOString()
+          });
+          if (v.topic && !privateVault.customLists.wordTopics.includes(v.topic)) {
+            privateVault.customLists.wordTopics.push(v.topic);
+          }
+          existingWords.add(wLower);
+          addedVocab++;
+        });
+        if (addedVocab > 0) summaryParts.push(`${addedVocab} 個新單字`);
+      }
+
+      // 4. Shared Ledger Split / Advances
+      if (fd.get('impLedger')) {
+        const rule = fd.get('ledgerRule');
+        const existingLinkedIds = new Set((privateVault.ledger || []).map(l => l.id));
+        let addedLedger = 0;
+
+        (crossImportSourceVault.ledger || []).forEach(entry => {
+          const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付'].includes(entry.ownerType);
+          if (!isSplitType) return;
+          const fn = (entry.friendName || '').trim();
+          if (rule === 'related_only' && fn && fn !== activeUserName) return;
+
+          const linkedId = 'link-' + entry.id;
+          if (existingLinkedIds.has(linkedId) || existingLinkedIds.has(entry.id)) return;
+
+          const mirrorMap = {
+            'AA平分': '別人先付',
+            '幫朋友代墊': '別人先付',
+            '自己先付': '別人先付',
+            '別人先付': entry.otherPaidSplit === 'full' ? '幫朋友代墊' : 'AA平分'
+          };
+          const mirrorOwnerType = mirrorMap[entry.ownerType];
+          const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
+
+          privateVault.ledger.push({
+            id: linkedId,
+            title: entry.title,
+            amountPhp: entry.amountPhp,
+            date: entry.date,
+            time: entry.time,
+            category: entry.category,
+            ownerType: mirrorOwnerType,
+            otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
+            friendName: crossImportSourceUser,
+            note: entry.note ? `${entry.note}（自 ${crossImportSourceUser} 條件代入）` : `自 ${crossImportSourceUser} 條件代入`,
+            photos: entry.photos ? [...entry.photos] : [],
+            updatedAt: new Date().toISOString()
+          });
+          if (!privateVault.customLists.memorizedFriends.includes(crossImportSourceUser)) {
+            privateVault.customLists.memorizedFriends.push(crossImportSourceUser);
+          }
+          existingLinkedIds.add(linkedId);
+          addedLedger++;
+        });
+        if (addedLedger > 0) summaryParts.push(`${addedLedger} 筆分帳`);
+      }
+
+      // 5. Food Map, Souvenirs & Packing (No photos on packing items)
+      if (fd.get('impFood')) {
+        const existingNames = new Set((privateVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
+        let addedFood = 0;
+        (crossImportSourceVault.foodSpots || []).forEach(s => {
+          const nLower = (s.name || '').trim().toLowerCase();
+          if (!nLower || existingNames.has(nLower)) return;
+          privateVault.foodSpots.push({
+            ...JSON.parse(JSON.stringify(s)),
+            id: 'fd-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
+            updatedAt: new Date().toISOString()
+          });
+          if (s.cat && !privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
+          if (s.region && !privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
+          existingNames.add(nLower);
+          addedFood++;
+        });
+        if (addedFood > 0) summaryParts.push(`${addedFood} 個地圖地點`);
+      }
+
+      if (fd.get('impShop')) {
+        const existingShop = new Set((privateVault.shoppingItems || []).map(s => (s.name || '').trim().toLowerCase()));
+        let addedShop = 0;
+        (crossImportSourceVault.shoppingItems || []).forEach(s => {
+          const nLower = (s.name || '').trim().toLowerCase();
+          if (!nLower || existingShop.has(nLower)) return;
+          privateVault.shoppingItems.push({
+            ...JSON.parse(JSON.stringify(s)),
+            id: 'sh-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
+            bought: false,
+            updatedAt: new Date().toISOString()
+          });
+          if (s.cat && !privateVault.customLists.shoppingCats.includes(s.cat)) privateVault.customLists.shoppingCats.push(s.cat);
+          existingShop.add(nLower);
+          addedShop++;
+        });
+        if (addedShop > 0) summaryParts.push(`${addedShop} 項伴手禮`);
+      }
+
+      if (fd.get('impPack')) {
+        const existingPack = new Set((privateVault.packingItems || []).map(p => (p.name || '').trim().toLowerCase()));
+        let addedPack = 0;
+        (crossImportSourceVault.packingItems || []).forEach(p => {
+          const nLower = (p.name || '').trim().toLowerCase();
+          if (!nLower || existingPack.has(nLower)) return;
+          privateVault.packingItems.push({
+            ...JSON.parse(JSON.stringify(p)),
+            id: 'pk-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
+            photos: []
+          });
+          if (p.cat && !privateVault.customLists.packingCats.includes(p.cat)) privateVault.customLists.packingCats.push(p.cat);
+          existingPack.add(nLower);
+          addedPack++;
+        });
+        if (addedPack > 0) summaryParts.push(`${addedPack} 項行李（不含照片）`);
+      }
+
+      // 6. Island Trips
+      if (fd.get('impTrips')) {
+        const tripList = Object.values(tripsMap || {});
+        if (tripList.length > 0 && !activeTripId) {
+          activeTripId = tripList[0].id;
+        }
+        if (tripList.length > 0) summaryParts.push(`${tripList.length} 趟旅遊旅程`);
+      }
+
+      // Sync Mode Rule
+      const syncMode = fd.get('syncMode') || 'once';
+      if (syncMode !== 'once') {
+        if (!Array.isArray(privateVault.crossSyncRules)) privateVault.crossSyncRules = [];
+        privateVault.crossSyncRules.push({
+          id: 'csr-' + Date.now(),
+          sourceUser: crossImportSourceUser,
+          targetUser: activeUserName,
+          mode: syncMode,
+          modules: {
+            school: !!fd.get('impSchool'),
+            schedule: !!fd.get('impSchedule'),
+            vocab: !!fd.get('impVocab'),
+            ledger: !!fd.get('impLedger'),
+            food: !!fd.get('impFood'),
+            shop: !!fd.get('impShop'),
+            pack: !!fd.get('impPack'),
+            trips: !!fd.get('impTrips')
+          },
+          createdAt: new Date().toISOString()
+        });
+        summaryParts.push(`已啟用${syncMode === 'two_way' ? '雙向' : syncMode === 'multi_way' ? '多向' : '單向'}自動同步`);
+      }
+
+      if (summaryParts.length === 0) {
+        showToast('沒有符合條件的新資料可代入（或勾選項目皆已存在）');
+        return;
+      }
+
+      await persistPrivateVault();
+      closeBottomSheet();
+      renderAppShell();
+      lucide.createIcons();
+      showToast(`已完成：${summaryParts.join('、')}！`);
     }
 
     function promptRenameUserProfile(idx) {
@@ -1072,10 +1711,81 @@
       }
     }
 
+    async function propagateActiveUserSyncRules() {
+      const rules = privateVault?.crossSyncRules || [];
+      if (!Array.isArray(rules) || rules.length === 0) return;
+
+      for (const rule of rules) {
+        if (rule.mode === 'one_way' && rule.targetUser !== activeUserName) continue;
+        if (rule.mode === 'two_way' && rule.sourceUser !== activeUserName && rule.targetUser !== activeUserName) continue;
+
+        const peers = rule.mode === 'multi_way'
+          ? userProfiles.filter(u => u !== activeUserName)
+          : [rule.sourceUser === activeUserName ? rule.targetUser : rule.sourceUser].filter(u => u && u !== activeUserName);
+
+        for (const peerName of peers) {
+          const peerKey = getVaultStorageKeyForUser(peerName);
+          const storedPeer = await LocalDB.get(peerKey);
+          if (!storedPeer) continue;
+          const peerVault = { ...DEFAULT_PRIVATE_VAULT, ...storedPeer };
+
+          if (rule.modules?.vocab) {
+            const peerWords = new Set((peerVault.vocabList || []).map(v => (v.word || '').trim().toLowerCase()));
+            (privateVault.vocabList || []).forEach(v => {
+              const wl = (v.word || '').trim().toLowerCase();
+              if (wl && !peerWords.has(wl)) {
+                peerVault.vocabList.unshift({ ...JSON.parse(JSON.stringify(v)), id: 'v-sync-' + Date.now() + Math.random().toString(36).slice(2, 5) });
+                peerWords.add(wl);
+              }
+            });
+          }
+
+          if (rule.modules?.food) {
+            const peerSpots = new Set((peerVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
+            (privateVault.foodSpots || []).forEach(s => {
+              const nl = (s.name || '').trim().toLowerCase();
+              if (nl && !peerSpots.has(nl)) {
+                peerVault.foodSpots.push({ ...JSON.parse(JSON.stringify(s)), id: 'fd-sync-' + Date.now() + Math.random().toString(36).slice(2, 5) });
+                peerSpots.add(nl);
+              }
+            });
+          }
+
+          if (rule.modules?.shop) {
+            const peerShop = new Set((peerVault.shoppingItems || []).map(s => (s.name || '').trim().toLowerCase()));
+            (privateVault.shoppingItems || []).forEach(s => {
+              const nl = (s.name || '').trim().toLowerCase();
+              if (nl && !peerShop.has(nl)) {
+                peerVault.shoppingItems.push({ ...JSON.parse(JSON.stringify(s)), id: 'sh-sync-' + Date.now() + Math.random().toString(36).slice(2, 5) });
+                peerShop.add(nl);
+              }
+            });
+          }
+
+          if (rule.modules?.pack) {
+            const peerPack = new Set((peerVault.packingItems || []).map(p => (p.name || '').trim().toLowerCase()));
+            (privateVault.packingItems || []).forEach(p => {
+              const nl = (p.name || '').trim().toLowerCase();
+              if (nl && !peerPack.has(nl)) {
+                peerVault.packingItems.push({ ...JSON.parse(JSON.stringify(p)), id: 'pk-sync-' + Date.now() + Math.random().toString(36).slice(2, 5), photos: [] });
+                peerPack.add(nl);
+              }
+            });
+          }
+
+          peerVault.updatedAt = new Date().toISOString();
+          await LocalDB.set(peerKey, peerVault);
+        }
+      }
+    }
+
     async function persistPrivateVault() {
       if (!privateVault) return;
       privateVault.updatedAt = new Date().toISOString();
       await LocalDB.set(getVaultStorageKey(), privateVault);
+      if (!isGuestIsolatedSession) {
+        propagateActiveUserSyncRules().catch(() => {});
+      }
       if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
         smartSyncPrivateVault(true).catch(() => {});
       }
@@ -1388,7 +2098,7 @@
     }
 
     // =========================================================================
-    // 6. TAB 1: 遊學生活 (SCHOOL CARD + COLLAPSIBLE SELECTORS + SUB-TABS)
+    // 6. TAB 1: 遊學生活 (SCHOOL CARD + TRANSFERS + LONG-PRESS EDIT FLIGHTS)
     // =========================================================================
     function startFlightLongPress(flightId, targetType, parentId = '') {
       clearTimeout(flightLongPressTimer);
@@ -1449,6 +2159,19 @@
             </div>
           </div>
 
+          ${(flight.note || (flight.photos && flight.photos.length > 0)) ? `
+            <div class="px-4 pb-3 space-y-2">
+              ${flight.note ? `<p class="text-[11px] text-muted bg-white/80 px-2.5 py-1.5 rounded-xl border border-black/5">${flight.note}</p>` : ''}
+              ${(flight.photos && flight.photos.length > 0) ? `
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  ${flight.photos.map((src, idx) => `
+                    <img src="${src}" onclick="event.stopPropagation(); openImageLightbox('${targetType === 'school' ? 'school_flt' : 'trip_flt'}', '${targetType === 'school' ? flight.id : parentId + '|' + flight.id}', ${idx})" class="w-12 h-12 rounded-xl object-cover hairline cursor-pointer shrink-0" />
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
           <div class="relative px-4 py-2.5 border-t border-dashed border-[#D5DEE3] bg-white/75 flex items-center justify-between text-[11px]">
             <span class="ticket-notch-left"></span>
             <span class="ticket-notch-right"></span>
@@ -1461,9 +2184,170 @@
       `;
     }
 
+    function renderTransferCard(tr, targetType = 'school', parentId = '') {
+      const canEdit = targetType === 'school' || !isGuestIsolatedSession || !!tripsMap[parentId]?.editableByGuests;
+      const lbSource = targetType === 'school' ? 'school_tr' : 'trip_tr';
+      const lbRef = targetType === 'school' ? tr.id : `${parentId}|${tr.id}`;
+      return `
+        <div class="rounded-2xl bg-[#FAF8F5] border border-[#D5DEE3] p-3.5 space-y-2 shadow-2xs">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1 flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-coralSoft text-coralDark text-[10px] font-extrabold">${tr.direction || '接機 / 包車'}</span>
+                <span class="text-[11px] font-mono font-bold text-ink">${tr.date || ''} ${tr.time || ''}</span>
+                ${tr.plateOrContact ? `<span class="px-2 py-0.5 rounded-md bg-white hairline text-[10px] font-mono font-bold text-lagoonDark">${tr.plateOrContact}</span>` : ''}
+              </div>
+              <h4 class="text-xs sm:text-sm font-extrabold text-ink">${tr.provider || '機場接送服務'}</h4>
+              ${tr.pickupPoint ? `<div class="text-[11px] font-bold text-lagoonDark">📍 集合點：${tr.pickupPoint}</div>` : ''}
+              ${tr.note ? `<p class="text-xs text-muted leading-relaxed">${tr.note}</p>` : ''}
+            </div>
+            ${canEdit ? `
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openTransferFormSheet('${targetType}', '${tr.id}', '${parentId}')" class="p-1.5 rounded-lg bg-white hairline text-ink">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="deleteTransferItem('${targetType}', '${tr.id}', '${parentId}')" class="p-1.5 rounded-lg bg-white hairline text-muted hover:text-red-500">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+          ${(tr.photos && tr.photos.length > 0) ? `
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+              ${tr.photos.map((src, idx) => `
+                <img src="${src}" onclick="openImageLightbox('${lbSource}', '${lbRef}', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function openTransferFormSheet(targetType, editId = '', tripId = '') {
+      let existing = null;
+      if (editId) {
+        if (targetType === 'school') {
+          existing = (privateVault.schoolProfile.transfers || []).find(t => t.id === editId);
+        } else if (tripsMap[tripId]) {
+          existing = (tripsMap[tripId].transfers || []).find(t => t.id === editId);
+        }
+      }
+      tempGenericPhotos = existing?.photos ? [...existing.photos] : [];
+      const commonDirs = ['入境接機（機場 → 學校）', '離境送機（學校 → 機場）', '碼頭接駁（Pier 1 / Tagbilaran）', '一日包車旅遊', '飯店專車接送'];
+      const commonProviders = ['語言學校接機人員（舉牌）', 'Klook / KKday 機場接送', 'Grab 預約專車', '當地包車司機', '飯店接駁車'];
+      const commonPickups = ['宿霧機場 T2 出境大廳出口', '宿霧機場 T1 Arrival Hall', '學校大廳 Lobby', 'Pier 1 渡輪碼頭出口', 'Alona Beach 麥當勞集合'];
+
+      openBottomSheet(existing ? '編輯機場接送 / 包車資訊' : '新增機場接送 / 包車資訊', `
+        <form onsubmit="submitTransferForm(event, '${targetType}', '${editId}', '${tripId}')" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">接送類型</label>
+            ${renderComboInput({ id: 'trDirInp', name: 'direction', value: existing ? existing.direction : '入境接機（機場 → 學校）', placeholder: '選擇或輸入類型', options: commonDirs })}
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">接送單位 / 司機名稱 *</label>
+              ${renderComboInput({ id: 'trProvInp', name: 'provider', required: true, value: existing?.provider || '', placeholder: '學校舉牌 / Klook...', options: commonProviders })}
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">車牌號碼 / 聯絡電話</label>
+              <input type="text" name="plateOrContact" value="${existing?.plateOrContact || ''}" placeholder="如：ABC 1234 / +63..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono font-bold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">接送日期</label>
+              <input type="date" name="date" value="${existing?.date || todayStr()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">預約時間</label>
+              <input type="time" name="time" value="${existing?.time || '10:30'}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">集合地點 / 舉牌位置</label>
+            ${renderComboInput({ id: 'trPickupInp', name: 'pickupPoint', value: existing?.pickupPoint || '', placeholder: '選擇或輸入集合點...', options: commonPickups })}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">接送備註（舉牌名稱、行李件數、訂單編號）</label>
+            <textarea name="note" rows="2" placeholder="例如：舉牌寫 WANG KAI WEN，延誤免費等 90 分鐘..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs">${existing?.note || ''}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">接送憑證 / 舉牌示意圖 / 集合點照片（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-coral text-white text-sm font-bold">儲存接送資訊</button>
+        </form>
+      `, 'Airport Transfer');
+      renderTempGenericPhotoStrip();
+    }
+
+    async function submitTransferForm(e, targetType, editId = '', tripId = '') {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const obj = {
+        id: editId || ('tr-' + Date.now()),
+        direction: fd.get('direction').trim() || '機場接送',
+        provider: fd.get('provider').trim(),
+        plateOrContact: fd.get('plateOrContact').trim(),
+        date: fd.get('date'),
+        time: fd.get('time'),
+        pickupPoint: fd.get('pickupPoint').trim(),
+        note: fd.get('note').trim(),
+        photos: [...tempGenericPhotos]
+      };
+      if (targetType === 'school') {
+        if (!Array.isArray(privateVault.schoolProfile.transfers)) privateVault.schoolProfile.transfers = [];
+        const idx = editId ? privateVault.schoolProfile.transfers.findIndex(t => t.id === editId) : -1;
+        if (idx >= 0) privateVault.schoolProfile.transfers[idx] = obj;
+        else privateVault.schoolProfile.transfers.push(obj);
+        await persistPrivateVault();
+      } else if (tripsMap[tripId]) {
+        if (!Array.isArray(tripsMap[tripId].transfers)) tripsMap[tripId].transfers = [];
+        const idx = editId ? tripsMap[tripId].transfers.findIndex(t => t.id === editId) : -1;
+        if (idx >= 0) tripsMap[tripId].transfers[idx] = obj;
+        else tripsMap[tripId].transfers.push(obj);
+        await persistTrip(tripsMap[tripId]);
+      }
+      closeBottomSheet();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast('已儲存機場接送資訊');
+    }
+
+    async function deleteTransferItem(targetType, trId, tripId = '') {
+      if (targetType === 'school') {
+        privateVault.schoolProfile.transfers = (privateVault.schoolProfile.transfers || []).filter(t => t.id !== trId);
+        await persistPrivateVault();
+      } else if (tripsMap[tripId]) {
+        tripsMap[tripId].transfers = (tripsMap[tripId].transfers || []).filter(t => t.id !== trId);
+        await persistTrip(tripsMap[tripId]);
+      }
+      renderMainWorkspace();
+      lucide.createIcons();
+    }
+
+    async function handleGenericPhotoUpload(input) {
+      const imgs = await compressImagesBatch(input.files);
+      tempGenericPhotos = [...tempGenericPhotos, ...imgs];
+      renderTempGenericPhotoStrip();
+    }
+
+    function renderTempGenericPhotoStrip() {
+      const strip = document.getElementById('tempGenericPhotoStrip');
+      if (!strip) return;
+      strip.innerHTML = tempGenericPhotos.map((src, idx) => `
+        <div class="relative shrink-0">
+          <img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" />
+          <button type="button" onclick="tempGenericPhotos.splice(${idx}, 1); renderTempGenericPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
+        </div>
+      `).join('');
+    }
+
     function renderLifeWorkspace(container) {
       const sp = privateVault.schoolProfile;
       const flights = sp.flights || [];
+      const transfers = sp.transfers || [];
       const subTabs = isGuestIsolatedSession
         ? [{ id: 'guide', label: '菲律賓須知' }]
         : [
@@ -1508,28 +2392,74 @@
             ${!isGuestIsolatedSession ? `
               <div class="app-card p-3.5 sm:p-4">
                 <div class="flex items-center justify-between gap-2">
-                  <div onclick="openEditSchoolProfileSheet()" class="cursor-pointer space-y-0.5 flex-1">
+                  <div onclick="openEditSchoolProfileSheet()" class="cursor-pointer space-y-0.5 flex-1 min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold">${sp.city}</span>
                       <span class="text-[11px] font-mono text-muted">${sp.startDate} ~ ${sp.endDate}</span>
                     </div>
                     <h2 class="text-sm sm:text-base font-extrabold text-ink flex items-center gap-1.5">
-                      <span>${sp.schoolName}</span>
-                      <i data-lucide="pencil" class="w-3 h-3 text-muted"></i>
+                      <span class="truncate">${sp.schoolName}</span>
+                      <i data-lucide="pencil" class="w-3 h-3 text-muted shrink-0"></i>
                     </h2>
-                    <div class="text-[11px] text-muted">${sp.courseType || ''}</div>
+                    <div class="text-[11px] text-muted truncate">${sp.courseType || ''}</div>
                   </div>
 
-                  <button onclick="schoolFlightsExpanded = !schoolFlightsExpanded; renderMainWorkspace(); lucide.createIcons();"
-                    class="shrink-0 rounded-2xl px-3.5 py-2 transition-all shadow-xs active:scale-95 flex items-center gap-2 ${schoolFlightsExpanded ? 'bg-ink text-white' : 'bg-gradient-to-br from-[#577B8E] via-[#4D7286] to-[#C89674] text-white'}">
-                    <i data-lucide="plane" class="w-4 h-4"></i>
-                    <div class="text-left">
-                      <div class="text-[8.5px] font-extrabold tracking-widest uppercase opacity-80 leading-none">FLIGHT</div>
-                      <div class="text-[11px] font-extrabold leading-tight mt-0.5">${flights.length} 航段</div>
-                    </div>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-80 transition-transform ${schoolFlightsExpanded ? 'rotate-180' : ''}"></i>
-                  </button>
+                  <!-- 機場接送與機票上下排版 -->
+                  <div class="flex flex-col gap-1.5 shrink-0">
+                    <button onclick="schoolTransfersExpanded = !schoolTransfersExpanded; if(schoolTransfersExpanded) schoolFlightsExpanded = false; renderMainWorkspace(); lucide.createIcons();"
+                      class="w-full rounded-2xl px-2.5 sm:px-3 py-1.5 transition-all shadow-xs active:scale-95 flex items-center justify-between gap-1.5 ${schoolTransfersExpanded ? 'bg-ink text-white' : 'bg-coralSoft text-coralDark border border-coral/25'}">
+                      <div class="flex items-center gap-1.5">
+                        <i data-lucide="car" class="w-3.5 h-3.5"></i>
+                        <div class="text-left">
+                          <div class="text-[8px] font-extrabold tracking-widest uppercase opacity-80 leading-none">PICKUP</div>
+                          <div class="text-[10.5px] font-extrabold leading-tight mt-0.5">${transfers.length} 接送</div>
+                        </div>
+                      </div>
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-80 transition-transform ${schoolTransfersExpanded ? 'rotate-180' : ''}"></i>
+                    </button>
+
+                    <button onclick="schoolFlightsExpanded = !schoolFlightsExpanded; if(schoolFlightsExpanded) schoolTransfersExpanded = false; renderMainWorkspace(); lucide.createIcons();"
+                      class="w-full rounded-2xl px-2.5 sm:px-3 py-1.5 transition-all shadow-xs active:scale-95 flex items-center justify-between gap-1.5 ${schoolFlightsExpanded ? 'bg-ink text-white' : 'bg-gradient-to-br from-[#577B8E] via-[#4D7286] to-[#C89674] text-white'}">
+                      <div class="flex items-center gap-1.5">
+                        <i data-lucide="plane" class="w-3.5 h-3.5"></i>
+                        <div class="text-left">
+                          <div class="text-[8px] font-extrabold tracking-widest uppercase opacity-80 leading-none">FLIGHT</div>
+                          <div class="text-[10.5px] font-extrabold leading-tight mt-0.5">${flights.length} 航段</div>
+                        </div>
+                      </div>
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-80 transition-transform ${schoolFlightsExpanded ? 'rotate-180' : ''}"></i>
+                    </button>
+                  </div>
                 </div>
+
+                ${(sp.note || (sp.photos && sp.photos.length > 0)) ? `
+                  <div class="mt-2.5 pt-2.5 hairline-t space-y-2">
+                    ${sp.note ? `<p class="text-xs text-muted leading-relaxed">${sp.note}</p>` : ''}
+                    ${(sp.photos && sp.photos.length > 0) ? `
+                      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                        ${sp.photos.map((src, idx) => `
+                          <img src="${src}" onclick="openImageLightbox('school_profile', 'main', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
+
+                ${schoolTransfersExpanded ? `
+                  <div class="mt-3 pt-3 hairline-t space-y-2.5 fade-in">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold text-ink">機場接送 / 包車憑證</span>
+                      <button onclick="openTransferFormSheet('school')" class="px-3 py-1 rounded-xl bg-coral text-white text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增接送
+                      </button>
+                    </div>
+                    ${transfers.length === 0 ? `<div class="text-xs text-muted py-2">尚未新增機場接送，點擊右上角「+ 新增接送」可記錄舉牌點、司機資訊與憑證截圖！</div>` : `
+                      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                        ${transfers.map(tr => renderTransferCard(tr, 'school')).join('')}
+                      </div>
+                    `}
+                  </div>
+                ` : ''}
 
                 ${schoolFlightsExpanded ? `
                   <div class="mt-3 pt-3 hairline-t space-y-2.5 fade-in">
@@ -1584,18 +2514,23 @@
       ];
       const commonCities = ['宿霧', '碧瑤', '克拉克', '薄荷島', '馬尼拉', '怡朗'];
       const commonCourses = ['斯巴達 ESL', '半斯巴達 ESL', '密集口說 Power Speaking', 'IELTS 雅思保證班', 'TOEIC 多益課程', '商業英文 Business', '親子遊學課程'];
+      const curSchoolClean = isDefaultName ? '' : sp.schoolName;
+      tempGenericPhotos = sp.photos ? [...sp.photos] : [];
 
       openBottomSheet('編輯語言學校與遊學日期', `
         <form onsubmit="submitEditSchoolProfile(event)" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold text-muted mb-1">語言學校名稱 *（點右側 ⌄ 選擇或直接輸入）</label>
             <div class="relative flex items-center">
-              <input type="text" id="schoolNameInput" name="schoolName" required value="${isDefaultName ? '' : sp.schoolName}" placeholder="選擇常見學校或自行輸入..." class="w-full pl-4 pr-16 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+              <input type="text" id="schoolNameInput" name="schoolName" required value="${curSchoolClean}" placeholder="選擇常見學校或自行輸入..." class="w-full pl-4 pr-16 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
               <button type="button" onclick="const el=document.getElementById('schoolNameInput'); el.value=''; el.focus();" class="absolute right-8 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink flex items-center justify-center text-xs font-bold z-10" title="清空">×</button>
-              <select aria-label="選擇常見語言學校" onchange="if(this.value){ const [n,c]=this.value.split('||'); document.getElementById('schoolNameInput').value=n; if(c) document.getElementById('schoolCityInput').value=c; this.selectedIndex=0; }"
+              <select aria-label="選擇常見語言學校"
+                onfocus="syncComboDropdownSelection(this, 'schoolNameInput')"
+                ontouchstart="syncComboDropdownSelection(this, 'schoolNameInput')"
+                onchange="if(this.value){ const [n,c]=this.value.split('||'); document.getElementById('schoolNameInput').value=n; if(c) document.getElementById('schoolCityInput').value=c; }"
                 class="absolute right-0 top-0 bottom-0 w-9 opacity-0 cursor-pointer z-20">
                 <option value="">選擇常見語言學校...</option>
-                ${commonSchools.map(s => `<option value="${s.name}||${s.city}">${s.name}（${s.city}）</option>`).join('')}
+                ${commonSchools.map(s => `<option value="${s.name}||${s.city}" ${curSchoolClean.toLowerCase() === s.name.toLowerCase() ? 'selected' : ''}>${s.name}（${s.city}）</option>`).join('')}
               </select>
               <i data-lucide="chevron-down" class="w-4 h-4 text-muted absolute right-3 pointer-events-none"></i>
             </div>
@@ -1622,9 +2557,19 @@
               <input type="date" name="endDate" value="${sp.endDate}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-bold" />
             </div>
           </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">學校備註（校區地址、門禁時間、Wi-Fi 密碼）</label>
+            <textarea name="note" rows="2" placeholder="輸入學校地址、宿舍房號或重要提醒..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs">${sp.note || ''}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">入學許可 LOA / 校園地圖照片（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存學校資訊</button>
         </form>
       `, 'School Info');
+      renderTempGenericPhotoStrip();
     }
 
     async function submitEditSchoolProfile(e) {
@@ -1635,7 +2580,9 @@
         city: fd.get('city').trim() || '宿霧 / 碧瑤',
         courseType: fd.get('courseType').trim() || '點擊設定課程與遊學日期',
         startDate: fd.get('startDate'),
-        endDate: fd.get('endDate')
+        endDate: fd.get('endDate'),
+        note: (fd.get('note') || '').trim(),
+        photos: [...tempGenericPhotos]
       });
       await persistPrivateVault();
       closeBottomSheet();
@@ -1653,6 +2600,7 @@
           existing = (tripsMap[tripId].flights || []).find(f => f.id === editFlightId);
         }
       }
+      tempGenericPhotos = existing?.photos ? [...existing.photos] : [];
 
       const commonDirections = ['去程', '回程', '國內線去程', '國內線回程', '去程船班', '回程船班'];
       const commonAirlines = ['長榮航空 EVA Air', '中華航空 China Airlines', '星宇航空 STARLUX', '宿霧太平洋航空 Cebu Pacific', '菲律賓航空 Philippine Airlines', '亞洲航空 AirAsia', 'OceanJet 高速渡輪', 'SuperCat 渡輪'];
@@ -1673,12 +2621,15 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">航空公司 / 船公司 *</label>
-              ${renderComboInput({ id: 'fltAirlineInp', name: 'airline', required: true, value: existing?.airline || '', placeholder: '選擇或輸入公司', options: commonAirlines })}
+              <label class="block text-xs font-bold text-muted mb-1">航班 / 船班編號 *（自動帶入）</label>
+              <div class="relative flex items-center">
+                <input type="text" id="fltNoInp" name="flightNo" required value="${existing?.flightNo || ''}" onblur="autoLookupFlightNumber(false)" onkeydown="if(event.key==='Enter'){event.preventDefault(); autoLookupFlightNumber(true);}" placeholder="如 BR281 / 5J301" class="w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-sm font-mono uppercase font-bold" />
+                <button type="button" onclick="autoLookupFlightNumber(true)" class="absolute right-1.5 px-2 py-1 rounded-xl bg-lagoonSoft text-lagoonDark text-[10.5px] font-extrabold hover:bg-lagoonDark hover:text-white transition" title="依航班編號自動帶入資訊">抓資料</button>
+              </div>
             </div>
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">航班編號 *</label>
-              <input type="text" name="flightNo" required value="${existing?.flightNo || ''}" placeholder="例如：BR 281 / 5J 301" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-mono" />
+              <label class="block text-xs font-bold text-muted mb-1">航空公司 / 船公司 *</label>
+              ${renderComboInput({ id: 'fltAirlineInp', name: 'airline', required: true, value: existing?.airline || '', placeholder: '選擇或自動帶入', options: commonAirlines })}
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -1694,24 +2645,112 @@
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">日期</label>
-              <input type="date" name="date" required value="${existing?.date || todayStr()}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+              <input type="date" id="fltDateInp" name="date" required value="${existing?.date || todayStr()}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">起飛時間</label>
-              <input type="time" name="depTime" required value="${existing?.depTime || '07:10'}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+              <input type="time" id="fltDepTimeInp" name="depTime" required value="${existing?.depTime || '07:10'}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">抵達時間</label>
-              <input type="time" name="arrTime" required value="${existing?.arrTime || '10:05'}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+              <input type="time" id="fltArrTimeInp" name="arrTime" required value="${existing?.arrTime || '10:05'}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
             </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-muted mb-1">航廈 / 登機門備註</label>
             ${renderComboInput({ id: 'fltTermInp', name: 'terminal', value: existing?.terminal || '', placeholder: '選擇或輸入航廈', options: commonTerminals })}
           </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">航班備註（托運行李額度、座位號碼）</label>
+            <input type="text" name="note" value="${existing?.note || ''}" placeholder="例如：托運 23kg + 手提 7kg，座位 18A" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">電子機票 / 船票 QR 截圖（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">${existing ? '儲存修改' : '加入電子登機證'}</button>
         </form>
       `, 'Flight Ticket');
+      renderTempGenericPhotoStrip();
+    }
+
+    const KNOWN_FLIGHT_SCHEDULES = {
+      'BR281': { airline: '長榮航空 EVA Air', dep: 'TPE', arr: 'CEB', depTime: '07:10', arrTime: '10:05', terminal: 'T2', dir: '去程' },
+      'BR282': { airline: '長榮航空 EVA Air', dep: 'CEB', arr: 'TPE', depTime: '11:05', arrTime: '14:00', terminal: 'T2', dir: '回程' },
+      'CI705': { airline: '中華航空 China Airlines', dep: 'TPE', arr: 'CEB', depTime: '07:40', arrTime: '10:35', terminal: 'T1', dir: '去程' },
+      'CI706': { airline: '中華航空 China Airlines', dep: 'CEB', arr: 'TPE', depTime: '11:35', arrTime: '14:30', terminal: 'T2', dir: '回程' },
+      'JX781': { airline: '星宇航空 STARLUX', dep: 'TPE', arr: 'CEB', depTime: '07:20', arrTime: '10:15', terminal: 'T1', dir: '去程' },
+      'JX782': { airline: '星宇航空 STARLUX', dep: 'CEB', arr: 'TPE', depTime: '11:15', arrTime: '14:10', terminal: 'T2', dir: '回程' },
+      'JX783': { airline: '星宇航空 STARLUX', dep: 'RMQ', arr: 'CEB', depTime: '08:00', arrTime: '10:55', terminal: 'T1', dir: '去程' },
+      'JX784': { airline: '星宇航空 STARLUX', dep: 'CEB', arr: 'RMQ', depTime: '11:55', arrTime: '14:50', terminal: 'T2', dir: '回程' },
+      '5J301': { airline: '宿霧太平洋航空 Cebu Pacific', dep: 'TPE', arr: 'MNL', depTime: '01:25', arrTime: '03:50', terminal: 'T1', dir: '去程' },
+      '5J300': { airline: '宿霧太平洋航空 Cebu Pacific', dep: 'MNL', arr: 'TPE', depTime: '22:10', arrTime: '00:35', terminal: 'T3', dir: '回程' },
+      'PR891': { airline: '菲律賓航空 Philippine Airlines', dep: 'TPE', arr: 'MNL', depTime: '10:20', arrTime: '12:45', terminal: 'T1', dir: '去程' },
+      'PR890': { airline: '菲律賓航空 Philippine Airlines', dep: 'MNL', arr: 'TPE', depTime: '07:05', arrTime: '09:20', terminal: 'T1', dir: '回程' },
+      'Z2125': { airline: '亞洲航空 AirAsia', dep: 'TPE', arr: 'MNL', depTime: '01:55', arrTime: '04:20', terminal: 'T1', dir: '去程' },
+      'Z2124': { airline: '亞洲航空 AirAsia', dep: 'MNL', arr: 'TPE', depTime: '22:35', arrTime: '01:05', terminal: 'T3', dir: '回程' },
+      'OJ0920': { airline: 'OceanJet 高速渡輪', dep: 'CEB', arr: 'TAG', depTime: '09:20', arrTime: '11:20', terminal: 'Pier 1 碼頭', dir: '去程船班' },
+      'OJ1620': { airline: 'OceanJet 高速渡輪', dep: 'TAG', arr: 'CEB', depTime: '16:20', arrTime: '18:20', terminal: 'Tagbilaran 碼頭', dir: '回程船班' }
+    };
+
+    const AIRLINE_PREFIX_MAP = {
+      'BR': '長榮航空 EVA Air',
+      'CI': '中華航空 China Airlines',
+      'JX': '星宇航空 STARLUX',
+      '5J': '宿霧太平洋航空 Cebu Pacific',
+      'DG': '宿霧太平洋航空 Cebu Pacific',
+      'PR': '菲律賓航空 Philippine Airlines',
+      '2P': '菲律賓航空 Philippine Airlines',
+      'Z2': '亞洲航空 AirAsia',
+      'AK': '亞洲航空 AirAsia',
+      'IT': '台灣虎航 Tigerair Taiwan',
+      'OJ': 'OceanJet 高速渡輪'
+    };
+
+    function autoLookupFlightNumber(explicitClick = false) {
+      const noInp = document.getElementById('fltNoInp');
+      if (!noInp) return;
+      const raw = noInp.value.trim().toUpperCase();
+      const compact = raw.replace(/\s+/g, '');
+      if (!compact) {
+        if (explicitClick) showToast('請先輸入航班或船班編號（例如 BR281、5J301）');
+        return;
+      }
+
+      const airlineInp = document.getElementById('fltAirlineInp');
+      const depInp = document.getElementById('fltDepInp');
+      const arrInp = document.getElementById('fltArrInp');
+      const depTimeInp = document.getElementById('fltDepTimeInp');
+      const arrTimeInp = document.getElementById('fltArrTimeInp');
+      const termInp = document.getElementById('fltTermInp');
+      const dirInp = document.getElementById('fltDirInp');
+
+      const matched = KNOWN_FLIGHT_SCHEDULES[compact];
+      if (matched) {
+        if (airlineInp) airlineInp.value = matched.airline;
+        if (depInp) depInp.value = matched.dep;
+        if (arrInp) arrInp.value = matched.arr;
+        if (depTimeInp) depTimeInp.value = matched.depTime;
+        if (arrTimeInp) arrTimeInp.value = matched.arrTime;
+        if (termInp && matched.terminal) termInp.value = matched.terminal;
+        if (dirInp && matched.dir) dirInp.value = matched.dir;
+        showToast(`已自動帶入 ${compact}（${matched.dep} → ${matched.arr}）完整航班資訊！`);
+        return;
+      }
+
+      const prefixMatch = compact.match(/^([A-Z0-9]{2})\d+/);
+      const prefix = prefixMatch ? prefixMatch[1] : '';
+      if (prefix && AIRLINE_PREFIX_MAP[prefix]) {
+        if (airlineInp && !airlineInp.value.trim()) {
+          airlineInp.value = AIRLINE_PREFIX_MAP[prefix];
+        }
+        if (explicitClick) {
+          showToast(`已辨識航空公司「${AIRLINE_PREFIX_MAP[prefix]}」，請確認起降機場與時間`);
+        }
+      } else if (explicitClick) {
+        showToast('未找到此班號的預設時刻，請手動選擇機場與時間');
+      }
     }
 
     async function submitFlightForm(e, targetType, editFlightId = '', tripId = '') {
@@ -1728,7 +2767,9 @@
         depTime: fd.get('depTime'),
         arrTime: fd.get('arrTime'),
         terminal: fd.get('terminal').trim(),
-        pnr: fd.get('pnr').trim().toUpperCase()
+        pnr: fd.get('pnr').trim().toUpperCase(),
+        note: (fd.get('note') || '').trim(),
+        photos: [...tempGenericPhotos]
       };
       if (targetType === 'school') {
         const list = privateVault.schoolProfile.flights || [];
@@ -2541,6 +3582,14 @@
                         <span class="text-[10px] font-bold text-muted">${it.cat}</span>
                         ${it.tag ? `<span class="px-1.5 py-0.2 rounded bg-coralSoft text-coralDark text-[10px] font-extrabold">${it.tag}</span>` : ''}
                       </div>
+                      ${it.note ? `<div class="text-[11px] text-muted pt-0.5">${it.note}</div>` : ''}
+                      ${(it.photos && it.photos.length > 0) ? `
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                          ${it.photos.map((src, idx) => `
+                            <img src="${src}" onclick="event.preventDefault(); event.stopPropagation(); openImageLightbox('packing', '${it.id}', ${idx})" class="w-11 h-11 rounded-lg object-cover hairline cursor-pointer shrink-0" />
+                          `).join('')}
+                        </div>
+                      ` : ''}
                     </div>
                   </label>
                   <div class="flex items-center gap-0.5 shrink-0">
@@ -2612,14 +3661,15 @@
       closeBottomSheet();
       renderMainWorkspace();
       lucide.createIcons();
-      showToast(added > 0 ? `已一鍵復原 ${added} 項預設遊學行李清單！` : '目前已包含全部 42 項預設清單！');
+      showToast(added > 0 ? `已一鍵復原 ${added} 項預設行李清單！` : '目前已包含全部預設行李清單！');
     }
 
     function openPackingItemFormSheet(editId = '') {
       const existing = editId ? (privateVault.packingItems || []).find(i => i.id === editId) : null;
-      const cats = privateVault.customLists.packingCats || ['證件與金錢'];
-      const commonPackItems = ['潛水面鏡與呼吸管', '萬用轉接頭與延長線', '海洋友善防曬乳', '腸胃止瀉藥與暈船藥', '薄長袖外套（教室冷氣）', '網狀洗衣袋', '手機防水袋與掛繩', '快乾海灘巾'];
-      const commonPackTags = ['手提隨身', '托運限液體', '跳島必備', '教室必備', '必備', '超實用'];
+      const cats = privateVault.customLists.packingCats || ['證件'];
+      const commonPackItems = ['護照', '簽證', '來回機票（確認姓名與護照上相同）', '酒精', '濕紙巾', '口罩', '相機或立可拍', '防水袋', '轉接頭', '變壓器'];
+      const commonPackTags = ['手提隨身', '托運限液體', '跳島必備', '上課必備', '必備', '超實用', '注意電壓'];
+      tempGenericPhotos = existing?.photos ? [...existing.photos] : [];
 
       openBottomSheet(existing ? '編輯行李清單項目' : '新增行李清單項目', `
         <form onsubmit="submitPackingItemForm(event, '${editId}')" class="space-y-3.5">
@@ -2641,6 +3691,15 @@
               ${renderComboInput({ id: 'packTagInp', name: 'tag', value: existing ? (existing.tag || '') : '', placeholder: '選擇標籤', options: commonPackTags, inputClass: 'w-full pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">備註說明</label>
+            <input type="text" name="note" value="${existing?.note || ''}" placeholder="例如：限手提不可托運、放置夾層位置..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">物品 / 證件照片（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">${existing ? '儲存修改' : '加入行李清單'}</button>
 
           ${!existing ? `
@@ -2653,19 +3712,22 @@
           ` : ''}
         </form>
       `, 'Packing List');
+      renderTempGenericPhotoStrip();
     }
 
     async function submitPackingItemForm(e, editId = '') {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const cat = fd.get('cat').trim() || '生活與教室用品';
+      const cat = fd.get('cat').trim() || '其他';
       if (!privateVault.customLists.packingCats.includes(cat)) privateVault.customLists.packingCats.push(cat);
       const obj = {
         id: editId || ('pk-' + Date.now()),
         cat,
         name: fd.get('name').trim(),
         qty: Number(fd.get('qty')) || 1,
-        tag: fd.get('tag').trim()
+        tag: fd.get('tag').trim(),
+        note: (fd.get('note') || '').trim(),
+        photos: [...tempGenericPhotos]
       };
       if (editId) {
         const idx = (privateVault.packingItems || []).findIndex(i => i.id === editId);
@@ -3473,8 +4535,9 @@
     function openScheduleCellSheet(day, periodId) {
       const activeWeek = ensureMultiWeekSchedule();
       const key = `${day}-${periodId}`;
-      const cell = activeWeek.grid?.[key] || { courseType: '1:1', subject: '', teacher: '', room: '', color: 'lagoon', notes: '' };
+      const cell = activeWeek.grid?.[key] || { courseType: '1:1', subject: '', teacher: '', room: '', color: 'lagoon', notes: '', photos: [] };
       const commonSubjects = ['Speaking 口說', 'Listening 聽力', 'Reading 閱讀', 'Writing 寫作', 'Grammar 文法', 'Vocabulary 單字', 'Pronunciation 發音', 'IELTS Speaking', 'IELTS Writing', 'CNN / Discussion', 'Self Study 自習', 'Weekly Test 週考', 'Holiday 放假'];
+      tempGenericPhotos = cell.photos ? [...cell.photos] : [];
 
       openBottomSheet('編輯課程內容', `
         <form onsubmit="submitScheduleCell(event, '${day}', '${periodId}')" class="space-y-3.5">
@@ -3520,12 +4583,18 @@
             <label class="block text-xs font-bold text-muted mb-1">課程作業 / 備註</label>
             <textarea name="notes" rows="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs">${cell.notes || ''}</textarea>
           </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">黑板筆記 / 課本照片（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
           <div class="flex gap-2">
             <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存課程</button>
             ${activeWeek.grid?.[key] ? `<button type="button" onclick="clearScheduleCell('${day}', '${periodId}')" class="px-4 py-3.5 rounded-2xl bg-coralSoft text-coralDark text-sm font-bold">清空</button>` : ''}
           </div>
         </form>
       `, 'Course Slot');
+      renderTempGenericPhotoStrip();
     }
 
     async function submitScheduleCell(e, day, periodId) {
@@ -3547,7 +4616,8 @@
         teacher: fd.get('teacher').trim(),
         room: fd.get('room').trim(),
         color: fd.get('color') || 'lagoon',
-        notes
+        notes,
+        photos: [...tempGenericPhotos]
       };
       await persistPrivateVault();
       closeBottomSheet();
@@ -3659,42 +4729,57 @@
             `).join('')}
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            ${filtered.map(v => `
-              <div class="app-card p-3.5 space-y-2 ${v.mastered ? 'bg-lagoonSoft/30' : ''}">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="flex items-center gap-1.5">
-                      <span class="text-base font-black text-ink">${v.word}</span>
-                      ${v.pos ? `<span class="text-[11px] font-mono italic text-muted">${v.pos}</span>` : ''}
-                      <button onclick="speakEnglish('${v.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-canvas text-lagoonDark" title="發音">
-                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+          ${filtered.length === 0 ? `
+            <div class="app-card p-8 text-center space-y-2">
+              <div class="text-sm font-extrabold text-ink">目前尚無單字紀錄</div>
+              <p class="text-xs text-muted">點擊右上角「+ 單字」即可開始記錄今日單字與例句！</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${filtered.map(v => `
+                <div class="app-card p-3.5 space-y-2 ${v.mastered ? 'bg-lagoonSoft/30' : ''}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-base font-black text-ink">${v.word}</span>
+                        ${v.pos ? `<span class="text-[11px] font-mono italic text-muted">${v.pos}</span>` : ''}
+                        <button onclick="speakEnglish('${v.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-canvas text-lagoonDark" title="發音">
+                          <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                      <div class="text-xs sm:text-sm font-extrabold text-lagoonDark mt-0.5">${v.meaning}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="toggleVocabMastered('${v.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${v.mastered ? 'bg-lagoonDark text-white' : 'bg-canvas hairline text-muted'}">
+                        ${v.mastered ? '✓ 已熟記' : '標記熟記'}
+                      </button>
+                      <button onclick="deleteVocab('${v.id}')" class="p-1.5 rounded-lg text-muted hover:text-red-500">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                       </button>
                     </div>
-                    <div class="text-xs sm:text-sm font-extrabold text-lagoonDark mt-0.5">${v.meaning}</div>
                   </div>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button onclick="toggleVocabMastered('${v.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${v.mastered ? 'bg-lagoonDark text-white' : 'bg-canvas hairline text-muted'}">
-                      ${v.mastered ? '✓ 已熟記' : '標記熟記'}
-                    </button>
-                    <button onclick="deleteVocab('${v.id}')" class="p-1.5 rounded-lg text-muted hover:text-red-500">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
+                  ${v.example ? `
+                    <div class="p-2.5 rounded-xl bg-canvas/80 text-xs space-y-0.5">
+                      <div class="font-medium text-ink">${v.example}</div>
+                      ${v.exampleZh ? `<div class="text-muted">${v.exampleZh}</div>` : ''}
+                    </div>
+                  ` : ''}
+                  ${v.note ? `<div class="text-xs text-muted">📝 ${v.note}</div>` : ''}
+                  ${(v.photos && v.photos.length > 0) ? `
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                      ${v.photos.map((src, idx) => `
+                        <img src="${src}" onclick="openImageLightbox('vocab', '${v.id}', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                  <div class="flex items-center justify-between text-[10px] font-bold text-muted">
+                    <span>#${v.topic || '生活會話'}</span>
+                    <span class="font-mono">${v.studyDate || ''}</span>
                   </div>
                 </div>
-                ${v.example ? `
-                  <div class="p-2.5 rounded-xl bg-canvas/80 text-xs space-y-0.5">
-                    <div class="font-medium text-ink">${v.example}</div>
-                    ${v.exampleZh ? `<div class="text-muted">${v.exampleZh}</div>` : ''}
-                  </div>
-                ` : ''}
-                <div class="flex items-center justify-between text-[10px] font-bold text-muted">
-                  <span>#${v.topic || '生活會話'}</span>
-                  <span class="font-mono">${v.studyDate || ''}</span>
-                </div>
-              </div>
-            `).join('')}
-          </div>
+              `).join('')}
+            </div>
+          `}
         </div>
       `;
     }
@@ -3728,11 +4813,15 @@
     function openVocabFormSheet() {
       const topics = privateVault.customLists.wordTopics || ['生活會話'];
       const commonPos = ['n.', 'v.', 'adj.', 'adv.', 'phr.', 'prep.'];
-      openBottomSheet('新增今日單字（免金鑰 AI 自動補全）', `
+      tempGenericPhotos = [];
+      openBottomSheet('新增今日單字（字典聯想 ＋ AI 自動補全）', `
         <form onsubmit="submitSingleVocab(event)" class="space-y-3.5">
-          <div class="flex gap-2">
-            <input type="text" id="newVocabWordInput" name="word" required placeholder="輸入英文單字，例如：itinerary" class="flex-1 px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
-            <button type="button" id="aiFillVocabBtn" onclick="triggerAiVocabAutofill()" class="px-3.5 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0">✨ AI 生成</button>
+          <div class="space-y-1.5">
+            <div class="flex gap-2">
+              <input type="text" id="newVocabWordInput" name="word" required autocomplete="off" autocapitalize="none" oninput="handleVocabTypingSuggest(this.value)" placeholder="輸入英文單字或前幾個字母，例如：itin..." class="flex-1 px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+              <button type="button" id="aiFillVocabBtn" onclick="triggerAiVocabAutofill()" class="px-3.5 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0">✨ AI 生成</button>
+            </div>
+            <div id="vocabAutocompleteChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[26px]"></div>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
@@ -3741,7 +4830,7 @@
             </div>
             <div class="col-span-2">
               <label class="block text-xs font-bold text-muted mb-1">中文釋義 *</label>
-              <input type="text" id="newVocabMeaning" name="meaning" required placeholder="中文解釋..." class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+              <input type="text" id="newVocabMeaning" name="meaning" required placeholder="中文解釋..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
             </div>
           </div>
           <div>
@@ -3762,9 +4851,57 @@
               <input type="date" name="studyDate" value="${todayStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
             </div>
           </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">記憶口訣 / 同義字備註</label>
+            <input type="text" name="note" placeholder="例如：同義字 schedule / plan..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">單字筆記 / 課本截圖（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">加入單字庫</button>
         </form>
       `, 'Daily Vocabulary');
+      renderTempGenericPhotoStrip();
+    }
+
+    let vocabSuggestTimer = null;
+    function handleVocabTypingSuggest(rawVal) {
+      clearTimeout(vocabSuggestTimer);
+      const box = document.getElementById('vocabAutocompleteChips');
+      if (!box) return;
+      const q = (rawVal || '').trim().toLowerCase();
+      if (q.length < 2) {
+        box.innerHTML = '';
+        return;
+      }
+      vocabSuggestTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://api.datamuse.com/sug?s=${encodeURIComponent(q)}&max=8`);
+          if (!res.ok) return;
+          const list = await res.json();
+          const words = (list || []).map(item => item.word).filter(Boolean);
+          if (words.length === 0) {
+            box.innerHTML = '';
+            return;
+          }
+          box.innerHTML = `<span class="text-[10px] font-bold text-muted shrink-0">字典聯想：</span>` + words.map(w => `
+            <button type="button" onclick="selectSuggestedVocabWord('${w.replace(/'/g, "\\'")}')"
+              class="px-2.5 py-1 rounded-full bg-lagoonSoft/80 hover:bg-lagoonDark hover:text-white text-lagoonDark text-xs font-extrabold shrink-0 transition">
+              ${w}
+            </button>
+          `).join('');
+        } catch {}
+      }, 220);
+    }
+
+    async function selectSuggestedVocabWord(word) {
+      const inp = document.getElementById('newVocabWordInput');
+      const box = document.getElementById('vocabAutocompleteChips');
+      if (inp) inp.value = word;
+      if (box) box.innerHTML = '';
+      await triggerAiVocabAutofill();
     }
 
     async function triggerAiVocabAutofill() {
@@ -3797,6 +4934,8 @@
         exampleZh: fd.get('exampleZh').trim(),
         topic,
         studyDate: fd.get('studyDate') || todayStr(),
+        note: (fd.get('note') || '').trim(),
+        photos: [...tempGenericPhotos],
         mastered: false,
         updatedAt: new Date().toISOString()
       });
@@ -4150,7 +5289,7 @@
     }
 
     // =========================================================================
-    // 12. TAB 3: 旅遊跳島 (ENGLISH-FIRST + INTEGRATED HOTEL + PACKING)
+    // 12. TAB 3: 旅遊跳島 (ENGLISH-FIRST + EDITABLE TITLE + DELETE TRIP)
     // =========================================================================
     async function autoTranslateMultiLang(text, langs = ['en']) {
       const out = {};
@@ -4206,6 +5345,7 @@
 
       const isLocked = trip.passcode && !unlockedTripIds.has(trip.id);
       const canEdit = !isGuestIsolatedSession || !!trip.editableByGuests;
+      const transfers = trip.transfers || [];
       const totalExpPhp = (trip.expenses || []).reduce((s, e) => s + (Number(e.amountPhp) || 0), 0);
       const sortedExpenses = [...(trip.expenses || [])].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 
@@ -4273,19 +5413,48 @@
                     <i data-lucide="share-2" class="w-3.5 h-3.5"></i><span>Share</span>
                   </button>
                 ` : ''}
-                <button onclick="tripFlightsExpanded = !tripFlightsExpanded; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full bg-white/90 hairline text-lagoonDark text-xs font-extrabold flex items-center gap-1 shadow-2xs active:scale-95">
+                <button onclick="tripTransfersExpanded = !tripTransfersExpanded; if(tripTransfersExpanded) tripFlightsExpanded = false; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1.5 rounded-full bg-coralSoft border border-coral/25 text-coralDark text-xs font-extrabold flex items-center gap-1 shadow-2xs active:scale-95" title="Airport / Port Transfers">
+                  <i data-lucide="car" class="w-3.5 h-3.5"></i><span>${transfers.length}</span>
+                </button>
+                <button onclick="tripFlightsExpanded = !tripFlightsExpanded; if(tripFlightsExpanded) tripTransfersExpanded = false; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full bg-white/90 hairline text-lagoonDark text-xs font-extrabold flex items-center gap-1 shadow-2xs active:scale-95">
                   <i data-lucide="plane" class="w-3.5 h-3.5"></i><span>${(trip.flights || []).length}</span>
                 </button>
               </div>
             </div>
 
             <div class="space-y-2">
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink leading-snug tracking-tight">${trip.title}</h2>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink leading-snug tracking-tight flex-1 min-w-0">${trip.title}</h2>
+                ${canEdit ? `
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="openEditTripMetaSheet('${trip.id}')" class="p-2 rounded-xl bg-white/90 hairline text-ink hover:text-lagoonDark" title="編輯旅遊標題與資訊">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    ${!isGuestIsolatedSession ? `
+                      <button type="button" onclick="confirmDeleteEntireTrip('${trip.id}')" class="p-2 rounded-xl bg-white/90 hairline text-muted hover:text-red-500" title="刪除整個旅遊行程">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                ` : ''}
+              </div>
               <div class="pt-2 border-t border-black/5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span class="font-mono font-bold text-muted">${trip.startDate} ~ ${trip.endDate}</span>
                 <span class="px-2.5 py-0.5 rounded-full bg-white/85 hairline font-mono font-extrabold text-lagoonDark">Total Pool ₱${totalExpPhp.toLocaleString()}</span>
               </div>
             </div>
+
+            ${tripTransfersExpanded ? `
+              <div class="pt-3 border-t border-black/10 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-ink">Airport &amp; Port Transfers / Private Van</span>
+                  ${canEdit ? `<button onclick="openTransferFormSheet('trip', '', '${trip.id}')" class="px-3 py-1 rounded-xl bg-coral text-white text-xs font-bold">+ Add Transfer</button>` : ''}
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  ${transfers.map(tr => renderTransferCard(tr, 'trip', trip.id)).join('')}
+                </div>
+              </div>
+            ` : ''}
 
             ${tripFlightsExpanded ? `
               <div class="pt-3 border-t border-black/10 space-y-2.5">
@@ -4453,6 +5622,90 @@
       `;
     }
 
+    function openEditTripMetaSheet(tripId) {
+      const trip = tripsMap[tripId];
+      if (!trip) return;
+      openBottomSheet('編輯旅遊標題與基本資訊', `
+        <form onsubmit="submitEditTripMeta(event, '${tripId}')" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">旅遊標題 *</label>
+            <input type="text" name="title" required value="${String(trip.title || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">地區標籤</label>
+            <input type="text" name="region" value="${String(trip.region || '').replace(/"/g, '&quot;')}" placeholder="例如：薄荷島 Panglao" class="w-full px-4 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">出發日期</label>
+              <input type="date" name="startDate" value="${trip.startDate || todayStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">結束日期</label>
+              <input type="date" name="endDate" value="${trip.endDate || todayStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">分享密碼（可留空）</label>
+              <input type="text" name="passcode" value="${trip.passcode || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">訪客權限</label>
+              <select name="editable" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold">
+                <option value="false" ${!trip.editableByGuests ? 'selected' : ''}>僅檢視</option>
+                <option value="true" ${trip.editableByGuests ? 'selected' : ''}>可共同編輯</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存變更</button>
+        </form>
+      `, 'Edit Trip');
+    }
+
+    async function submitEditTripMeta(e, tripId) {
+      e.preventDefault();
+      const trip = tripsMap[tripId];
+      if (!trip) return;
+      const fd = new FormData(e.target);
+      trip.title = fd.get('title').trim();
+      trip.region = fd.get('region').trim() || 'Philippines Island';
+      trip.startDate = fd.get('startDate');
+      trip.endDate = fd.get('endDate');
+      trip.passcode = fd.get('passcode').trim();
+      trip.editableByGuests = fd.get('editable') === 'true';
+      await persistTrip(trip);
+      closeBottomSheet();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast('已更新旅遊標題與資訊');
+    }
+
+    function confirmDeleteEntireTrip(tripId) {
+      const trip = tripsMap[tripId];
+      if (!trip) return;
+      openBottomSheet('刪除整個旅遊行程', `
+        <div class="space-y-4">
+          <p class="text-xs text-muted leading-relaxed">確定要刪除「<strong class="text-ink">${trip.title}</strong>」嗎？包含該旅程內的行程、住宿、公費與打包清單都會一併移除。</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeBottomSheet()" class="py-3 rounded-2xl bg-canvas hairline text-xs font-bold text-ink">取消</button>
+            <button type="button" onclick="executeDeleteEntireTrip('${tripId}')" class="py-3 rounded-2xl bg-red-500 text-white text-xs font-extrabold">確定刪除</button>
+          </div>
+        </div>
+      `, 'Delete Trip');
+    }
+
+    async function executeDeleteEntireTrip(tripId) {
+      delete tripsMap[tripId];
+      unlockedTripIds.delete(tripId);
+      activeTripId = Object.keys(tripsMap)[0] || null;
+      await LocalDB.set('trips_map', tripsMap);
+      closeBottomSheet();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast('已刪除該旅遊行程');
+    }
+
     function renderTripPackingSubView(trip, canEdit) {
       const items = trip.packingItems || [];
       const allChecks = getDeviceTripPackingChecks();
@@ -4505,6 +5758,14 @@
                       ${it.tag ? `
                         <div class="pt-0.5">
                           <span class="px-2 py-0.5 rounded bg-coralSoft text-coralDark text-[10px] font-extrabold">${it.tag}</span>
+                        </div>
+                      ` : ''}
+                      ${it.note ? `<div class="text-[11px] text-muted pt-0.5">${it.note}</div>` : ''}
+                      ${(it.photos && it.photos.length > 0) ? `
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                          ${it.photos.map((src, idx) => `
+                            <img src="${src}" onclick="event.preventDefault(); event.stopPropagation(); openImageLightbox('trip_pk', '${trip.id}|${it.id}', ${idx})" class="w-11 h-11 rounded-lg object-cover hairline cursor-pointer shrink-0" />
+                          `).join('')}
                         </div>
                       ` : ''}
                     </div>
@@ -4568,6 +5829,7 @@
       const commonEnItems = ['Swimsuit & Rash Guard', 'Aqua Shoes', 'Quick-Dry Beach Towel', 'Snorkel Mask & Dry Bag', 'Reef-Safe Sunscreen', 'Motion Sickness Pills', 'Waterproof Phone Pouch', 'Power Bank & Cable'];
       const commonZhItems = ['泳衣與長袖水母衣', '溯溪防滑膠鞋', '快乾沙灘巾', '潛水面鏡與防水包', '海洋友善防曬乳', '暈船藥（搭船前服用）', '手機防水袋與掛繩', '行動電源與充電線'];
       const commonTripTags = ['Must-have', 'Important', 'Carry-on', 'Ferry', 'Snorkeling'];
+      tempGenericPhotos = existing?.photos ? [...existing.photos] : [];
 
       openBottomSheet(existing ? 'Edit Trip Packing Item' : 'Add Trip Packing Item', `
         <form onsubmit="submitTripPackingForm(event, '${tripId}', '${editId}')" class="space-y-3.5">
@@ -4589,9 +5851,19 @@
               ${renderComboInput({ id: 'tripPackTagInp', name: 'tag', value: existing ? (existing.tag || '') : '', placeholder: 'Select tag...', options: commonTripTags, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">Notes (Optional)</label>
+            <input type="text" name="note" value="${existing?.note || ''}" placeholder="e.g., Put in dry bag..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">Item Photos (Optional)</label>
+            <input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">${existing ? 'Save Changes' : 'Add to Trip Packing'}</button>
         </form>
       `, 'Trip Packing');
+      renderTempGenericPhotoStrip();
     }
 
     async function submitTripPackingForm(e, tripId, editId = '') {
@@ -4610,7 +5882,9 @@
         nameEn,
         nameZh,
         qty: Number(fd.get('qty')) || 1,
-        tag: fd.get('tag').trim()
+        tag: fd.get('tag').trim(),
+        note: (fd.get('note') || '').trim(),
+        photos: [...tempGenericPhotos]
       };
       if (editId) {
         const idx = trip.packingItems.findIndex(i => i.id === editId);
@@ -4701,6 +5975,7 @@
         updatedAt: new Date().toISOString(),
         deletedIds: [],
         flights: [],
+        transfers: [],
         itinerary: [],
         expenses: [],
         packingItems: JSON.parse(JSON.stringify(DEFAULT_TRIP_PACKING_ITEMS))
@@ -4976,6 +6251,11 @@
             </div>
           </div>
 
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">Notes (Optional)</label>
+            <input type="text" name="note" value="${existing?.note || ''}" placeholder="e.g., Includes life vest and snorkel gear..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+          </div>
+
           <div class="p-3 rounded-2xl bg-white hairline space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-ink">✨ AI Multi-Language Translate</span>
@@ -5047,7 +6327,7 @@
         date: fd.get('date'),
         time: fd.get('time') || nowTimeStr(),
         paidBy: fd.get('paidBy').trim() || '我',
-        note: '',
+        note: (fd.get('note') || '').trim(),
         translations,
         photos: [...(existing?.photos || []), ...newPhotos],
         importedToPersonal: existing?.importedToPersonal || false,
@@ -5105,7 +6385,7 @@
     }
 
     // =========================================================================
-    // 15. TAB 4: SETTINGS & GITHUB GIST SYNC WORKSPACE
+    // 13. TAB 4: SETTINGS & GITHUB GIST SYNC WORKSPACE
     // =========================================================================
     function renderSyncSettingsWorkspace(container) {
       const s = privateVault.settings || {};
@@ -5115,6 +6395,16 @@
 
       container.innerHTML = `
         <div class="px-4 sm:px-6 pt-5 pb-8 space-y-4 fade-in">
+          <div class="app-card p-5 space-y-3">
+            <div>
+              <h3 class="text-base font-extrabold text-ink">跨使用者條件式代入與自動同步</h3>
+              <p class="text-xs text-muted mt-1 leading-relaxed">從其他建立的使用者帳號中，依條件選擇性匯入課表、單字、航班接送、美食地圖、分帳紀錄或旅遊旅程，並設定單向／雙向／多向自動同步。</p>
+            </div>
+            <button type="button" onclick="openCrossUserImportSheet()" class="w-full py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">
+              開啟條件式代入與同步設定
+            </button>
+          </div>
+
           <div class="app-card p-5 space-y-4">
             <div>
               <h3 class="text-base font-extrabold text-ink">美金換匯與雙幣匯率</h3>
@@ -5397,7 +6687,7 @@
     }
 
     // =========================================================================
-    // 16. BOTTOM SHEET & HALF-FULLSCREEN LIGHTBOX CONTROLLERS
+    // 14. BOTTOM SHEET & HALF-FULLSCREEN LIGHTBOX CONTROLLERS
     // =========================================================================
     function openBottomSheet(title, html, subtitle = 'Workspace') {
       document.getElementById('sheetTitle').textContent = title;
@@ -5452,6 +6742,25 @@
         const it = privateVault?.ledger?.find(i => i.id === refId);
         photos = it?.photos || [];
         title = it?.title || '帳務收據';
+      } else if (sourceType === 'school_profile') {
+        photos = privateVault?.schoolProfile?.photos || [];
+        title = privateVault?.schoolProfile?.schoolName || '學校資料';
+      } else if (sourceType === 'school_flt') {
+        const flt = privateVault?.schoolProfile?.flights?.find(f => f.id === refId);
+        photos = flt?.photos || [];
+        title = flt?.flightNo || '電子登機證';
+      } else if (sourceType === 'school_tr') {
+        const tr = privateVault?.schoolProfile?.transfers?.find(t => t.id === refId);
+        photos = tr?.photos || [];
+        title = tr?.provider || '機場接送憑證';
+      } else if (sourceType === 'packing') {
+        const pk = privateVault?.packingItems?.find(p => p.id === refId);
+        photos = pk?.photos || [];
+        title = pk?.name || '行李物品';
+      } else if (sourceType === 'vocab') {
+        const vc = privateVault?.vocabList?.find(v => v.id === refId);
+        photos = vc?.photos || [];
+        title = vc?.word || '單字筆記';
       } else if (sourceType === 'food') {
         const sp = privateVault?.foodSpots?.find(s => s.id === refId);
         photos = sp?.photos || [];
@@ -5460,6 +6769,21 @@
         const sh = privateVault?.shoppingItems?.find(i => i.id === refId);
         photos = sh?.photos || [];
         title = sh?.name || '伴手禮照片';
+      } else if (sourceType === 'trip_flt') {
+        const [tId, fId] = refId.split('|');
+        const flt = tripsMap[tId]?.flights?.find(f => f.id === fId);
+        photos = flt?.photos || [];
+        title = flt?.flightNo || '航班 / 船票';
+      } else if (sourceType === 'trip_tr') {
+        const [tId, trId] = refId.split('|');
+        const tr = tripsMap[tId]?.transfers?.find(t => t.id === trId);
+        photos = tr?.photos || [];
+        title = tr?.provider || '跳島接駁';
+      } else if (sourceType === 'trip_pk') {
+        const [tId, pId] = refId.split('|');
+        const pk = tripsMap[tId]?.packingItems?.find(p => p.id === pId);
+        photos = pk?.photos || [];
+        title = pk?.nameEn || pk?.nameZh || '跳島裝備';
       } else if (sourceType === 'trip_it') {
         const [tId, iId] = refId.split('|');
         const it = tripsMap[tId]?.itinerary?.find(i => i.id === iId);
@@ -5545,7 +6869,7 @@
     }
 
     // =========================================================================
-    // 17. SUB-TAB HORIZONTAL SWIPE NAVIGATION & BOOTSTRAP
+    // 15. SUB-TAB HORIZONTAL SWIPE NAVIGATION & BOOTSTRAP
     // =========================================================================
     function setupMobileHorizontalSwipeNav() {
       let touchStartX = 0;
