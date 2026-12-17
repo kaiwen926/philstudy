@@ -7,17 +7,17 @@
 "scope": "./",
 "display": "standalone",
 "orientation": "portrait",
-"background_color": "#09151E",
-"theme_color": "#11293A",
+"background_color": "#F6F8F9",
+"theme_color": "#F6F8F9",
 "icons": [
 {
-"src": "https://img.icons8.com/fluency/192/beach.png",
+"src": "https://img.icons8.com/fluency/192/graduation-cap.png",
 "sizes": "192x192",
 "type": "image/png",
 "purpose": "any"
 },
 {
-"src": "https://img.icons8.com/fluency/512/beach.png",
+"src": "https://img.icons8.com/fluency/512/graduation-cap.png",
 "sizes": "512x512",
 "type": "image/png",
 "purpose": "any"
