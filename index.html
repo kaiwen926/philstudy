@@ -1277,6 +1277,7 @@
     }
 
     async function clearCrossSyncRules() {
+      if (!confirm('確定要清除所有自動同步規則嗎？')) return;
       privateVault.crossSyncRules = [];
       await persistPrivateVault();
       openCrossUserImportSheet(crossImportSourceUser);
@@ -1677,6 +1678,7 @@
     }
 
     async function deleteUserProfile(name) {
+      if (!confirm(`確定要移除使用者「${name}」嗎？`)) return;
       delete userAvatarsMap[name];
       userProfiles = userProfiles.filter(u => u !== name);
       if (activeUserName === name) {
@@ -2292,6 +2294,7 @@
     }
 
     async function deleteTransferItem(targetType, trId, tripId = '') {
+      if (!confirm('確定要刪除這筆機場接送／包車資訊嗎？')) return;
       if (targetType === 'school') {
         privateVault.schoolProfile.transfers = (privateVault.schoolProfile.transfers || []).filter(t => t.id !== trId);
         await persistPrivateVault();
@@ -2315,7 +2318,7 @@
       strip.innerHTML = tempGenericPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" />
-          <button type="button" onclick="tempGenericPhotos.splice(${idx}, 1); renderTempGenericPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
+          <button type="button" onclick="if(confirm('確定要移除這張照片嗎？')){ tempGenericPhotos.splice(${idx}, 1); renderTempGenericPhotoStrip(); }" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
         </div>
       `).join('');
     }
@@ -2767,6 +2770,7 @@
     }
 
     async function deleteSchoolFlight(fltId) {
+      if (!confirm('確定要刪除這張電子登機證／船票嗎？')) return;
       privateVault.schoolProfile.flights = (privateVault.schoolProfile.flights || []).filter(f => f.id !== fltId);
       await persistPrivateVault();
       renderMainWorkspace();
@@ -2775,6 +2779,7 @@
 
     async function deleteTripFlight(fltId, tripId) {
       if (!tripsMap[tripId]) return;
+      if (!confirm('確定要刪除這張跳島航班／船票嗎？')) return;
       tripsMap[tripId].flights = (tripsMap[tripId].flights || []).filter(f => f.id !== fltId);
       await persistTrip(tripsMap[tripId]);
       renderMainWorkspace();
@@ -2979,7 +2984,7 @@
       strip.innerHTML = tempGenericPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-20 h-20 rounded-xl object-cover hairline bg-white" />
-          <button type="button" onclick="tempGenericPhotos.splice(${idx}, 1); renderTempEtravelQrStrip();"
+          <button type="button" onclick="if(confirm('確定要刪除這張 QR Code 截圖嗎？')){ tempGenericPhotos.splice(${idx}, 1); renderTempEtravelQrStrip(); }"
             class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center shadow">×</button>
         </div>
       `).join('');
@@ -3520,7 +3525,7 @@
       strip.innerHTML = tempLedgerPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" />
-          <button type="button" onclick="tempLedgerPhotos.splice(${idx}, 1); renderTempLedgerPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
+          <button type="button" onclick="if(confirm('確定要移除這張收據照片嗎？')){ tempLedgerPhotos.splice(${idx}, 1); renderTempLedgerPhotoStrip(); }" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
         </div>
       `).join('');
     }
@@ -3576,6 +3581,7 @@
     }
 
     async function deleteLedgerItem(id) {
+      if (!confirm('確定要刪除這筆帳務紀錄嗎？')) return;
       privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== id);
       privateVault.deletedIds.push(id);
       await persistPrivateVault();
@@ -3704,6 +3710,7 @@
         showToast('雙擊行李圖標可清空所有已勾選項目');
         return;
       }
+      if (!confirm('確定要清空本機所有行李打勾狀態嗎？')) return;
       setDevicePackingChecks({});
       renderMainWorkspace();
       lucide.createIcons();
@@ -3811,6 +3818,7 @@
     }
 
     async function deletePackingItem(id) {
+      if (!confirm('確定要刪除這項行李清單物品嗎？')) return;
       privateVault.packingItems = (privateVault.packingItems || []).filter(i => i.id !== id);
       privateVault.deletedIds.push(id);
       await persistPrivateVault();
@@ -4086,7 +4094,7 @@
       strip.innerHTML = tempFoodPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" />
-          <button type="button" onclick="tempFoodPhotos.splice(${idx}, 1); renderTempFoodPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
+          <button type="button" onclick="if(confirm('確定要移除這張美食照片嗎？')){ tempFoodPhotos.splice(${idx}, 1); renderTempFoodPhotoStrip(); }" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
         </div>
       `).join('');
     }
@@ -4138,6 +4146,7 @@
     }
 
     async function deleteFoodSpot(id) {
+      if (!confirm('確定要刪除這個地圖地點嗎？')) return;
       privateVault.foodSpots = (privateVault.foodSpots || []).filter(s => s.id !== id);
       privateVault.deletedIds.push(id);
       await persistPrivateVault();
@@ -4194,7 +4203,7 @@
       strip.innerHTML = tempShopPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" />
-          <button type="button" onclick="tempShopPhotos.splice(${idx}, 1); renderTempShopPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
+          <button type="button" onclick="if(confirm('確定要移除這張商品照片嗎？')){ tempShopPhotos.splice(${idx}, 1); renderTempShopPhotoStrip(); }" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
         </div>
       `).join('');
     }
@@ -4241,6 +4250,7 @@
     }
 
     async function deleteShopItem(id) {
+      if (!confirm('確定要刪除這項伴手禮清單項目嗎？')) return;
       privateVault.shoppingItems = (privateVault.shoppingItems || []).filter(i => i.id !== id);
       privateVault.deletedIds.push(id);
       await persistPrivateVault();
@@ -4535,6 +4545,7 @@
     }
 
     async function deleteTimetablePeriod(periodId) {
+      if (!confirm('確定要刪除這個課堂時段嗎？該時段整行的課程資料也會一併移除。')) return;
       const activeWeek = ensureMultiWeekSchedule();
       activeWeek.periods = activeWeek.periods.filter(x => x.id !== periodId);
       activeWeek.visibleRows = activeWeek.periods.length;
@@ -4714,6 +4725,7 @@
         return;
       }
 
+      if (!confirm('確定要清空這堂課的內容嗎？')) return;
       await executeClearScheduleCell(day, periodId, false);
     }
 
@@ -4872,6 +4884,7 @@
     }
 
     async function deleteVocab(id) {
+      if (!confirm('確定要刪除這個單字嗎？')) return;
       privateVault.vocabList = (privateVault.vocabList || []).filter(x => x.id !== id);
       privateVault.deletedIds.push(id);
       await persistPrivateVault();
@@ -5885,6 +5898,7 @@
         showToast('No checked items to clear');
         return;
       }
+      if (!confirm('確定要清空這趟旅程的所有打包打勾狀態嗎？')) return;
       all[tripId] = {};
       setDeviceTripPackingChecks(all);
       renderMainWorkspace();
@@ -5968,6 +5982,7 @@
     }
 
     async function deleteTripPackingItem(tripId, itemId) {
+      if (!confirm('確定要刪除這項跳島裝備嗎？')) return;
       const trip = tripsMap[tripId];
       trip.packingItems = (trip.packingItems || []).filter(i => i.id !== itemId);
       await persistTrip(trip);
@@ -6203,7 +6218,7 @@
       strip.innerHTML = tempHotelPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-12 h-12 rounded-xl object-cover hairline" />
-          <button type="button" onclick="tempHotelPhotos.splice(${idx}, 1); renderTempHotelPhotoStrip();" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">×</button>
+          <button type="button" onclick="if(confirm('確定要移除這張飯店照片嗎？')){ tempHotelPhotos.splice(${idx}, 1); renderTempHotelPhotoStrip(); }" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">×</button>
         </div>
       `).join('');
     }
@@ -6275,6 +6290,7 @@
     }
 
     async function deleteTripItinerary(tripId, itemId) {
+      if (!confirm('確定要刪除這筆旅遊行程嗎？')) return;
       const trip = tripsMap[tripId];
       trip.itinerary = trip.itinerary.filter(i => i.id !== itemId);
       trip.deletedIds.push(itemId);
@@ -6417,6 +6433,7 @@
     }
 
     async function deleteTripExpense(tripId, exId) {
+      if (!confirm('確定要刪除這筆公費紀錄嗎？')) return;
       const trip = tripsMap[tripId];
       trip.expenses = trip.expenses.filter(x => x.id !== exId);
       trip.deletedIds.push(exId);
@@ -6532,6 +6549,7 @@
     }
 
     async function resetCurrentVaultToCleanState() {
+      if (!confirm('確定要清空目前使用者的所有課表、單字、記帳與旅程嗎？（精選美食地圖與伴手禮會保留）')) return;
       const keepSettings = { ...(privateVault?.settings || {}) };
       const keepFood = Array.isArray(privateVault?.foodSpots) && privateVault.foodSpots.length > 0
         ? JSON.parse(JSON.stringify(privateVault.foodSpots))
@@ -6684,6 +6702,7 @@
     }
 
     async function deleteCategoryMemoryItem(key, name) {
+      if (!confirm(`確定要刪除分類「${name}」嗎？`)) return;
       privateVault.customLists[key] = (privateVault.customLists[key] || []).filter(i => i !== name);
       if (key === 'foodRegions' && foodRegionFilter === name) foodRegionFilter = 'ALL';
       if (key === 'shoppingCats' && shopCatFilter === name) shopCatFilter = 'ALL';
@@ -6740,6 +6759,7 @@
     }
 
     async function deleteCustomListEntry(key, val) {
+      if (!confirm(`確定要移除「${val}」嗎？`)) return;
       privateVault.customLists[key] = privateVault.customLists[key].filter(i => i !== val);
       await persistPrivateVault();
       openCustomListsManagerSheet();
