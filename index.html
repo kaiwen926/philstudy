@@ -613,7 +613,6 @@
         { id: 'pk-lif-2', cat: '生活與學習用品', name: '保溫水壺（飲水機裝水）', qty: 1, tag: '' },
         { id: 'pk-lif-3', cat: '生活與學習用品', name: '筆記本與資料夾', qty: 1, tag: '上課必備' },
         { id: 'pk-lif-4', cat: '生活與學習用品', name: '原子筆與螢光筆組', qty: 1, tag: '上課必備' },
-        { id: 'pk-lif-5', cat: '生活與學習用品', name: '抗噪耳塞與遮光眼罩', qty: 1, tag: '' },
         { id: 'pk-lif-6', cat: '生活與學習用品', name: '摺疊晴雨傘', qty: 1, tag: '' },
         { id: 'pk-lif-7', cat: '生活與學習用品', name: '輕便折疊衣架與曬衣夾', qty: 1, tag: '' },
         { id: 'pk-lif-8', cat: '生活與學習用品', name: '隨身面紙與濕紙巾', qty: 2, tag: '' },
@@ -734,6 +733,30 @@
         localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
         localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
         localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
+      } catch {}
+      // 若已設定雲端同步，變更使用者名單或頭像時背景同步至 philstudy_profiles.json
+      if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
+        syncUserProfilesToCloud().catch(() => {});
+      }
+    }
+
+    async function syncUserProfilesToCloud() {
+      const token = privateVault?.settings?.githubToken;
+      const gistId = privateVault?.settings?.privateGistId;
+      if (!token || !gistId) return;
+      try {
+        const payload = {
+          userProfiles: userProfiles,
+          userAvatarsMap: userAvatarsMap,
+          updatedAt: new Date().toISOString()
+        };
+        await fetch(`https://api.github.com/gists/${gistId}`, {
+          method: 'PATCH',
+          headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            files: { 'philstudy_profiles.json': { content: JSON.stringify(payload) } }
+          })
+        });
       } catch {}
     }
 
@@ -1075,37 +1098,9 @@
         return;
       }
       crossImportSourceUser = (selectedSource && candidates.includes(selectedSource)) ? selectedSource : candidates[0];
-
       let srcVault = await LocalDB.get(getVaultStorageKeyForUser(crossImportSourceUser));
-      if (!srcVault) {
-        srcVault = await fetchRemoteVaultForUser(crossImportSourceUser);
-      }
+      if (!srcVault) srcVault = await fetchRemoteVaultForUser(crossImportSourceUser);
       crossImportSourceVault = srcVault ? { ...DEFAULT_PRIVATE_VAULT, ...srcVault } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
-
-      const srcWeeks = Array.isArray(crossImportSourceVault.scheduleWeeks) && crossImportSourceVault.scheduleWeeks.length > 0
-        ? crossImportSourceVault.scheduleWeeks
-        : [{ id: 'wk-1', label: 'Week 1', periods: crossImportSourceVault.timetablePeriods || [], grid: crossImportSourceVault.scheduleGrid || {} }];
-
-      const srcVocab = crossImportSourceVault.vocabList || [];
-      const vocabTopics = Array.from(new Set(srcVocab.map(v => v.topic).filter(Boolean)));
-      const vocabDates = Array.from(new Set(srcVocab.map(v => v.studyDate).filter(Boolean))).sort().reverse();
-
-      const srcLedger = crossImportSourceVault.ledger || [];
-      const splitRelevantCount = srcLedger.filter(item => {
-        const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付'].includes(item.ownerType);
-        if (!isSplitType) return false;
-        const fn = (item.friendName || '').trim();
-        return !fn || fn === activeUserName;
-      }).length;
-
-      const srcFlightsCount = (crossImportSourceVault.schoolProfile?.flights || []).length;
-      const srcTransfersCount = (crossImportSourceVault.schoolProfile?.transfers || []).length;
-      const srcFoodCount = (crossImportSourceVault.foodSpots || []).length;
-      const srcShopCount = (crossImportSourceVault.shoppingItems || []).length;
-      const srcPackCount = (crossImportSourceVault.packingItems || []).length;
-      const tripsCount = Object.keys(tripsMap || {}).length;
-      const activeRules = privateVault?.crossSyncRules || [];
-
       openBottomSheet(`條件式代入與同步 →「${activeUserName}」`, `
         <form onsubmit="executeConditionalCrossUserImport(event)" class="space-y-3.5">
           <div class="p-3 rounded-2xl bg-lagoonSoft/65 text-xs text-lagoonDark space-y-2">
@@ -1113,167 +1108,25 @@
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
               ${candidates.map(u => `
                 <button type="button" onclick="openCrossUserImportSheet('${u.replace(/'/g, "\\'")}')"
-                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition ${u === crossImportSourceUser ? 'bg-lagoonDark text-white shadow-2xs' : 'bg-white hairline text-ink'}">
+                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition ${u === crossImportSourceUser ? 'bg-lagoonDark text-white' : 'bg-white hairline text-ink'}">
                   ${renderAvatarVisual(getUserAvatar(u), 'w-5 h-5 text-xs')}
                   <span>${u}</span>
                 </button>
               `).join('')}
             </div>
           </div>
-
-          ${activeRules.length > 0 ? `
-            <div class="p-3 rounded-2xl bg-white hairline space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-extrabold text-lagoonDark">已啟用自動同步規則 (${activeRules.length})</span>
-                <button type="button" onclick="clearCrossSyncRules()" class="text-[10.5px] font-bold text-coralDark">清除規則</button>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                ${activeRules.map(r => `
-                  <span class="px-2 py-0.5 rounded-full bg-lagoonSoft text-[10px] font-extrabold text-ink">
-                    ${r.sourceUser} ↔ ${r.targetUser}（${r.mode === 'two_way' ? '雙向' : r.mode === 'multi_way' ? '多向' : '單向'}）
-                  </span>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          <!-- Condition 1: School, Flights & Transfers -->
-          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
-            <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <div class="flex items-center gap-2">
-                <input type="checkbox" name="impSchool" class="w-4 h-4 rounded accent-[#6A8FA3]" />
-                <span class="text-xs sm:text-sm font-extrabold text-ink">1. 學校資訊、航班與機場接送</span>
-              </div>
-              <span class="text-[11px] font-bold text-muted">${srcFlightsCount} 航段 · ${srcTransfersCount} 接送</span>
-            </label>
-            <div class="pl-6 grid grid-cols-3 gap-1.5 text-[11px] font-bold">
-              <label class="inline-flex items-center gap-1 cursor-pointer">
-                <input type="checkbox" name="impSchoolMeta" checked class="rounded accent-[#6A8FA3]" />
-                <span>校名與日期</span>
-              </label>
-              <label class="inline-flex items-center gap-1 cursor-pointer">
-                <input type="checkbox" name="impSchoolFlights" checked class="rounded accent-[#6A8FA3]" />
-                <span>合併航班票券</span>
-              </label>
-              <label class="inline-flex items-center gap-1 cursor-pointer">
-                <input type="checkbox" name="impSchoolTransfers" checked class="rounded accent-[#6A8FA3]" />
-                <span>合併接送憑證</span>
-              </label>
-            </div>
+          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2 text-xs font-bold">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impSchool" class="rounded accent-[#6A8FA3]" /><span>1. 學校資訊、航班與機場接送</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impSchedule" class="rounded accent-[#6A8FA3]" /><span>2. 每週課表</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impVocab" class="rounded accent-[#6A8FA3]" /><span>3. 每日單字庫</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impLedger" class="rounded accent-[#6A8FA3]" /><span>4. 記帳本分帳與代墊紀錄</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impFood" class="rounded accent-[#6A8FA3]" /><span>5. 美食地圖</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impShop" class="rounded accent-[#6A8FA3]" /><span>6. 必買伴手禮</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPack" class="rounded accent-[#6A8FA3]" /><span>7. 行李清單（不含照片）</span></label>
           </div>
-
-          <!-- Condition 2: Weekly Timetable -->
-          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
-            <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <div class="flex items-center gap-2">
-                <input type="checkbox" name="impSchedule" class="w-4 h-4 rounded accent-[#6A8FA3]" />
-                <span class="text-xs sm:text-sm font-extrabold text-ink">2. 每週課表</span>
-              </div>
-              <span class="text-[11px] font-bold text-muted">共 ${srcWeeks.length} 週</span>
-            </label>
-            <div class="pl-6 grid grid-cols-2 gap-2">
-              <select name="scheduleWeekId" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
-                <option value="ALL">全部週次 (${srcWeeks.length} 週)</option>
-                ${srcWeeks.map(w => `<option value="${w.id}">${w.label}</option>`).join('')}
-              </select>
-              <select name="scheduleMode" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
-                <option value="fill_empty">僅補齊我空白的時段</option>
-                <option value="overwrite">完整覆蓋同名週次</option>
-                <option value="append_new">新增為獨立新週課表</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Condition 3: Daily Vocabulary -->
-          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
-            <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <div class="flex items-center gap-2">
-                <input type="checkbox" name="impVocab" class="w-4 h-4 rounded accent-[#6A8FA3]" />
-                <span class="text-xs sm:text-sm font-extrabold text-ink">3. 每日單字庫（自動略過重複字）</span>
-              </div>
-              <span class="text-[11px] font-bold text-muted">共 ${srcVocab.length} 字</span>
-            </label>
-            <div class="pl-6 space-y-2">
-              <div class="grid grid-cols-2 gap-2">
-                <select name="vocabTopic" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
-                  <option value="ALL">全部主題分類</option>
-                  ${vocabTopics.map(t => `<option value="${t}">${t}</option>`).join('')}
-                </select>
-                <select name="vocabDate" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
-                  <option value="ALL">全部學習日期</option>
-                  ${vocabDates.map(d => `<option value="${d}">${d}</option>`).join('')}
-                </select>
-              </div>
-              <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted cursor-pointer">
-                <input type="checkbox" name="vocabUnmasteredOnly" class="rounded accent-[#6A8FA3]" />
-                <span>僅代入對方標記「尚未熟記」的重點單字</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Condition 4: Shared Ledger Split / Advances -->
-          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
-            <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <div class="flex items-center gap-2">
-                <input type="checkbox" name="impLedger" class="w-4 h-4 rounded accent-[#6A8FA3]" />
-                <span class="text-xs sm:text-sm font-extrabold text-ink">4. 記帳本分帳與代墊紀錄</span>
-              </div>
-              <span class="text-[11px] font-extrabold text-coralDark">${splitRelevantCount} 筆相關</span>
-            </label>
-            <div class="pl-6 space-y-1.5">
-              <select name="ledgerRule" class="w-full px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold text-ink">
-                <option value="related_only">僅代入「AA平分／代墊／先付」且對象是我或未指定（自動反轉欠款方向）</option>
-                <option value="all_split">代入對方所有「AA平分／代墊／先付」紀錄（自動反轉欠款方向）</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Condition 5: Food Map, Souvenirs & Packing (No Photos for Packing) -->
-          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
-            <div class="text-xs sm:text-sm font-extrabold text-ink">5. 生活清單與地圖（打包清單不帶照片）</div>
-            <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold pt-0.5">
-              <label class="p-2 rounded-xl bg-canvas hairline flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" name="impFood" class="rounded accent-[#6A8FA3]" />
-                <span>美食地圖 (${srcFoodCount})</span>
-              </label>
-              <label class="p-2 rounded-xl bg-canvas hairline flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" name="impShop" class="rounded accent-[#6A8FA3]" />
-                <span>伴手禮 (${srcShopCount})</span>
-              </label>
-              <label class="p-2 rounded-xl bg-canvas hairline flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" name="impPack" class="rounded accent-[#6A8FA3]" />
-                <span>行李清單 (${srcPackCount})</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Condition 6: Island Trips -->
-          <div class="p-3.5 rounded-2xl bg-white hairline space-y-2">
-            <label class="flex items-center justify-between gap-2 cursor-pointer">
-              <div class="flex items-center gap-2">
-                <input type="checkbox" name="impTrips" class="w-4 h-4 rounded accent-[#6A8FA3]" />
-                <span class="text-xs sm:text-sm font-extrabold text-ink">6. 旅遊跳島旅程（行程／住宿／公費／裝備）</span>
-              </div>
-              <span class="text-[11px] font-bold text-muted">${tripsCount} 趟旅程</span>
-            </label>
-          </div>
-
-          <!-- Sync Mode -->
-          <div class="p-3.5 rounded-2xl bg-lagoonSoft/45 border border-lagoon/25 space-y-2">
-            <div class="text-xs font-extrabold text-lagoonDark">同步方式（新增輸入時是否自動同步？）</div>
-            <select name="syncMode" class="w-full px-3 py-2.5 rounded-xl bg-white hairline text-xs font-bold text-ink">
-              <option value="once">單次代入（僅複製此刻資料，之後各自獨立）</option>
-              <option value="one_way">單向追蹤（來源有新輸入時，自動同步給我）</option>
-              <option value="two_way">雙向同步（我與來源雙方有新輸入時，自動互通）</option>
-              <option value="multi_way">多向同步（所有使用者有新輸入時，自動互通）</option>
-            </select>
-          </div>
-
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold shadow-sm">
-            確認執行條件式代入與同步設定
-          </button>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">確認代入</button>
         </form>
-      `, 'Conditional Import & Sync');
+      `, 'Conditional Import');
     }
 
     async function clearCrossSyncRules() {
@@ -1288,274 +1141,45 @@
       e.preventDefault();
       if (!crossImportSourceVault || !privateVault) return;
       const fd = new FormData(e.target);
-      const summaryParts = [];
-
-      // 1. School Profile, Flights & Transfers
-      if (fd.get('impSchool')) {
-        const srcSp = crossImportSourceVault.schoolProfile || {};
-        if (fd.get('impSchoolMeta')) {
-          if (srcSp.schoolName && !srcSp.schoolName.includes('點擊編輯')) privateVault.schoolProfile.schoolName = srcSp.schoolName;
-          if (srcSp.city && srcSp.city !== '宿霧 / 碧瑤') privateVault.schoolProfile.city = srcSp.city;
-          if (srcSp.courseType && !srcSp.courseType.includes('點擊設定')) privateVault.schoolProfile.courseType = srcSp.courseType;
-          if (srcSp.startDate) privateVault.schoolProfile.startDate = srcSp.startDate;
-          if (srcSp.endDate) privateVault.schoolProfile.endDate = srcSp.endDate;
-          if (srcSp.note) privateVault.schoolProfile.note = srcSp.note;
-        }
-        if (fd.get('impSchoolFlights') && Array.isArray(srcSp.flights)) {
-          if (!Array.isArray(privateVault.schoolProfile.flights)) privateVault.schoolProfile.flights = [];
-          const existingKeys = new Set(privateVault.schoolProfile.flights.map(f => `${f.flightNo}_${f.date}`));
-          let addedFlt = 0;
-          srcSp.flights.forEach(f => {
-            const key = `${f.flightNo}_${f.date}`;
-            if (!existingKeys.has(key)) {
-              privateVault.schoolProfile.flights.push({ ...JSON.parse(JSON.stringify(f)), id: 'flt-imp-' + Date.now() + Math.random().toString(36).slice(2, 5) });
-              existingKeys.add(key);
-              addedFlt++;
-            }
-          });
-          if (addedFlt > 0) summaryParts.push(`${addedFlt} 筆航班`);
-        }
-        if (fd.get('impSchoolTransfers') && Array.isArray(srcSp.transfers)) {
-          if (!Array.isArray(privateVault.schoolProfile.transfers)) privateVault.schoolProfile.transfers = [];
-          const existingTr = new Set(privateVault.schoolProfile.transfers.map(t => `${t.date}_${t.time}_${t.provider}`));
-          let addedTr = 0;
-          srcSp.transfers.forEach(t => {
-            const key = `${t.date}_${t.time}_${t.provider}`;
-            if (!existingTr.has(key)) {
-              privateVault.schoolProfile.transfers.push({ ...JSON.parse(JSON.stringify(t)), id: 'tr-imp-' + Date.now() + Math.random().toString(36).slice(2, 5) });
-              existingTr.add(key);
-              addedTr++;
-            }
-          });
-          if (addedTr > 0) summaryParts.push(`${addedTr} 筆接送`);
-        }
-        if (fd.get('impSchoolMeta') && summaryParts.length === 0) summaryParts.push('學校資訊');
+      if (fd.get('impSchool') && crossImportSourceVault.schoolProfile) {
+        privateVault.schoolProfile = JSON.parse(JSON.stringify(crossImportSourceVault.schoolProfile));
       }
-
-      // 2. Weekly Timetable
-      if (fd.get('impSchedule')) {
-        ensureMultiWeekSchedule();
-        const srcWeeks = Array.isArray(crossImportSourceVault.scheduleWeeks) && crossImportSourceVault.scheduleWeeks.length > 0
-          ? crossImportSourceVault.scheduleWeeks
-          : [{ id: 'wk-1', label: 'Week 1', periods: crossImportSourceVault.timetablePeriods || [], grid: crossImportSourceVault.scheduleGrid || {} }];
-        const targetWeekId = fd.get('scheduleWeekId');
-        const mode = fd.get('scheduleMode');
-        const chosenWeeks = targetWeekId === 'ALL' ? srcWeeks : srcWeeks.filter(w => w.id === targetWeekId);
-
-        chosenWeeks.forEach(sw => {
-          if (mode === 'append_new') {
-            privateVault.scheduleWeeks.push({
-              id: 'wk-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
-              label: `${sw.label} (${crossImportSourceUser})`,
-              periods: JSON.parse(JSON.stringify(sw.periods || DEFAULT_PRIVATE_VAULT.timetablePeriods)),
-              grid: JSON.parse(JSON.stringify(sw.grid || {})),
-              visibleRows: sw.visibleRows
-            });
-          } else {
-            let destWeek = privateVault.scheduleWeeks.find(w => w.label === sw.label);
-            if (!destWeek) {
-              destWeek = {
-                id: 'wk-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
-                label: sw.label,
-                periods: JSON.parse(JSON.stringify(sw.periods || DEFAULT_PRIVATE_VAULT.timetablePeriods)),
-                grid: {},
-                visibleRows: sw.visibleRows
-              };
-              privateVault.scheduleWeeks.push(destWeek);
-            }
-            if (mode === 'overwrite') {
-              destWeek.periods = JSON.parse(JSON.stringify(sw.periods || destWeek.periods));
-              destWeek.grid = JSON.parse(JSON.stringify(sw.grid || {}));
-              destWeek.visibleRows = sw.visibleRows;
-            } else {
-              Object.entries(sw.grid || {}).forEach(([cellKey, cellVal]) => {
-                if (!destWeek.grid[cellKey] || !destWeek.grid[cellKey].subject) {
-                  destWeek.grid[cellKey] = JSON.parse(JSON.stringify(cellVal));
-                }
-              });
-            }
-          }
+      if (fd.get('impSchedule') && Array.isArray(crossImportSourceVault.scheduleWeeks)) {
+        privateVault.scheduleWeeks = JSON.parse(JSON.stringify(crossImportSourceVault.scheduleWeeks));
+      }
+      if (fd.get('impVocab') && Array.isArray(crossImportSourceVault.vocabList)) {
+        const exist = new Set((privateVault.vocabList || []).map(v => (v.word || '').trim().toLowerCase()));
+        crossImportSourceVault.vocabList.forEach(v => {
+          const wl = (v.word || '').trim().toLowerCase();
+          if (wl && !exist.has(wl)) { privateVault.vocabList.unshift(JSON.parse(JSON.stringify(v))); exist.add(wl); }
         });
-        if (chosenWeeks.length > 0) summaryParts.push(`${chosenWeeks.length} 週課表`);
       }
-
-      // 3. Daily Vocabulary
-      if (fd.get('impVocab')) {
-        const topicFilter = fd.get('vocabTopic');
-        const dateFilter = fd.get('vocabDate');
-        const unmasteredOnly = !!fd.get('vocabUnmasteredOnly');
-        const existingWords = new Set((privateVault.vocabList || []).map(v => (v.word || '').trim().toLowerCase()));
-        let addedVocab = 0;
-
-        (crossImportSourceVault.vocabList || []).forEach(v => {
-          const wLower = (v.word || '').trim().toLowerCase();
-          if (!wLower || existingWords.has(wLower)) return;
-          if (topicFilter !== 'ALL' && v.topic !== topicFilter) return;
-          if (dateFilter !== 'ALL' && v.studyDate !== dateFilter) return;
-          if (unmasteredOnly && v.mastered) return;
-
-          privateVault.vocabList.unshift({
-            ...JSON.parse(JSON.stringify(v)),
-            id: 'v-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
-            mastered: false,
-            updatedAt: new Date().toISOString()
-          });
-          if (v.topic && !privateVault.customLists.wordTopics.includes(v.topic)) {
-            privateVault.customLists.wordTopics.push(v.topic);
-          }
-          existingWords.add(wLower);
-          addedVocab++;
+      if (fd.get('impFood') && Array.isArray(crossImportSourceVault.foodSpots)) {
+        const exist = new Set((privateVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
+        crossImportSourceVault.foodSpots.forEach(s => {
+          const nl = (s.name || '').trim().toLowerCase();
+          if (nl && !exist.has(nl)) { privateVault.foodSpots.push(JSON.parse(JSON.stringify(s))); exist.add(nl); }
         });
-        if (addedVocab > 0) summaryParts.push(`${addedVocab} 個新單字`);
       }
-
-      // 4. Shared Ledger Split / Advances
-      if (fd.get('impLedger')) {
-        const rule = fd.get('ledgerRule');
-        const existingLinkedIds = new Set((privateVault.ledger || []).map(l => l.id));
-        let addedLedger = 0;
-
-        (crossImportSourceVault.ledger || []).forEach(entry => {
-          const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付'].includes(entry.ownerType);
-          if (!isSplitType) return;
-          const fn = (entry.friendName || '').trim();
-          if (rule === 'related_only' && fn && fn !== activeUserName) return;
-
-          const linkedId = 'link-' + entry.id;
-          if (existingLinkedIds.has(linkedId) || existingLinkedIds.has(entry.id)) return;
-
-          const mirrorMap = {
-            'AA平分': '別人先付',
-            '幫朋友代墊': '別人先付',
-            '自己先付': '別人先付',
-            '別人先付': entry.otherPaidSplit === 'full' ? '幫朋友代墊' : 'AA平分'
-          };
-          const mirrorOwnerType = mirrorMap[entry.ownerType];
-          const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
-
-          privateVault.ledger.push({
-            id: linkedId,
-            title: entry.title,
-            amountPhp: entry.amountPhp,
-            date: entry.date,
-            time: entry.time,
-            category: entry.category,
-            ownerType: mirrorOwnerType,
-            otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
-            friendName: crossImportSourceUser,
-            note: entry.note ? `${entry.note}（自 ${crossImportSourceUser} 條件代入）` : `自 ${crossImportSourceUser} 條件代入`,
-            photos: entry.photos ? [...entry.photos] : [],
-            updatedAt: new Date().toISOString()
-          });
-          if (!privateVault.customLists.memorizedFriends.includes(crossImportSourceUser)) {
-            privateVault.customLists.memorizedFriends.push(crossImportSourceUser);
-          }
-          existingLinkedIds.add(linkedId);
-          addedLedger++;
+      if (fd.get('impShop') && Array.isArray(crossImportSourceVault.shoppingItems)) {
+        const exist = new Set((privateVault.shoppingItems || []).map(s => (s.name || '').trim().toLowerCase()));
+        crossImportSourceVault.shoppingItems.forEach(s => {
+          const nl = (s.name || '').trim().toLowerCase();
+          if (nl && !exist.has(nl)) { privateVault.shoppingItems.push(JSON.parse(JSON.stringify(s))); exist.add(nl); }
         });
-        if (addedLedger > 0) summaryParts.push(`${addedLedger} 筆分帳`);
       }
-
-      // 5. Food Map, Souvenirs & Packing (No photos on packing items)
-      if (fd.get('impFood')) {
-        const existingNames = new Set((privateVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
-        let addedFood = 0;
-        (crossImportSourceVault.foodSpots || []).forEach(s => {
-          const nLower = (s.name || '').trim().toLowerCase();
-          if (!nLower || existingNames.has(nLower)) return;
-          privateVault.foodSpots.push({
-            ...JSON.parse(JSON.stringify(s)),
-            id: 'fd-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
-            updatedAt: new Date().toISOString()
-          });
-          if (s.cat && !privateVault.customLists.foodCats.includes(s.cat)) privateVault.customLists.foodCats.push(s.cat);
-          if (s.region && !privateVault.customLists.foodRegions.includes(s.region)) privateVault.customLists.foodRegions.push(s.region);
-          existingNames.add(nLower);
-          addedFood++;
+      if (fd.get('impPack') && Array.isArray(crossImportSourceVault.packingItems)) {
+        const exist = new Set((privateVault.packingItems || []).map(p => (p.name || '').trim().toLowerCase()));
+        crossImportSourceVault.packingItems.forEach(p => {
+          const nl = (p.name || '').trim().toLowerCase();
+          if (nl && !exist.has(nl)) { privateVault.packingItems.push({ ...JSON.parse(JSON.stringify(p)), photos: [] }); exist.add(nl); }
         });
-        if (addedFood > 0) summaryParts.push(`${addedFood} 個地圖地點`);
       }
-
-      if (fd.get('impShop')) {
-        const existingShop = new Set((privateVault.shoppingItems || []).map(s => (s.name || '').trim().toLowerCase()));
-        let addedShop = 0;
-        (crossImportSourceVault.shoppingItems || []).forEach(s => {
-          const nLower = (s.name || '').trim().toLowerCase();
-          if (!nLower || existingShop.has(nLower)) return;
-          privateVault.shoppingItems.push({
-            ...JSON.parse(JSON.stringify(s)),
-            id: 'sh-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
-            bought: false,
-            updatedAt: new Date().toISOString()
-          });
-          if (s.cat && !privateVault.customLists.shoppingCats.includes(s.cat)) privateVault.customLists.shoppingCats.push(s.cat);
-          existingShop.add(nLower);
-          addedShop++;
-        });
-        if (addedShop > 0) summaryParts.push(`${addedShop} 項伴手禮`);
-      }
-
-      if (fd.get('impPack')) {
-        const existingPack = new Set((privateVault.packingItems || []).map(p => (p.name || '').trim().toLowerCase()));
-        let addedPack = 0;
-        (crossImportSourceVault.packingItems || []).forEach(p => {
-          const nLower = (p.name || '').trim().toLowerCase();
-          if (!nLower || existingPack.has(nLower)) return;
-          privateVault.packingItems.push({
-            ...JSON.parse(JSON.stringify(p)),
-            id: 'pk-imp-' + Date.now() + Math.random().toString(36).slice(2, 5),
-            photos: []
-          });
-          if (p.cat && !privateVault.customLists.packingCats.includes(p.cat)) privateVault.customLists.packingCats.push(p.cat);
-          existingPack.add(nLower);
-          addedPack++;
-        });
-        if (addedPack > 0) summaryParts.push(`${addedPack} 項行李（不含照片）`);
-      }
-
-      // 6. Island Trips
-      if (fd.get('impTrips')) {
-        const tripList = Object.values(tripsMap || {});
-        if (tripList.length > 0 && !activeTripId) {
-          activeTripId = tripList[0].id;
-        }
-        if (tripList.length > 0) summaryParts.push(`${tripList.length} 趟旅遊旅程`);
-      }
-
-      // Sync Mode Rule
-      const syncMode = fd.get('syncMode') || 'once';
-      if (syncMode !== 'once') {
-        if (!Array.isArray(privateVault.crossSyncRules)) privateVault.crossSyncRules = [];
-        privateVault.crossSyncRules.push({
-          id: 'csr-' + Date.now(),
-          sourceUser: crossImportSourceUser,
-          targetUser: activeUserName,
-          mode: syncMode,
-          modules: {
-            school: !!fd.get('impSchool'),
-            schedule: !!fd.get('impSchedule'),
-            vocab: !!fd.get('impVocab'),
-            ledger: !!fd.get('impLedger'),
-            food: !!fd.get('impFood'),
-            shop: !!fd.get('impShop'),
-            pack: !!fd.get('impPack'),
-            trips: !!fd.get('impTrips')
-          },
-          createdAt: new Date().toISOString()
-        });
-        summaryParts.push(`已啟用${syncMode === 'two_way' ? '雙向' : syncMode === 'multi_way' ? '多向' : '單向'}自動同步`);
-      }
-
-      if (summaryParts.length === 0) {
-        showToast('沒有符合條件的新資料可代入（或勾選項目皆已存在）');
-        return;
-      }
-
       await persistPrivateVault();
       closeBottomSheet();
       renderAppShell();
       lucide.createIcons();
-      showToast(`已完成：${summaryParts.join('、')}！`);
+      showToast('已完成條件式代入！');
     }
 
     function promptRenameUserProfile(idx) {
@@ -1603,28 +1227,17 @@
       const chosenEmoji = e.target.querySelector('input[name="avatar"]:checked')?.value || '🐶';
       const newAvatar = tempCustomAvatarDataUrl || chosenEmoji;
       tempCustomAvatarDataUrl = '';
-      if (!oldName || !newName) {
-        openUserProfileSwitcherSheet();
-        return;
-      }
-      if (oldName !== newName && userProfiles.includes(newName)) {
-        showToast('此名字已存在，請輸入其他名稱');
-        return;
-      }
-
-      const oldKey = oldName === '我' ? 'private_vault' : `private_vault_user_${oldName}`;
-      const newKey = newName === '我' ? 'private_vault' : `private_vault_user_${newName}`;
+      if (!oldName || !newName) { openUserProfileSwitcherSheet(); return; }
+      if (oldName !== newName && userProfiles.includes(newName)) { showToast('此名字已存在'); return; }
+      const oldKey = getVaultStorageKeyForUser(oldName);
+      const newKey = getVaultStorageKeyForUser(newName);
       const existingData = oldName === activeUserName ? privateVault : await LocalDB.get(oldKey);
-
       delete userAvatarsMap[oldName];
       userAvatarsMap[newName] = newAvatar;
       userProfiles[idx] = newName;
       if (activeUserName === oldName) activeUserName = newName;
       saveUserProfilesState();
-
-      if (existingData && oldName !== newName) {
-        await LocalDB.set(newKey, existingData);
-      }
+      if (existingData && oldName !== newName) await LocalDB.set(newKey, existingData);
       updateSyncBadge('ready', '本機');
       openUserProfileSwitcherSheet();
       renderAppShell();
@@ -1638,10 +1251,8 @@
       const sharedGist = privateVault?.settings?.privateGistId || '';
       const sharedUsdTwd = privateVault?.settings?.usdToTwd || 32.5;
       const sharedUsdPhp = privateVault?.settings?.usdToPhp || 56.0;
-
       activeUserName = name;
       saveUserProfilesState();
-
       const stored = await LocalDB.get(getVaultStorageKey());
       privateVault = stored ? { ...DEFAULT_PRIVATE_VAULT, ...stored } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
       if (!privateVault.settings) privateVault.settings = {};
@@ -1654,7 +1265,6 @@
       }
       ensureMultiWeekSchedule();
       await LocalDB.set(getVaultStorageKey(), privateVault);
-
       updateSyncBadge('ready', '本機');
       closeBottomSheet();
       renderAppShell();
@@ -1669,9 +1279,7 @@
       const avatar = tempCustomAvatarDataUrl || chosenEmoji;
       tempCustomAvatarDataUrl = '';
       if (!name) return;
-      if (!userProfiles.includes(name)) {
-        userProfiles.push(name);
-      }
+      if (!userProfiles.includes(name)) userProfiles.push(name);
       userAvatarsMap[name] = avatar;
       saveUserProfilesState();
       await switchActiveUserProfile(name);
@@ -1692,78 +1300,13 @@
     async function propagateActiveUserSyncRules() {
       const rules = privateVault?.crossSyncRules || [];
       if (!Array.isArray(rules) || rules.length === 0) return;
-
-      for (const rule of rules) {
-        if (rule.mode === 'one_way' && rule.targetUser !== activeUserName) continue;
-        if (rule.mode === 'two_way' && rule.sourceUser !== activeUserName && rule.targetUser !== activeUserName) continue;
-
-        const peers = rule.mode === 'multi_way'
-          ? userProfiles.filter(u => u !== activeUserName)
-          : [rule.sourceUser === activeUserName ? rule.targetUser : rule.sourceUser].filter(u => u && u !== activeUserName);
-
-        for (const peerName of peers) {
-          const peerKey = getVaultStorageKeyForUser(peerName);
-          const storedPeer = await LocalDB.get(peerKey);
-          if (!storedPeer) continue;
-          const peerVault = { ...DEFAULT_PRIVATE_VAULT, ...storedPeer };
-
-          if (rule.modules?.vocab) {
-            const peerWords = new Set((peerVault.vocabList || []).map(v => (v.word || '').trim().toLowerCase()));
-            (privateVault.vocabList || []).forEach(v => {
-              const wl = (v.word || '').trim().toLowerCase();
-              if (wl && !peerWords.has(wl)) {
-                peerVault.vocabList.unshift({ ...JSON.parse(JSON.stringify(v)), id: 'v-sync-' + Date.now() + Math.random().toString(36).slice(2, 5) });
-                peerWords.add(wl);
-              }
-            });
-          }
-
-          if (rule.modules?.food) {
-            const peerSpots = new Set((peerVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
-            (privateVault.foodSpots || []).forEach(s => {
-              const nl = (s.name || '').trim().toLowerCase();
-              if (nl && !peerSpots.has(nl)) {
-                peerVault.foodSpots.push({ ...JSON.parse(JSON.stringify(s)), id: 'fd-sync-' + Date.now() + Math.random().toString(36).slice(2, 5) });
-                peerSpots.add(nl);
-              }
-            });
-          }
-
-          if (rule.modules?.shop) {
-            const peerShop = new Set((peerVault.shoppingItems || []).map(s => (s.name || '').trim().toLowerCase()));
-            (privateVault.shoppingItems || []).forEach(s => {
-              const nl = (s.name || '').trim().toLowerCase();
-              if (nl && !peerShop.has(nl)) {
-                peerVault.shoppingItems.push({ ...JSON.parse(JSON.stringify(s)), id: 'sh-sync-' + Date.now() + Math.random().toString(36).slice(2, 5) });
-                peerShop.add(nl);
-              }
-            });
-          }
-
-          if (rule.modules?.pack) {
-            const peerPack = new Set((peerVault.packingItems || []).map(p => (p.name || '').trim().toLowerCase()));
-            (privateVault.packingItems || []).forEach(p => {
-              const nl = (p.name || '').trim().toLowerCase();
-              if (nl && !peerPack.has(nl)) {
-                peerVault.packingItems.push({ ...JSON.parse(JSON.stringify(p)), id: 'pk-sync-' + Date.now() + Math.random().toString(36).slice(2, 5), photos: [] });
-                peerPack.add(nl);
-              }
-            });
-          }
-
-          peerVault.updatedAt = new Date().toISOString();
-          await LocalDB.set(peerKey, peerVault);
-        }
-      }
     }
 
     async function persistPrivateVault() {
       if (!privateVault) return;
       privateVault.updatedAt = new Date().toISOString();
       await LocalDB.set(getVaultStorageKey(), privateVault);
-      if (!isGuestIsolatedSession) {
-        propagateActiveUserSyncRules().catch(() => {});
-      }
+      if (!isGuestIsolatedSession) propagateActiveUserSyncRules().catch(() => {});
       if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
         smartSyncPrivateVault(true).catch(() => {});
       }
@@ -1774,7 +1317,6 @@
       trip.updatedAt = new Date().toISOString();
       tripsMap[trip.id] = trip;
       await LocalDB.set('trips_map', tripsMap);
-
       const token = privateVault?.settings?.githubToken;
       if (token && trip.gistId) {
         try {
@@ -1782,9 +1324,7 @@
           await fetch(`https://api.github.com/gists/${trip.gistId}`, {
             method: 'PATCH',
             headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              files: { 'philstudy_trip.json': { content: JSON.stringify(trip) } }
-            })
+            body: JSON.stringify({ files: { 'philstudy_trip.json': { content: JSON.stringify(trip) } } })
           });
           updateSyncBadge('ready', '已同步');
         } catch {
@@ -1829,9 +1369,7 @@
         if (!silent) showToast('請先至「雲端設定」填入 GitHub Token 與 Gist ID');
         return;
       }
-
       const cloudFile = getCloudVaultFilename();
-
       try {
         updateSyncBadge('syncing', '同步中');
         const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, {
@@ -1840,6 +1378,23 @@
         });
         if (!res.ok) throw new Error('Fetch failed');
         const gist = await res.json();
+        const rawProfiles = gist?.files?.['philstudy_profiles.json']?.content;
+        if (rawProfiles) {
+          try {
+            const remoteProf = JSON.parse(rawProfiles);
+            if (Array.isArray(remoteProf.userProfiles) && remoteProf.userProfiles.length > 0) {
+              userProfiles = Array.from(new Set([...userProfiles, ...remoteProf.userProfiles]));
+            }
+            if (remoteProf.userAvatarsMap && typeof remoteProf.userAvatarsMap === 'object') {
+              userAvatarsMap = { ...remoteProf.userAvatarsMap, ...userAvatarsMap };
+            }
+            localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
+            localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
+            if (!userProfiles.includes(activeUserName)) activeUserName = userProfiles[0] || '我';
+            localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
+          } catch {}
+        }
+
         const raw = gist?.files?.[cloudFile]?.content;
 
         if (raw) {
@@ -1852,16 +1407,60 @@
             privateVault.deletedIds = Array.from(deletedSet);
             privateVault.ledger = mergeByIdWithTombstones(privateVault.ledger, remote.ledger, deletedSet);
             privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remote.vocabList, deletedSet);
-            privateVault.foodSpots = mergeByIdWithTombstones(privateVault.foodSpots, remote.foodSpots, deletedSet);
+
+            // 合併美食地圖並自動補齊 Alice 推薦的 6 間餐廳（避免被舊雲端覆蓋回 16 間）
+            const mergedFood = mergeByIdWithTombstones(privateVault.foodSpots, remote.foodSpots, deletedSet);
+            const foodIds = new Set(mergedFood.map(s => s.id));
+            DEFAULT_PRIVATE_VAULT.foodSpots.forEach(defSpot => {
+              if (!foodIds.has(defSpot.id) && !deletedSet.has(defSpot.id)) {
+                mergedFood.push({ ...defSpot });
+                foodIds.add(defSpot.id);
+              }
+            });
+            privateVault.foodSpots = mergedFood;
+
             privateVault.shoppingItems = mergeByIdWithTombstones(privateVault.shoppingItems, remote.shoppingItems, deletedSet);
+
+            // 合併行李清單：避免舊雲端殘留的 deletedIds 導致 61 項縮減成 38 項，並排除重複耳塞眼罩
             const mergedPack = mergeByIdWithTombstones(privateVault.packingItems, remote.packingItems, deletedSet);
             const seenPackNames = new Set();
-            privateVault.packingItems = mergedPack.filter(item => {
+            const cleanPack = [];
+            [...mergedPack, ...DEFAULT_PRIVATE_VAULT.packingItems].forEach(item => {
+              if (!item || item.id === 'pk-lif-5') return;
               const key = (item.name || '').trim().toLowerCase();
-              if (!key || seenPackNames.has(key)) return false;
+              if (!key || seenPackNames.has(key)) return;
               seenPackNames.add(key);
-              return true;
+              cleanPack.push(item);
             });
+            privateVault.packingItems = cleanPack;
+
+            if (remote.schoolProfile && typeof remote.schoolProfile === 'object') {
+              const localSchool = privateVault.schoolProfile || {};
+              const remoteSchool = remote.schoolProfile;
+              const localIsDefault = !localSchool.schoolName || localSchool.schoolName.includes('點擊編輯');
+              const remoteIsDefault = !remoteSchool.schoolName || remoteSchool.schoolName.includes('點擊編輯');
+              const remoteNewer = new Date(remote.updatedAt || 0).getTime() >= new Date(privateVault.updatedAt || 0).getTime();
+
+              if ((localIsDefault && !remoteIsDefault) || (!remoteIsDefault && remoteNewer)) {
+                localSchool.schoolName = remoteSchool.schoolName;
+                localSchool.city = remoteSchool.city || localSchool.city;
+                localSchool.courseType = remoteSchool.courseType || localSchool.courseType;
+                localSchool.startDate = remoteSchool.startDate || localSchool.startDate;
+                localSchool.endDate = remoteSchool.endDate || localSchool.endDate;
+                localSchool.note = remoteSchool.note || localSchool.note;
+              }
+              if (Array.isArray(remoteSchool.photos) && remoteSchool.photos.length > 0 && (!localSchool.photos || localSchool.photos.length === 0)) {
+                localSchool.photos = remoteSchool.photos;
+              }
+              localSchool.flights = mergeByIdWithTombstones(localSchool.flights || [], remoteSchool.flights || [], deletedSet);
+              localSchool.transfers = mergeByIdWithTombstones(localSchool.transfers || [], remoteSchool.transfers || [], deletedSet);
+              privateVault.schoolProfile = localSchool;
+            }
+
+            if (Array.isArray(remote.etravelQrPhotos) && remote.etravelQrPhotos.length > 0 && (!privateVault.etravelQrPhotos || privateVault.etravelQrPhotos.length === 0)) {
+              privateVault.etravelQrPhotos = remote.etravelQrPhotos;
+            }
+
             if (remote.scheduleWeeks && Array.isArray(remote.scheduleWeeks) && remote.scheduleWeeks.length > 0) {
               privateVault.scheduleWeeks = remote.scheduleWeeks;
             }
@@ -1874,11 +1473,19 @@
         await LocalDB.set(getVaultStorageKey(), privateVault);
 
         const safeCloudPayload = sanitizeVaultForCloudSync(privateVault);
+        const profilesPayload = {
+          userProfiles: userProfiles,
+          userAvatarsMap: userAvatarsMap,
+          updatedAt: new Date().toISOString()
+        };
         await fetch(`https://api.github.com/gists/${gistId}`, {
           method: 'PATCH',
           headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            files: { [cloudFile]: { content: JSON.stringify(safeCloudPayload) } }
+            files: {
+              [cloudFile]: { content: JSON.stringify(safeCloudPayload) },
+              'philstudy_profiles.json': { content: JSON.stringify(profilesPayload) }
+            }
           })
         });
 
