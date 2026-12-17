@@ -382,28 +382,28 @@
     <div id="sheetBody" class="p-5 overflow-y-auto space-y-4"></div>
   </div>
 
-  <!-- Half-Fullscreen Photo Lightbox -->
-  <div id="imageLightbox" onclick="if (event.target === this) closeImageLightbox();" class="hidden fixed inset-0 z-50 bg-ink/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-2xl w-full h-[82vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="px-5 py-3.5 hairline-b flex items-center justify-between gap-2 shrink-0">
+  <!-- Fullscreen Photo Lightbox -->
+  <div id="imageLightbox" onclick="if (event.target === this) closeImageLightbox();" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+    <div onclick="event.stopPropagation()" class="w-full h-full flex flex-col overflow-hidden relative">
+      <div class="px-5 py-3.5 bg-black/50 backdrop-blur-md text-white flex items-center justify-between gap-2 shrink-0 z-20 absolute top-0 inset-x-0">
         <div>
-          <span id="lightboxCounter" class="text-xs font-mono font-extrabold text-lagoonDark">1 / 1</span>
-          <h4 id="lightboxCaption" class="text-sm font-extrabold text-ink">照片檢視</h4>
+          <span id="lightboxCounter" class="text-xs font-mono font-extrabold text-coralSoft">1 / 1</span>
+          <h4 id="lightboxCaption" class="text-sm font-extrabold text-white">照片檢視</h4>
         </div>
-        <button onclick="closeImageLightbox()" class="w-8 h-8 rounded-full bg-canvas flex items-center justify-center text-ink">
-          <i data-lucide="x" class="w-4 h-4"></i>
+        <button onclick="closeImageLightbox()" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="relative flex-1 bg-slate-950 flex items-center justify-center overflow-hidden">
-        <img id="lightboxImg" src="" alt="Preview" class="max-w-full max-h-full object-contain" />
-        <button id="lightboxPrevBtn" onclick="stepLightbox(-1)" class="absolute left-3 w-10 h-10 rounded-full bg-white/85 text-ink flex items-center justify-center shadow">
+      <div class="relative flex-1 bg-black flex items-center justify-center overflow-hidden w-full h-full">
+        <img id="lightboxImg" src="" alt="Preview" class="w-full h-full object-cover" />
+        <button id="lightboxPrevBtn" onclick="stepLightbox(-1)" class="absolute left-3 w-10 h-10 rounded-full bg-white/85 text-ink flex items-center justify-center shadow z-20">
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
-        <button id="lightboxNextBtn" onclick="stepLightbox(1)" class="absolute right-3 w-10 h-10 rounded-full bg-white/85 text-ink flex items-center justify-center shadow">
+        <button id="lightboxNextBtn" onclick="stepLightbox(1)" class="absolute right-3 w-10 h-10 rounded-full bg-white/85 text-ink flex items-center justify-center shadow z-20">
           <i data-lucide="chevron-right" class="w-5 h-5"></i>
         </button>
       </div>
-      <div id="lightboxThumbStrip" class="p-3 bg-canvas hairline-t flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0"></div>
+      <div id="lightboxThumbStrip" class="p-3 bg-black/60 backdrop-blur-md flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 z-20 absolute bottom-0 inset-x-0"></div>
     </div>
   </div>
 
@@ -1854,7 +1854,14 @@
             privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remote.vocabList, deletedSet);
             privateVault.foodSpots = mergeByIdWithTombstones(privateVault.foodSpots, remote.foodSpots, deletedSet);
             privateVault.shoppingItems = mergeByIdWithTombstones(privateVault.shoppingItems, remote.shoppingItems, deletedSet);
-            privateVault.packingItems = mergeByIdWithTombstones(privateVault.packingItems, remote.packingItems, deletedSet);
+            const mergedPack = mergeByIdWithTombstones(privateVault.packingItems, remote.packingItems, deletedSet);
+            const seenPackNames = new Set();
+            privateVault.packingItems = mergedPack.filter(item => {
+              const key = (item.name || '').trim().toLowerCase();
+              if (!key || seenPackNames.has(key)) return false;
+              seenPackNames.add(key);
+              return true;
+            });
             if (remote.scheduleWeeks && Array.isArray(remote.scheduleWeeks) && remote.scheduleWeeks.length > 0) {
               privateVault.scheduleWeeks = remote.scheduleWeeks;
             }
@@ -6583,6 +6590,7 @@
     async function resetCurrentVaultToCleanState() {
       if (!confirm('確定要清空目前使用者的所有課表、單字、記帳與旅程嗎？（精選美食地圖與伴手禮會保留）')) return;
       const keepSettings = { ...(privateVault?.settings || {}) };
+      const oldPackIds = (privateVault?.packingItems || []).map(i => i.id).filter(Boolean);
       const keepFood = Array.isArray(privateVault?.foodSpots) && privateVault.foodSpots.length > 0
         ? JSON.parse(JSON.stringify(privateVault.foodSpots))
         : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.foodSpots));
@@ -6594,6 +6602,7 @@
       privateVault.settings = keepSettings;
       privateVault.foodSpots = keepFood;
       privateVault.shoppingItems = keepShop;
+      privateVault.deletedIds = Array.from(new Set([...oldPackIds]));
       ensureMultiWeekSchedule();
       await LocalDB.set(getVaultStorageKey(), privateVault);
 
@@ -6601,9 +6610,24 @@
       activeTripId = null;
       await LocalDB.set('trips_map', tripsMap);
 
+      const token = privateVault?.settings?.githubToken;
+      const gistId = privateVault?.settings?.privateGistId;
+      if (token && gistId) {
+        try {
+          const safeCloudPayload = sanitizeVaultForCloudSync(privateVault);
+          await fetch(`https://api.github.com/gists/${gistId}`, {
+            method: 'PATCH',
+            headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              files: { [getCloudVaultFilename()]: { content: JSON.stringify(safeCloudPayload) } }
+            })
+          });
+        } catch {}
+      }
+
       renderAppShell();
       lucide.createIcons();
-      showToast('已清空舊範例資料，並保留精選美食地圖與伴手禮！');
+      showToast('已重置資料並強制覆蓋雲端，行李維持最新精簡清單！');
     }
 
     function previewEffectiveFx() {
