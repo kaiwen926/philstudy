@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PhilStudy" />
+  <link rel="manifest" href="./manifest.json" />
   <title>PhilStudy — Study, Spend & Sail</title>
 
   <!-- Fonts: Alex Brush + Instrument Serif + Inter + Noto Sans TC -->
@@ -148,28 +149,6 @@
         appleIcon.rel = 'apple-touch-icon';
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
-
-        // 動態產生並掛載 PWA Manifest（Samsung / Android 安裝必備）
-        const manifestObj = {
-          name: 'PhilStudy — Study, Spend & Sail',
-          short_name: 'PhilStudy',
-          description: '菲律賓遊學誌：課表、單字、記帳與跳島行程管理',
-          start_url: './',
-          scope: './',
-          display: 'standalone',
-          orientation: 'portrait',
-          background_color: '#F6F8F9',
-          theme_color: '#11293A',
-          icons: [
-            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
-        const manifestLink = document.createElement('link');
-        manifestLink.rel = 'manifest';
-        manifestLink.href = URL.createObjectURL(manifestBlob);
-        document.head.appendChild(manifestLink);
 
         // 註冊 Service Worker（HTTPS 環境下啟用可安裝性）
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
@@ -654,6 +633,12 @@
         { id: 'fd-cg-3', name: 'Matias BBQ（AS Fortuna）', cat: '在地路邊美食', region: 'CG 學校周邊 (Banilad)', note: '在地人超愛的老字號炭烤店，煙燻烤雞腿與烤豬肉串香氣十足，價格平實且上菜快。', mapUrl: 'https://maps.google.com/?q=Matias+BBQ+AS+Fortuna+Mandaue', lat: 10.3432, lng: 123.9185, photos: [] },
         { id: 'fd-cg-4', name: 'Tree Shade Spa（AS Fortuna）', cat: '按摩 SPA', region: 'CG 學校周邊 (Banilad)', note: '離 CG 非常近的質感平價 SPA，環境乾淨安靜，熱石與精油按摩 1 小時約 ₱550～650，周末放鬆必去。', mapUrl: 'https://maps.google.com/?q=Tree+Shade+Spa+AS+Fortuna+Cebu', lat: 10.3421, lng: 123.9162, photos: [] },
         { id: 'fd-cg-5', name: 'Dunkin / Bo’s Coffee（Oakridge 園區）', cat: '網美咖啡廳', region: 'CG 學校周邊 (Banilad)', note: 'Oakridge 商辦園區綠意多、冷氣涼且座位寬敞，適合週末帶筆電或課本複習單字。', mapUrl: 'https://maps.google.com/?q=Oakridge+Business+Park+Cebu', lat: 10.3415, lng: 123.9178, photos: [] },
+        { id: 'fd-al-1', name: 'MERCI Bakery & Brunch', cat: '網美咖啡廳', region: 'CG 學校周邊 (Banilad)', note: 'Alice 推薦：可頌很讚！！！位於 Aurora Bldg Paseo Saturnino, Ma. Luisa Rd。', mapUrl: 'https://maps.app.goo.gl/uoS98Yfd9QdvLpPAA', lat: 10.3442, lng: 123.9102, photos: [] },
+        { id: 'fd-al-2', name: 'Yellow Cab Pizza Co.（BTC）', cat: '在地路邊美食', region: 'CG 學校周邊 (Banilad)', note: 'Alice 推薦：pizza很好吃！！！位於 G/F, North Arcade, Banilad Town Centre。', mapUrl: 'https://maps.app.goo.gl/b4sBWjeUSjnpiN3P7', lat: 10.3407, lng: 123.9114, photos: [] },
+        { id: 'fd-al-3', name: 'Rolling Pot Shabu Shabu', cat: '海鮮餐廳', region: 'CG 學校周邊 (Banilad)', note: 'Alice 推薦：台灣老闆去開的火鍋店！位於 #1 Paseo Saturnino。', mapUrl: 'https://maps.app.goo.gl/6xHypXJWrmBx8wqT9', lat: 10.3438, lng: 123.9106, photos: [] },
+        { id: 'fd-al-4', name: '415 Dining Room', cat: '日韓料理', region: 'CG 學校周邊 (Banilad)', note: 'Alice 推薦：想吃韓式肉肉可以來這邊！！！位於 FLC Center, 888 Hernan Cortes St, Mandaue。', mapUrl: 'https://maps.app.goo.gl/G4faYGUKBbTJeN3G9', lat: 10.3419, lng: 123.9245, photos: [] },
+        { id: 'fd-al-5', name: 'LI HO SUPERMART（台灣超市）', cat: '在地路邊美食', region: 'CG 學校周邊 (Banilad)', note: 'Alice 推薦：如果有去 415 吃烤肉，旁邊樓梯上樓還有一間台灣超市！想念台灣味可以去買各種台灣泡麵、零食、飲料和調味料。', mapUrl: 'https://maps.app.goo.gl/sEw21j8MHXYniTGi7', lat: 10.3420, lng: 123.9246, photos: [] },
+        { id: 'fd-al-6', name: 'Dosage Coffee', cat: '網美咖啡廳', region: 'CG 學校周邊 (Banilad)', note: 'Alice 推薦咖啡廳，位於 Lot 1-D-3-A Gov. M. Cuenco Ave, Banilad。', mapUrl: 'https://maps.app.goo.gl/L6YQPPvRsdgPTCAx6', lat: 10.3412, lng: 123.9125, photos: [] },
         { id: 'fd-1', name: 'Pungko-pungko sa Fuente', cat: '在地路邊美食', region: '宿霧市區', note: '手抓炸豬五花、炸春捲配洋蔥醋醬＋懸掛米飯 Puso，一餐不到 ₱100 吃到撐（建議挑人潮多剛起鍋的攤位）。', mapUrl: 'https://maps.google.com/?q=Pungko-pungko+sa+Fuente+Cebu', lat: 10.3106, lng: 123.8935, photos: [] },
         { id: 'fd-2', name: 'Sugbo Mercado 週末夜市（IT Park）', cat: '夜市美食', region: 'IT Park', note: '每週五六日營業，必吃現烤牛肉串、Mango Float 芒果冰沙與焗烤扇貝，環境乾淨有座位且有駐唱。', mapUrl: 'https://maps.google.com/?q=Sugbo+Mercado+IT+Park+Cebu', lat: 10.3301, lng: 123.9062, photos: [] },
         { id: 'fd-3', name: 'Choobi Choobi（蒜頭蝦專賣）', cat: '海鮮餐廳', region: '宿霧市區', note: '招牌「蝦子在袋子裡（Shrimp in a Bag）」選奶油蒜蓉口味超下飯，點一鍋白飯就能配好幾碗。', mapUrl: 'https://maps.google.com/?q=Choobi+Choobi+Ayala+Center+Cebu', lat: 10.3181, lng: 123.9056, photos: [] },
