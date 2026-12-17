@@ -522,7 +522,7 @@
       customLists: {
         ledgerCats: ['三餐飲食', '咖啡甜點', '交通 Grab', '日用品採買', '網卡通訊', '學費雜費', '按摩放鬆', '跳島旅遊', '伴手禮購物', '宿舍生活'],
         memorizedFriends: [],
-        packingCats: ['證件', '隨身物', '衣/配件/防曬', '盥洗保養', '3C', '藥品', '生活與學習用品', '其他'],
+        packingCats: ['證件', '隨身物', '衣/配件/防曬', '盥洗保養', '3C與攝影', '藥品', '生活與學習用品', '其他'],
         foodCats: ['在地路邊美食', '夜市美食', '海鮮餐廳', '網美咖啡廳', '按摩 SPA', '換匯所', '菲式烤乳豬', '日韓料理'],
         foodRegions: ['CG 學校周邊 (Banilad)', '宿霧市區', 'IT Park', 'Mactan 麥克坦', '薄荷島 Panglao'],
         shoppingCats: ['零食伴手禮', '美妝保養', '服飾配件', '藥妝保健'],
@@ -542,120 +542,88 @@
       // 單字先不要內建（維持空白陣列）
       vocabList: [],
       ledger: [],
-      // 打包清單：依照片內容與指定八大分類（證件、隨身物、衣/配件/防曬、盥洗保養、3C、藥品、生活與學習用品、其他）
+      // 打包清單：依五張截圖內容＋指定新增物品，整理為更順手的分類名稱
       packingItems: [
-        // 證件
-        { id: 'pk-doc-1', cat: '證件', name: '護照', qty: 1, tag: '手提隨身' },
-        { id: 'pk-doc-2', cat: '證件', name: '簽證', qty: 1, tag: '手提隨身' },
-        { id: 'pk-doc-3', cat: '證件', name: '來回機票（確認姓名與護照上相同）', qty: 2, tag: '手提隨身' },
+        // 證件（源自截圖 19185）
+        { id: 'pk-doc-1', cat: '證件', name: '護照正本（效期6個月以上）', qty: 1, tag: '手提隨身' },
+        { id: 'pk-doc-2', cat: '證件', name: '紙本電子機票', qty: 2, tag: '手提隨身' },
+        { id: 'pk-doc-3', cat: '證件', name: '語言學校入學許可 LOA', qty: 2, tag: '手提隨身' },
+        { id: 'pk-doc-4', cat: '證件', name: 'eTravel QR Code 截圖', qty: 1, tag: '手提隨身' },
+        { id: 'pk-doc-5', cat: '證件', name: '旅遊平安險英文證明', qty: 1, tag: '手提隨身' },
+        { id: 'pk-doc-6', cat: '證件', name: '美金百元新鈔（換匯用）', qty: 1, tag: '手提隨身' },
+        { id: 'pk-doc-7', cat: '證件', name: '海外高回饋信用卡', qty: 1, tag: '手提隨身' },
+        { id: 'pk-doc-8', cat: '證件', name: '國際駕照（租車備用）', qty: 1, tag: '手提隨身' },
+        { id: 'pk-doc-9', cat: '證件', name: '小零錢包（裝披索硬幣）', qty: 1, tag: '' },
 
         // 隨身物
-        { id: 'pk-car-1', cat: '隨身物', name: '城市移動小背包', qty: 1, tag: '手提隨身' },
-        { id: 'pk-car-2', cat: '隨身物', name: '防扒包', qty: 1, tag: '手提隨身' },
-        { id: 'pk-car-3', cat: '隨身物', name: '台幣', qty: 1, tag: '手提隨身' },
-        { id: 'pk-car-4', cat: '隨身物', name: '美金（$US）', qty: 1, tag: '手提隨身' },
-        { id: 'pk-car-5', cat: '隨身物', name: '信用卡（可刷國外）', qty: 1, tag: '手提隨身' },
-        { id: 'pk-car-6', cat: '隨身物', name: '行程規劃表', qty: 1, tag: '手提隨身' },
-        { id: 'pk-car-7', cat: '隨身物', name: '旅遊書', qty: 1, tag: '' },
-        { id: 'pk-car-8', cat: '隨身物', name: '地圖', qty: 1, tag: '' },
-        { id: 'pk-car-9', cat: '隨身物', name: '海外旅行保險', qty: 1, tag: '手提隨身' },
+        { id: 'pk-car-1', cat: '隨身物', name: '酒精', qty: 1, tag: '必備' },
+        { id: 'pk-car-2', cat: '隨身物', name: '濕紙巾', qty: 2, tag: '必備' },
+        { id: 'pk-car-6', cat: '隨身物', name: '衛生紙（隨身面紙）', qty: 2, tag: '必備' },
+        { id: 'pk-car-3', cat: '隨身物', name: '口罩', qty: 1, tag: '手提隨身' },
+        { id: 'pk-car-4', cat: '隨身物', name: '防水袋', qty: 1, tag: '跳島必備' },
+        { id: 'pk-car-5', cat: '隨身物', name: '自拍桿', qty: 1, tag: '跳島必備' },
 
-        // 衣/配件/防曬
-        { id: 'pk-clo-1', cat: '衣/配件/防曬', name: '內衣內褲', qty: 7, tag: '' },
-        { id: 'pk-clo-2', cat: '衣/配件/防曬', name: '襪子', qty: 7, tag: '' },
-        { id: 'pk-clo-3', cat: '衣/配件/防曬', name: '鞋子', qty: 1, tag: '' },
-        { id: 'pk-clo-4', cat: '衣/配件/防曬', name: '夏天上衣', qty: 7, tag: '' },
-        { id: 'pk-clo-5', cat: '衣/配件/防曬', name: '褲子或裙子', qty: 5, tag: '' },
-        { id: 'pk-clo-6', cat: '衣/配件/防曬', name: '外套', qty: 2, tag: '' },
-        { id: 'pk-clo-7', cat: '衣/配件/防曬', name: '睡衣', qty: 2, tag: '' },
-        { id: 'pk-clo-8', cat: '衣/配件/防曬', name: '睡褲', qty: 2, tag: '' },
-        { id: 'pk-clo-9', cat: '衣/配件/防曬', name: '圍巾', qty: 1, tag: '' },
-        { id: 'pk-clo-10', cat: '衣/配件/防曬', name: '手套', qty: 1, tag: '' },
-        { id: 'pk-clo-11', cat: '衣/配件/防曬', name: '雨衣', qty: 1, tag: '' },
-        { id: 'pk-clo-12', cat: '衣/配件/防曬', name: '泳衣', qty: 1, tag: '跳島必備' },
-        { id: 'pk-clo-13', cat: '衣/配件/防曬', name: '海灘褲', qty: 1, tag: '跳島必備' },
-        { id: 'pk-clo-14', cat: '衣/配件/防曬', name: '拖鞋', qty: 1, tag: '' },
-        { id: 'pk-clo-15', cat: '衣/配件/防曬', name: '涼鞋', qty: 1, tag: '' },
-        { id: 'pk-clo-16', cat: '衣/配件/防曬', name: '蛙鏡', qty: 1, tag: '跳島必備' },
-        { id: 'pk-clo-17', cat: '衣/配件/防曬', name: '太陽眼鏡', qty: 1, tag: '' },
-        { id: 'pk-clo-18', cat: '衣/配件/防曬', name: '帽子', qty: 1, tag: '' },
-        { id: 'pk-clo-19', cat: '衣/配件/防曬', name: '防曬乳', qty: 2, tag: '托運限液體' },
-        { id: 'pk-clo-20', cat: '衣/配件/防曬', name: '頭巾', qty: 1, tag: '' },
+        // 衣/配件/防曬（源自截圖 19189 + 髮夾）
+        { id: 'pk-clo-1', cat: '衣/配件/防曬', name: '薄長袖外套（教室冷氣強）', qty: 2, tag: '教室必備' },
+        { id: 'pk-clo-2', cat: '衣/配件/防曬', name: '夏季短袖上衣與短褲', qty: 7, tag: '' },
+        { id: 'pk-clo-3', cat: '衣/配件/防曬', name: '貼身內衣褲與襪子', qty: 7, tag: '' },
+        { id: 'pk-clo-4', cat: '衣/配件/防曬', name: '泳衣與長袖水母衣', qty: 1, tag: '跳島必備' },
+        { id: 'pk-clo-5', cat: '衣/配件/防曬', name: '溯溪防滑膠鞋', qty: 1, tag: '跳島必備' },
+        { id: 'pk-clo-6', cat: '衣/配件/防曬', name: '遮陽帽與太陽眼鏡', qty: 1, tag: '' },
+        { id: 'pk-clo-7', cat: '衣/配件/防曬', name: '海灘涼拖鞋', qty: 1, tag: '' },
+        { id: 'pk-clo-8', cat: '衣/配件/防曬', name: '海洋友善防曬乳', qty: 2, tag: '托運限液體' },
+        { id: 'pk-clo-9', cat: '衣/配件/防曬', name: '曬後蘆薈凝膠', qty: 1, tag: '托運限液體' },
+        { id: 'pk-clo-10', cat: '衣/配件/防曬', name: '髮夾', qty: 2, tag: '' },
 
-        // 盥洗保養
-        { id: 'pk-toi-1', cat: '盥洗保養', name: '牙膏', qty: 1, tag: '' },
-        { id: 'pk-toi-2', cat: '盥洗保養', name: '牙（線）刷', qty: 1, tag: '' },
-        { id: 'pk-toi-3', cat: '盥洗保養', name: '毛巾', qty: 1, tag: '' },
-        { id: 'pk-toi-4', cat: '盥洗保養', name: '棉花棒', qty: 1, tag: '' },
-        { id: 'pk-toi-5', cat: '盥洗保養', name: '洗髮精', qty: 1, tag: '托運限液體' },
-        { id: 'pk-toi-6', cat: '盥洗保養', name: '肥皂', qty: 1, tag: '' },
-        { id: 'pk-toi-7', cat: '盥洗保養', name: '洗面乳', qty: 1, tag: '托運限液體' },
-        { id: 'pk-toi-8', cat: '盥洗保養', name: '梳子', qty: 1, tag: '' },
-        { id: 'pk-toi-9', cat: '盥洗保養', name: '指甲刀', qty: 1, tag: '托運' },
-        { id: 'pk-toi-10', cat: '盥洗保養', name: '保養品', qty: 1, tag: '托運限液體' },
-        { id: 'pk-toi-11', cat: '盥洗保養', name: '彩（卸）妝品', qty: 1, tag: '托運限液體' },
-        { id: 'pk-toi-12', cat: '盥洗保養', name: '生理用品', qty: 1, tag: '' },
-        { id: 'pk-toi-13', cat: '盥洗保養', name: '隱形眼鏡（盒）', qty: 1, tag: '' },
-        { id: 'pk-toi-14', cat: '盥洗保養', name: '隱形眼鏡保養液', qty: 1, tag: '托運限液體' },
+        // 盥洗保養（源自截圖 19193 個人盥洗旅行組、快乾浴巾與海灘毛巾、行前表個人用具 + 吹風機）
+        { id: 'pk-toi-1', cat: '盥洗保養', name: '個人盥洗旅行組', qty: 1, tag: '' },
+        { id: 'pk-toi-2', cat: '盥洗保養', name: '快乾浴巾與海灘毛巾', qty: 1, tag: '' },
+        { id: 'pk-toi-3', cat: '盥洗保養', name: '吹風機（注意電壓）', qty: 1, tag: '注意電壓' },
+        { id: 'pk-toi-4', cat: '盥洗保養', name: '牙膏與牙刷／牙線', qty: 1, tag: '' },
+        { id: 'pk-toi-5', cat: '盥洗保養', name: '洗面乳與洗髮／沐浴用品', qty: 1, tag: '托運限液體' },
+        { id: 'pk-toi-6', cat: '盥洗保養', name: '梳子與指甲刀', qty: 1, tag: '托運' },
+        { id: 'pk-toi-7', cat: '盥洗保養', name: '保養品與彩（卸）妝品', qty: 1, tag: '托運限液體' },
+        { id: 'pk-toi-8', cat: '盥洗保養', name: '生理用品', qty: 1, tag: '' },
+        { id: 'pk-toi-9', cat: '盥洗保養', name: '隱形眼鏡與保養液', qty: 1, tag: '托運限液體' },
 
-        // 3C
-        { id: 'pk-3c-1', cat: '3C', name: '220V 吹風機', qty: 1, tag: '注意電壓' },
-        { id: 'pk-3c-2', cat: '3C', name: '手機', qty: 1, tag: '手提隨身' },
-        { id: 'pk-3c-3', cat: '3C', name: 'SIM 卡', qty: 1, tag: '手提隨身' },
-        { id: 'pk-3c-4', cat: '3C', name: '手錶', qty: 1, tag: '' },
-        { id: 'pk-3c-5', cat: '3C', name: '相機或立可拍', qty: 1, tag: '手提隨身' },
-        { id: 'pk-3c-6', cat: '3C', name: '腳架或自拍器', qty: 1, tag: '' },
-        { id: 'pk-3c-7', cat: '3C', name: '各種充電器', qty: 1, tag: '' },
-        { id: 'pk-3c-8', cat: '3C', name: '筆電', qty: 1, tag: '手提隨身' },
-        { id: 'pk-3c-9', cat: '3C', name: '平板', qty: 1, tag: '手提隨身' },
-        { id: 'pk-3c-10', cat: '3C', name: 'MP3 & 耳機', qty: 1, tag: '' },
-        { id: 'pk-3c-11', cat: '3C', name: '翻譯機', qty: 1, tag: '' },
-        { id: 'pk-3c-12', cat: '3C', name: '手機防水套', qty: 1, tag: '跳島必備' },
-        { id: 'pk-3c-13', cat: '3C', name: '轉接頭', qty: 1, tag: '' },
-        { id: 'pk-3c-14', cat: '3C', name: '變壓器', qty: 1, tag: '注意電壓' },
+        // 3C與攝影（源自截圖 19187 + 相機、攝影機、攝影機配備）
+        { id: 'pk-3c-1', cat: '3C與攝影', name: 'Globe / Smart 網卡', qty: 1, tag: '手提隨身' },
+        // 3C與攝影（源自截圖 19187 + 相機、攝影機合併）
+        { id: 'pk-3c-1', cat: '3C與攝影', name: 'Globe / Smart 網卡', qty: 1, tag: '手提隨身' },
+        { id: 'pk-3c-2', cat: '3C與攝影', name: 'SIM 卡退卡針', qty: 1, tag: '手提隨身' },
+        { id: 'pk-3c-3', cat: '3C與攝影', name: '行動電源（限手提登機）', qty: 1, tag: '手提隨身' },
+        { id: 'pk-3c-4', cat: '3C與攝影', name: '多孔延長線', qty: 1, tag: '' },
+        { id: 'pk-3c-5', cat: '3C與攝影', name: '手機與電腦快充頭', qty: 1, tag: '' },
+        { id: 'pk-3c-6', cat: '3C與攝影', name: '手機防水袋與掛繩', qty: 1, tag: '跳島必備' },
+        { id: 'pk-3c-7', cat: '3C與攝影', name: '耳機（自習與聽力課用）', qty: 1, tag: '' },
+        { id: 'pk-3c-8', cat: '3C與攝影', name: '相機／攝影機（含電池、記憶卡、充電器、腳架）', qty: 1, tag: '手提隨身' },
 
-        // 藥品
-        { id: 'pk-med-1', cat: '藥品', name: '感冒藥', qty: 1, tag: '必備' },
-        { id: 'pk-med-2', cat: '藥品', name: '頭痛藥', qty: 1, tag: '必備' },
-        { id: 'pk-med-3', cat: '藥品', name: '腸胃藥', qty: 1, tag: '必備' },
-        { id: 'pk-med-4', cat: '藥品', name: '暈車藥', qty: 1, tag: '跳島必備' },
-        { id: 'pk-med-5', cat: '藥品', name: '小護士 & 綠油精', qty: 1, tag: '' },
-        { id: 'pk-med-6', cat: '藥品', name: '痠痛膏', qty: 1, tag: '' },
-        { id: 'pk-med-7', cat: '藥品', name: 'OK 繃', qty: 1, tag: '' },
-        { id: 'pk-med-8', cat: '藥品', name: '防蚊液', qty: 1, tag: '' },
-        { id: 'pk-med-9', cat: '藥品', name: '食鹽水', qty: 1, tag: '托運限液體' },
-        { id: 'pk-med-10', cat: '藥品', name: '快篩', qty: 1, tag: '' },
+        // 藥品（源自截圖 19191）
+        { id: 'pk-med-1', cat: '藥品', name: '腸胃止瀉藥與益生菌', qty: 1, tag: '必備' },
+        { id: 'pk-med-2', cat: '藥品', name: '感冒退燒藥與止痛藥', qty: 1, tag: '必備' },
+        { id: 'pk-med-3', cat: '藥品', name: '暈船藥（跳島拉車必備）', qty: 1, tag: '跳島必備' },
+        { id: 'pk-med-4', cat: '藥品', name: '人工淚液與眼藥水', qty: 1, tag: '' },
+        { id: 'pk-med-5', cat: '藥品', name: '防蚊液與止癢藥膏', qty: 1, tag: '' },
+        { id: 'pk-med-6', cat: '藥品', name: '防水 OK 繃與優碘棉片', qty: 1, tag: '' },
 
-        // 生活與學習用品
-        { id: 'pk-lif-1', cat: '生活與學習用品', name: '面紙', qty: 2, tag: '' },
-        { id: 'pk-lif-2', cat: '生活與學習用品', name: '濕紙巾', qty: 2, tag: '必備' },
-        { id: 'pk-lif-3', cat: '生活與學習用品', name: '髮圈', qty: 3, tag: '' },
-        { id: 'pk-lif-4', cat: '生活與學習用品', name: '筆記本', qty: 1, tag: '上課必備' },
-        { id: 'pk-lif-5', cat: '生活與學習用品', name: '口罩', qty: 1, tag: '手提隨身' },
-        { id: 'pk-lif-6', cat: '生活與學習用品', name: '酒精', qty: 1, tag: '必備' },
-        { id: 'pk-lif-7', cat: '生活與學習用品', name: '眼鏡（布）', qty: 1, tag: '' },
-        { id: 'pk-lif-8', cat: '生活與學習用品', name: '麥克筆 & 原子筆', qty: 1, tag: '上課必備' },
-        { id: 'pk-lif-9', cat: '生活與學習用品', name: '水壺', qty: 1, tag: '' },
-        { id: 'pk-lif-10', cat: '生活與學習用品', name: '杯子', qty: 1, tag: '' },
+        // 生活與學習用品（源自截圖 19193）
+        { id: 'pk-lif-1', cat: '生活與學習用品', name: '網狀洗衣袋（宿舍送洗用）', qty: 3, tag: '超實用' },
+        { id: 'pk-lif-2', cat: '生活與學習用品', name: '保溫水壺（飲水機裝水）', qty: 1, tag: '' },
+        { id: 'pk-lif-3', cat: '生活與學習用品', name: '筆記本與資料夾', qty: 1, tag: '上課必備' },
+        { id: 'pk-lif-4', cat: '生活與學習用品', name: '原子筆與螢光筆組', qty: 1, tag: '上課必備' },
+        { id: 'pk-lif-5', cat: '生活與學習用品', name: '抗噪耳塞與遮光眼罩', qty: 1, tag: '' },
+        { id: 'pk-lif-6', cat: '生活與學習用品', name: '摺疊晴雨傘', qty: 1, tag: '' },
+        { id: 'pk-lif-7', cat: '生活與學習用品', name: '輕便折疊衣架與曬衣夾', qty: 1, tag: '' },
+        { id: 'pk-lif-8', cat: '生活與學習用品', name: '隨身面紙與濕紙巾', qty: 2, tag: '' },
 
-        // 其他
-        { id: 'pk-oth-1', cat: '其他', name: '行李箱或大包包', qty: 1, tag: '托運' },
-        { id: 'pk-oth-2', cat: '其他', name: '防水袋', qty: 1, tag: '跳島必備' },
-        { id: 'pk-oth-3', cat: '其他', name: '鎖頭', qty: 1, tag: '' },
-        { id: 'pk-oth-4', cat: '其他', name: '折傘', qty: 1, tag: '' },
-        { id: 'pk-oth-5', cat: '其他', name: '書或小說', qty: 1, tag: '' },
+        // 其他（洗衣袋、眼罩、購物袋、折傘、夾鏈袋、耳塞＋泡麵／零食）
+        { id: 'pk-oth-1', cat: '其他', name: '泡麵／零食', qty: 1, tag: '' },
+        { id: 'pk-oth-2', cat: '其他', name: '洗衣袋', qty: 2, tag: '超實用' },
+        { id: 'pk-oth-3', cat: '其他', name: '眼罩', qty: 1, tag: '' },
+        { id: 'pk-oth-4', cat: '其他', name: '購物袋', qty: 1, tag: '' },
+        { id: 'pk-oth-5', cat: '其他', name: '折傘', qty: 1, tag: '' },
         { id: 'pk-oth-6', cat: '其他', name: '夾鏈袋', qty: 1, tag: '' },
-        { id: 'pk-oth-7', cat: '其他', name: '夾子', qty: 1, tag: '' },
-        { id: 'pk-oth-8', cat: '其他', name: '洗衣袋', qty: 3, tag: '超實用' },
-        { id: 'pk-oth-9', cat: '其他', name: '洗衣粉', qty: 1, tag: '' },
-        { id: 'pk-oth-10', cat: '其他', name: '針線包', qty: 1, tag: '' },
-        { id: 'pk-oth-11', cat: '其他', name: '小紀念品', qty: 1, tag: '' },
-        { id: 'pk-oth-12', cat: '其他', name: '耳塞', qty: 1, tag: '' },
-        { id: 'pk-oth-13', cat: '其他', name: '眼罩', qty: 1, tag: '' },
-        { id: 'pk-oth-14', cat: '其他', name: '頸枕', qty: 1, tag: '手提隨身' },
-        { id: 'pk-oth-15', cat: '其他', name: '手電筒', qty: 1, tag: '' },
-        { id: 'pk-oth-16', cat: '其他', name: '台灣小零食或泡麵', qty: 1, tag: '' },
-        { id: 'pk-oth-17', cat: '其他', name: '購物袋', qty: 1, tag: '' }
+        { id: 'pk-oth-7', cat: '其他', name: '耳塞', qty: 1, tag: '' }
       ],
       foodSpots: [
         { id: 'fd-cg-1', name: 'Banilad Town Centre (BTC) 商圈與超市', cat: '換匯所', region: 'CG 學校周邊 (Banilad)', note: '離 CG 校區最近的生活補給站，內有 Robinsons 超市、藥妝、換匯櫃台與多家餐廳，下課步行或搭車 3 分鐘即達。', mapUrl: 'https://maps.google.com/?q=Banilad+Town+Centre+Cebu', lat: 10.3407, lng: 123.9114, photos: [] },
@@ -2809,13 +2777,15 @@
     // 7. SUBVIEW A: 菲律賓遊學須知
     // =========================================================================
     function renderGuideSubView(container) {
+      const etravelPhotos = privateVault.etravelQrPhotos || [];
       const guides = [
         {
           icon: 'file-check',
           title: '入境前 72 小時必辦 eTravel 與紙本文件',
           cat: '入境與簽證',
+          isEtravel: true,
           bullets: [
-            '出發前 72 小時內至官方 etravel.gov.ph 免費填寫並截圖 QR Code（切勿誤入收費假網站）。',
+            '出發前 72 小時內至官方免費網站填寫並完成送出後，畫面會產生專屬的 QR Code（切勿誤入收費假網站）。',
             '護照效期須滿 6 個月以上，並隨身攜帶紙本回程電子機票。',
             '備妥語言學校入學許可 LOA 紙本影本供海關抽查。'
           ]
@@ -2928,12 +2898,92 @@
                       </li>
                     `).join('')}
                   </ul>
+                  ${g.isEtravel ? `
+                    <div class="pt-2.5 mt-2 hairline-t space-y-2.5">
+                      <div class="grid grid-cols-2 gap-2">
+                        <a href="https://etravel.gov.ph/" target="_blank" rel="noopener noreferrer"
+                          class="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-lagoonDark text-white text-[11.5px] sm:text-xs font-extrabold shadow-2xs hover:bg-ink transition whitespace-nowrap">
+                          <i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0"></i>
+                          <span>官方 eTravel 申請</span>
+                        </a>
+                        ${!isGuestIsolatedSession ? `
+                          <button type="button" onclick="openEtravelQrSheet()"
+                            class="inline-flex items-center justify-center gap-1 px-2.5 py-2.5 rounded-xl bg-coralSoft text-coralDark text-[11.5px] sm:text-xs font-extrabold hover:bg-coral hover:text-white transition whitespace-nowrap">
+                            <i data-lucide="qr-code" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>${etravelPhotos.length > 0 ? '管理 QR Code' : '上傳 QR Code'}</span>
+                          </button>
+                        ` : ''}
+                      </div>
+                      ${etravelPhotos.length > 0 ? `
+                        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">
+                          ${etravelPhotos.map((src, idx) => `
+                            <div class="relative shrink-0">
+                              <img src="${src}" onclick="openImageLightbox('etravel_qr', 'main', ${idx})"
+                                class="w-16 h-16 rounded-xl object-cover hairline cursor-pointer bg-white" alt="eTravel QR Code" />
+                            </div>
+                          `).join('')}
+                        </div>
+                      ` : `
+                        <div class="text-[11px] text-muted">填寫完成後會產生專屬 QR Code，可截圖上傳至此方便通關快速出示。</div>
+                      `}
+                    </div>
+                  ` : ''}
                 </div>
               </div>
             `).join('')}
           </div>
         </div>
       `;
+    }
+
+    function openEtravelQrSheet() {
+      if (!Array.isArray(privateVault.etravelQrPhotos)) privateVault.etravelQrPhotos = [];
+      tempGenericPhotos = [...privateVault.etravelQrPhotos];
+      openBottomSheet('管理 eTravel QR Code 截圖', `
+        <div class="space-y-4">
+          <div class="p-3 rounded-2xl bg-lagoonSoft/60 text-xs text-lagoonDark leading-relaxed">
+            填完官方 <strong>etravel.gov.ph</strong> 表單後會產生專屬 QR Code，請截圖並上傳至此；點擊圖片即可放大檢視或刪除更換。
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">上傳 / 新增 QR Code 截圖（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleEtravelQrUpload(this)" class="w-full text-xs text-muted" />
+          </div>
+          <div id="tempEtravelQrStrip" class="flex flex-wrap items-center gap-2.5 pt-1"></div>
+          <button type="button" onclick="saveEtravelQrPhotos()" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存 QR Code 變更</button>
+        </div>
+      `, 'eTravel QR Code');
+      renderTempEtravelQrStrip();
+    }
+
+    async function handleEtravelQrUpload(input) {
+      const imgs = await compressImagesBatch(input.files);
+      tempGenericPhotos = [...tempGenericPhotos, ...imgs];
+      renderTempEtravelQrStrip();
+    }
+
+    function renderTempEtravelQrStrip() {
+      const strip = document.getElementById('tempEtravelQrStrip');
+      if (!strip) return;
+      if (tempGenericPhotos.length === 0) {
+        strip.innerHTML = `<div class="text-xs text-muted py-2">目前尚未上傳任何 QR Code 截圖。</div>`;
+        return;
+      }
+      strip.innerHTML = tempGenericPhotos.map((src, idx) => `
+        <div class="relative shrink-0">
+          <img src="${src}" class="w-20 h-20 rounded-xl object-cover hairline bg-white" />
+          <button type="button" onclick="tempGenericPhotos.splice(${idx}, 1); renderTempEtravelQrStrip();"
+            class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center shadow">×</button>
+        </div>
+      `).join('');
+    }
+
+    async function saveEtravelQrPhotos() {
+      privateVault.etravelQrPhotos = [...tempGenericPhotos];
+      await persistPrivateVault();
+      closeBottomSheet();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast('已儲存 eTravel QR Code 截圖');
     }
 
     // =========================================================================
@@ -3558,9 +3608,9 @@
               <div class="h-full rounded-full transition-all duration-500 ${isComplete ? 'pack-bar-100' : 'pack-bar-gradient'}" style="width:${pct}%"></div>
             </div>
 
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div id="packingCatBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth px-1">
               ${cats.map(c => `
-                <button onclick="packingCatFilter='${c.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 transition ${packingCatFilter === c ? 'bg-lagoonDark text-white shadow-2xs' : 'bg-white/90 hairline text-muted hover:text-ink'}">
+                <button data-pack-cat="${c.replace(/"/g, '&quot;')}" onclick="packingCatFilter='${c.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 transition ${packingCatFilter === c ? 'bg-lagoonDark text-white shadow-2xs' : 'bg-white/90 hairline text-muted hover:text-ink'}">
                   ${c === 'ALL' ? '全部' : c}
                 </button>
               `).join('')}
@@ -3606,6 +3656,17 @@
           </div>
         </div>
       `;
+
+      // Auto-center the active packing category pill horizontally
+      setTimeout(() => {
+        const bar = document.getElementById('packingCatBar');
+        if (!bar) return;
+        const activeBtn = Array.from(bar.querySelectorAll('button[data-pack-cat]'))
+          .find(b => b.getAttribute('data-pack-cat') === packingCatFilter);
+        if (activeBtn) {
+          activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      }, 20);
     }
 
     function toggleDevicePackingCheck(id, val) {
@@ -6745,6 +6806,9 @@
       } else if (sourceType === 'school_profile') {
         photos = privateVault?.schoolProfile?.photos || [];
         title = privateVault?.schoolProfile?.schoolName || '學校資料';
+      } else if (sourceType === 'etravel_qr') {
+        photos = privateVault?.etravelQrPhotos || [];
+        title = 'eTravel QR Code';
       } else if (sourceType === 'school_flt') {
         const flt = privateVault?.schoolProfile?.flights?.find(f => f.id === refId);
         photos = flt?.photos || [];
