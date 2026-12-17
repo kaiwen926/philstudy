@@ -1,8 +1,8 @@
 {
 "id": "./",
-"name": "PhilStudy — Study, Spend & Sail",
+"name": "PhilStudy",
 "short_name": "PhilStudy",
-"description": "菲律賓遊學誌：課表、單字、記帳與跳島行程管理",
+"description": "Study, Spend & Sail",
 "start_url": "./",
 "scope": "./",
 "display": "standalone",
@@ -11,16 +11,10 @@
 "theme_color": "#F6F8F9",
 "icons": [
 {
-"src": "https://img.icons8.com/fluency/192/graduation-cap.png",
-"sizes": "192x192",
-"type": "image/png",
-"purpose": "any"
-},
-{
-"src": "https://img.icons8.com/fluency/512/graduation-cap.png",
-"sizes": "512x512",
-"type": "image/png",
-"purpose": "any"
+"src": "./icon.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any maskable"
 }
 ]
 }
