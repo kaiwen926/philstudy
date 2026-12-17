@@ -2888,9 +2888,9 @@
       container.innerHTML = `
         <div class="space-y-3.5 pb-6">
           <div class="sticky top-[94px] z-20 -mx-1 px-1.5 py-2 bg-canvas/90 backdrop-blur-md">
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div id="guideCatBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth">
               ${cats.map(c => `
-                <button onclick="guideCatFilter='${c}'; renderMainWorkspace(); lucide.createIcons();" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition ${guideCatFilter === c ? 'bg-lagoonDark text-white shadow-xs' : 'bg-white/95 hairline text-muted hover:text-ink'}">
+                <button data-guide-cat="${c}" onclick="guideCatFilter='${c}'; renderMainWorkspace(); lucide.createIcons();" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition ${guideCatFilter === c ? 'bg-lagoonDark text-white shadow-xs' : 'bg-white/95 hairline text-muted hover:text-ink'}">
                   ${c === 'ALL' ? '全部須知' : c}
                 </button>
               `).join('')}
@@ -2954,6 +2954,17 @@
           </div>
         </div>
       `;
+
+      // Auto-center the active guide category pill horizontally
+      setTimeout(() => {
+        const bar = document.getElementById('guideCatBar');
+        if (!bar) return;
+        const activeBtn = Array.from(bar.querySelectorAll('button[data-guide-cat]'))
+          .find(b => b.getAttribute('data-guide-cat') === guideCatFilter);
+        if (activeBtn) {
+          activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      }, 20);
     }
 
     function openEtravelQrSheet() {
