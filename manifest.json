@@ -2,6 +2,7 @@
 "id": "./",
 "name": "PhilStudy — Study, Spend & Sail",
 "short_name": "PhilStudy",
+"description": "菲律賓遊學誌：課表、單字、記帳與跳島行程管理",
 "start_url": "./",
 "scope": "./",
 "display": "standalone",
