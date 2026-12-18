@@ -378,7 +378,7 @@
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
-    <div id="sheetBody" class="p-5 overflow-y-auto space-y-4"></div>
+    <div id="sheetBody" class="p-5 overflow-y-auto overflow-x-hidden space-y-4"></div>
   </div>
 
   <!-- Fullscreen Photo Lightbox -->
@@ -4619,9 +4619,9 @@
       openBottomSheet('新增今日單字（字典聯想 ＋ AI 自動補全）', `
         <form onsubmit="submitSingleVocab(event)" class="space-y-3.5">
           <div class="space-y-1.5">
-            <div class="flex gap-2">
-              <input type="text" id="newVocabWordInput" name="word" required autocomplete="off" autocapitalize="none" oninput="handleVocabTypingSuggest(this.value)" placeholder="輸入英文單字或前幾個字母，例如：itin..." class="flex-1 px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
-              <button type="button" id="aiFillVocabBtn" onclick="triggerAiVocabAutofill()" class="px-3.5 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0">✨ AI 生成</button>
+            <div class="flex gap-2 w-full">
+              <input type="text" id="newVocabWordInput" name="word" required autocomplete="off" autocapitalize="none" oninput="handleVocabTypingSuggest(this.value)" placeholder="輸入英文單字或前幾個字母..." class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+              <button type="button" id="aiFillVocabBtn" onclick="triggerAiVocabAutofill()" class="px-3.5 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0 whitespace-nowrap">✨ AI 生成</button>
             </div>
             <div id="vocabAutocompleteChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[26px]"></div>
           </div>
