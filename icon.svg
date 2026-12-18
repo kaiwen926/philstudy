@@ -1,37 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
+    <!-- 深海藍絲絨漸層背景 -->
     <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#09151E"/>
       <stop offset="50%" stop-color="#11293A"/>
       <stop offset="100%" stop-color="#1E465C"/>
     </linearGradient>
-    <radialGradient id="glow" cx="256" cy="195" r="220" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F7D4B5" stop-opacity="0.34"/>
+    <!-- 暖金日出光暈 -->
+    <radialGradient id="glow" cx="256" cy="195" r="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7D4B5" stop-opacity="0.38"/>
       <stop offset="55%" stop-color="#D48A6A" stop-opacity="0.12"/>
       <stop offset="100%" stop-color="#09151E" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="sun" x1="220" y1="145" x2="292" y2="215" gradientUnits="userSpaceOnUse">
+    <!-- 香檳金太陽漸層 -->
+    <linearGradient id="sun" x1="216" y1="130" x2="296" y2="210" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FBE2C8"/>
       <stop offset="100%" stop-color="#D48A6A"/>
     </linearGradient>
-    <linearGradient id="peak" x1="135" y1="200" x2="375" y2="285" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4E7B91"/>
-      <stop offset="100%" stop-color="#7CA6B8"/>
-    </linearGradient>
-    <linearGradient id="wave" x1="125" y1="268" x2="388" y2="336" gradientUnits="userSpaceOnUse">
+    <!-- 書本化作海浪漸層 -->
+    <linearGradient id="bookLeft" x1="120" y1="220" x2="256" y2="330" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FAF6F0"/>
-      <stop offset="100%" stop-color="#E6DDD0"/>
+      <stop offset="100%" stop-color="#E3D8C8"/>
+    </linearGradient>
+    <linearGradient id="bookRight" x1="256" y1="220" x2="392" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D7E3E8"/>
     </linearGradient>
   </defs>
+
+  <!-- 圓角底圖與光暈 -->
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
   <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+
+  <!-- 雙層香檳金細框 -->
   <rect x="24" y="24" width="464" height="464" rx="94" fill="none" stroke="#F3D6BD" stroke-opacity="0.42" stroke-width="2.5"/>
-  <rect x="36" y="36" width="440" height="440" rx="84" fill="none" stroke="#F3D6BD" stroke-opacity="0.18" stroke-width="1.2"/>
-  <circle cx="256" cy="232" r="138" fill="none" stroke="#F3D6BD" stroke-opacity="0.32" stroke-width="1.8"/>
-  <path d="M256 76L262 90L276 94L262 98L256 112L250 98L236 94L250 90Z" fill="#F7D4B5"/>
-  <circle cx="256" cy="182" r="36" fill="url(#sun)"/>
-  <path d="M132 278Q204 192 258 252Q312 206 380 278Z" fill="url(#peak)"/>
-  <path d="M124 276Q196 254 258 278Q320 300 388 274Q344 332 256 332Q168 332 124 276Z" fill="url(#wave)"/>
+  <rect x="38" y="38" width="436" height="436" rx="82" fill="none" stroke="#F3D6BD" stroke-opacity="0.18" stroke-width="1.2"/>
+
+  <!-- 天體羅盤細環與北極星芒 -->
+  <circle cx="256" cy="222" r="134" fill="none" stroke="#F3D6BD" stroke-opacity="0.28" stroke-width="1.6"/>
+  <path d="M256 72 L262 86 L276 92 L262 98 L256 112 L250 98 L236 92 L250 86 Z" fill="#FBE2C8"/>
+
+  <!-- 暖金太陽（象徵海島日出與希望） -->
+  <circle cx="256" cy="186" r="40" fill="url(#sun)"/>
+
+  <!-- 遠方山脈剪影（象徵薄荷島與宿霧群島） -->
+  <path d="M138 258 Q195 198 256 242 Q314 202 374 258 Z" fill="#5A869C" fill-opacity="0.88"/>
+
+  <!-- 翻開的書本 × 海浪波紋（左頁） -->
+  <path d="M256 266 C220 242 162 242 118 262 L118 320 C162 300 220 302 256 328 Z" fill="url(#bookLeft)"/>
+  <!-- 翻開的書本 × 海浪波紋（右頁） -->
+  <path d="M256 266 C292 242 350 242 394 262 L394 320 C350 300 292 302 256 328 Z" fill="url(#bookRight)"/>
+
+  <!-- 書本下方優雅的浪花弧線 -->
+  <path d="M142 346 Q200 326 256 346 Q312 366 370 346" fill="none" stroke="#F7D4B5" stroke-opacity="0.65" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- 底部精品襯線字 -->
   <text x="256" y="418" text-anchor="middle" fill="#F7D4B5" font-family="Georgia, serif" font-weight="700" font-size="34" letter-spacing="4">PHILSTUDY</text>
-  <text x="256" y="446" text-anchor="middle" fill="#F3D6BD" fill-opacity="0.65" font-family="sans-serif" font-weight="700" font-size="13" letter-spacing="5">STUDY · SPEND · SAIL</text>
+  <text x="256" y="446" text-anchor="middle" fill="#F3D6BD" fill-opacity="0.68" font-family="sans-serif" font-weight="700" font-size="12" letter-spacing="5">STUDY · SPEND · SAIL</text>
 </svg>
