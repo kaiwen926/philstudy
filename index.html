@@ -150,7 +150,6 @@
         appleIcon.href = icon512;
         document.head.appendChild(appleIcon);
 
-        // 註冊 Service Worker（HTTPS 環境下啟用可安裝性）
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
@@ -481,6 +480,22 @@
       try { localStorage.setItem(DEVICE_TRIP_PACKING_KEY, JSON.stringify(map)); } catch {}
     }
 
+    // 記帳表單「記憶上一次選擇」
+    const LEDGER_PREFS_KEY = 'philstudy_ledger_last_prefs_v1';
+    function getLastLedgerPrefs() {
+      try {
+        return JSON.parse(localStorage.getItem(LEDGER_PREFS_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+    function saveLastLedgerPrefs(prefs) {
+      try {
+        const cur = getLastLedgerPrefs();
+        localStorage.setItem(LEDGER_PREFS_KEY, JSON.stringify({ ...cur, ...prefs }));
+      } catch {}
+    }
+
     // =========================================================================
     // 2. CONSTANTS, PALETTES & DEFAULT DATA MODELS
     // =========================================================================
@@ -526,7 +541,7 @@
         transfers: []
       },
       customLists: {
-        ledgerCats: ['三餐飲食', '咖啡甜點', '交通 Grab', '日用品採買', '網卡通訊', '學費雜費', '按摩放鬆', '跳島旅遊', '伴手禮購物', '宿舍生活'],
+        ledgerCats: ['飲食', '交通', '購物', '雜資', '住宿', '學費', '旅遊'],
         memorizedFriends: [],
         packingCats: ['證件', '隨身物', '衣/配件/防曬', '盥洗保養', '3C與攝影', '藥品', '生活與學習用品', '其他'],
         foodCats: ['在地路邊美食', '夜市美食', '海鮮餐廳', '網美咖啡廳', '按摩 SPA', '換匯所', '菲式烤乳豬', '日韓料理'],
@@ -545,12 +560,9 @@
         { id: 'p8', time: '16:00 - 16:50', slot: 'afternoon' }
       ],
       scheduleGrid: {},
-      // 單字先不要內建（維持空白陣列）
       vocabList: [],
       ledger: [],
-      // 打包清單：依五張截圖內容＋指定新增物品，整理為更順手的分類名稱
       packingItems: [
-        // 證件（源自截圖 19185）
         { id: 'pk-doc-1', cat: '證件', name: '護照正本（效期6個月以上）', qty: 1, tag: '手提隨身' },
         { id: 'pk-doc-2', cat: '證件', name: '紙本電子機票', qty: 2, tag: '手提隨身' },
         { id: 'pk-doc-3', cat: '證件', name: '語言學校入學許可 LOA', qty: 2, tag: '手提隨身' },
@@ -560,16 +572,12 @@
         { id: 'pk-doc-7', cat: '證件', name: '海外高回饋信用卡', qty: 1, tag: '手提隨身' },
         { id: 'pk-doc-8', cat: '證件', name: '國際駕照（租車備用）', qty: 1, tag: '手提隨身' },
         { id: 'pk-doc-9', cat: '證件', name: '小零錢包（裝披索硬幣）', qty: 1, tag: '' },
-
-        // 隨身物
         { id: 'pk-car-1', cat: '隨身物', name: '酒精', qty: 1, tag: '必備' },
         { id: 'pk-car-2', cat: '隨身物', name: '濕紙巾', qty: 2, tag: '必備' },
         { id: 'pk-car-6', cat: '隨身物', name: '衛生紙（隨身面紙）', qty: 2, tag: '必備' },
         { id: 'pk-car-3', cat: '隨身物', name: '口罩', qty: 1, tag: '手提隨身' },
         { id: 'pk-car-4', cat: '隨身物', name: '防水袋', qty: 1, tag: '跳島必備' },
         { id: 'pk-car-5', cat: '隨身物', name: '自拍桿', qty: 1, tag: '跳島必備' },
-
-        // 衣/配件/防曬（源自截圖 19189 + 髮夾）
         { id: 'pk-clo-1', cat: '衣/配件/防曬', name: '薄長袖外套（教室冷氣強）', qty: 2, tag: '教室必備' },
         { id: 'pk-clo-2', cat: '衣/配件/防曬', name: '夏季短袖上衣與短褲', qty: 7, tag: '' },
         { id: 'pk-clo-3', cat: '衣/配件/防曬', name: '貼身內衣褲與襪子', qty: 7, tag: '' },
@@ -578,8 +586,6 @@
         { id: 'pk-clo-6', cat: '衣/配件/防曬', name: '遮陽帽與太陽眼鏡', qty: 1, tag: '' },
         { id: 'pk-clo-7', cat: '衣/配件/防曬', name: '海灘涼拖鞋', qty: 1, tag: '' },
         { id: 'pk-clo-8', cat: '衣/配件/防曬', name: '髮夾', qty: 2, tag: '' },
-
-        // 盥洗保養（源自截圖 19193 個人盥洗旅行組、快乾浴巾與海灘毛巾、行前表個人用具 + 吹風機）
         { id: 'pk-toi-1', cat: '盥洗保養', name: '個人盥洗旅行組', qty: 1, tag: '' },
         { id: 'pk-toi-2', cat: '盥洗保養', name: '快乾浴巾與海灘毛巾', qty: 1, tag: '' },
         { id: 'pk-toi-3', cat: '盥洗保養', name: '吹風機（注意電壓）', qty: 1, tag: '注意電壓' },
@@ -589,8 +595,6 @@
         { id: 'pk-toi-7', cat: '盥洗保養', name: '保養品與彩（卸）妝品', qty: 1, tag: '托運限液體' },
         { id: 'pk-toi-8', cat: '盥洗保養', name: '生理用品', qty: 1, tag: '' },
         { id: 'pk-toi-9', cat: '盥洗保養', name: '隱形眼鏡與保養液', qty: 1, tag: '托運限液體' },
-
-        // 3C與攝影（源自截圖 19187 + 相機、攝影機合併）
         { id: 'pk-3c-1', cat: '3C與攝影', name: 'Globe / Smart 網卡', qty: 1, tag: '手提隨身' },
         { id: 'pk-3c-2', cat: '3C與攝影', name: 'SIM 卡退卡針', qty: 1, tag: '手提隨身' },
         { id: 'pk-3c-3', cat: '3C與攝影', name: '行動電源（限手提登機）', qty: 1, tag: '手提隨身' },
@@ -599,16 +603,12 @@
         { id: 'pk-3c-6', cat: '3C與攝影', name: '手機防水袋與掛繩', qty: 1, tag: '跳島必備' },
         { id: 'pk-3c-7', cat: '3C與攝影', name: '耳機（自習與聽力課用）', qty: 1, tag: '' },
         { id: 'pk-3c-8', cat: '3C與攝影', name: '相機／攝影機（含電池、記憶卡、充電器、腳架）', qty: 1, tag: '手提隨身' },
-
-        // 藥品（源自截圖 19191）
         { id: 'pk-med-1', cat: '藥品', name: '腸胃止瀉藥與益生菌', qty: 1, tag: '必備' },
         { id: 'pk-med-2', cat: '藥品', name: '感冒退燒藥與止痛藥', qty: 1, tag: '必備' },
         { id: 'pk-med-3', cat: '藥品', name: '暈船藥（跳島拉車必備）', qty: 1, tag: '跳島必備' },
         { id: 'pk-med-4', cat: '藥品', name: '生理食鹽水與眼藥水', qty: 1, tag: '' },
         { id: 'pk-med-5', cat: '藥品', name: '防蚊液與止癢藥膏', qty: 1, tag: '' },
         { id: 'pk-med-6', cat: '藥品', name: '防水 OK 繃與優碘棉片', qty: 1, tag: '' },
-
-        // 生活與學習用品（源自截圖 19193）
         { id: 'pk-lif-1', cat: '生活與學習用品', name: '網狀洗衣袋（宿舍送洗用）', qty: 3, tag: '超實用' },
         { id: 'pk-lif-2', cat: '生活與學習用品', name: '保溫水壺（飲水機裝水）', qty: 1, tag: '' },
         { id: 'pk-lif-3', cat: '生活與學習用品', name: '筆記本與資料夾', qty: 1, tag: '上課必備' },
@@ -616,8 +616,6 @@
         { id: 'pk-lif-6', cat: '生活與學習用品', name: '摺疊晴雨傘', qty: 1, tag: '' },
         { id: 'pk-lif-7', cat: '生活與學習用品', name: '輕便折疊衣架與曬衣夾', qty: 1, tag: '' },
         { id: 'pk-lif-8', cat: '生活與學習用品', name: '隨身面紙與濕紙巾', qty: 2, tag: '' },
-
-        // 其他（洗衣袋、購物袋、夾鏈袋、眼罩、耳塞＋泡麵／零食）
         { id: 'pk-oth-1', cat: '其他', name: '泡麵／零食', qty: 1, tag: '' },
         { id: 'pk-oth-2', cat: '其他', name: '洗衣袋', qty: 2, tag: '超實用' },
         { id: 'pk-oth-3', cat: '其他', name: '眼罩', qty: 1, tag: '' },
@@ -734,7 +732,6 @@
         localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
         localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
       } catch {}
-      // 若已設定雲端同步，變更使用者名單或頭像時背景同步至 philstudy_profiles.json
       if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
         syncUserProfilesToCloud().catch(() => {});
       }
@@ -783,9 +780,9 @@
     let tripsMap = {};
     let isGuestIsolatedSession = false;
 
-    let activeBottomTab = 'life';     // 'life' | 'study' | 'travel' | 'settings'
-    let activeLifeSub = 'guide';      // 'guide' | 'ledger' | 'packing' | 'shopfood'
-    let activeStudySub = 'schedule';  // 'schedule' | 'vocab' | 'quiz'
+    let activeBottomTab = 'life';
+    let activeLifeSub = 'guide';
+    let activeStudySub = 'schedule';
     let activeTripId = null;
 
     let schoolFlightsExpanded = false;
@@ -794,13 +791,11 @@
     let tripTransfersExpanded = false;
     let unlockedTripIds = new Set();
 
-    // Guide & Travel Sub-View States
     let guideCatFilter = 'ALL';
-    let travelSubTab = 'itinerary'; // 'itinerary' | 'expenses' | 'packing'
+    let travelSubTab = 'itinerary';
     let tripDayFilter = 'ALL';
     let tempHotelPhotos = [];
 
-    // Ledger Filters & Chart States
     let ledgerDisplayCurrency = 'PHP';
     let ledgerMonthFilter = 'ALL';
     let ledgerOwnerFilter = 'ALL';
@@ -810,7 +805,6 @@
     let selectedPieCategory = null;
     let ledgerChartInstance = null;
 
-    // Packing, Food & Shopping States
     let packingCatFilter = 'ALL';
     let shopFoodTabMode = 'food';
     let foodRegionFilter = 'ALL';
@@ -820,7 +814,6 @@
     let foodLeafletMap = null;
     let foodLeafletMarkers = {};
 
-    // Study & Vocabulary States
     let periodLongPressTimer = null;
     let flightLongPressTimer = null;
     let weekDrawerOpen = false;
@@ -828,7 +821,6 @@
     let vocabDateFilter = 'ALL';
     let wrongWordIds = new Set();
 
-    // Temp Photo Strips & Lightbox States
     let tempLedgerPhotos = [];
     let tempFoodPhotos = [];
     let tempShopPhotos = [];
@@ -1119,7 +1111,7 @@
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impSchool" class="rounded accent-[#6A8FA3]" /><span>1. 學校資訊、航班與機場接送</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impSchedule" class="rounded accent-[#6A8FA3]" /><span>2. 每週課表</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impVocab" class="rounded accent-[#6A8FA3]" /><span>3. 每日單字庫</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impLedger" class="rounded accent-[#6A8FA3]" /><span>4. 記帳本分帳與代墊紀錄</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impLedger" class="rounded accent-[#6A8FA3]" /><span>4. 記帳本（含分帳、代墊與請客/贈與）</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impFood" class="rounded accent-[#6A8FA3]" /><span>5. 美食地圖</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impShop" class="rounded accent-[#6A8FA3]" /><span>6. 必買伴手禮</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPack" class="rounded accent-[#6A8FA3]" /><span>7. 行李清單（不含照片）</span></label>
@@ -1161,20 +1153,23 @@
           'AA平分': '別人先付',
           '幫朋友代墊': '別人先付',
           '自己先付': '別人先付',
-          '別人先付': 'AA平分'
+          '別人先付': 'AA平分',
+          '朋友請客/贈與': '朋友請客/贈與',
+          '自己支付': '自己支付'
         };
         crossImportSourceVault.ledger.forEach(entry => {
-          const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付'].includes(entry.ownerType);
-          if (!isSplitType) return;
           const fn = (entry.friendName || '').trim();
-          if (fn && fn !== activeUserName) return;
+          const isRelatedByName = fn && fn === activeUserName;
+          const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付', '朋友請客/贈與'].includes(entry.ownerType);
+          // 只要對象明確寫「我」，不論是贈與、請客或任何歸屬，都會代入；未寫對象時則只帶入分帳/代墊/請客類
+          if (!isRelatedByName && (!isSplitType || fn)) return;
 
           const linkedId = 'link-' + entry.id;
           if (existingLinkedIds.has(linkedId) || existingLinkedIds.has(entry.id)) return;
 
           const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full'
             ? '幫朋友代墊'
-            : mirrorMap[entry.ownerType];
+            : (mirrorMap[entry.ownerType] || entry.ownerType);
           const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
 
           privateVault.ledger.push({
@@ -1451,7 +1446,6 @@
             privateVault.ledger = mergeByIdWithTombstones(privateVault.ledger, remote.ledger, deletedSet);
             privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remote.vocabList, deletedSet);
 
-            // 合併美食地圖並自動補齊 Alice 推薦的 6 間餐廳（避免被舊雲端覆蓋回 16 間）
             const mergedFood = mergeByIdWithTombstones(privateVault.foodSpots, remote.foodSpots, deletedSet);
             const foodIds = new Set(mergedFood.map(s => s.id));
             DEFAULT_PRIVATE_VAULT.foodSpots.forEach(defSpot => {
@@ -1464,7 +1458,6 @@
 
             privateVault.shoppingItems = mergeByIdWithTombstones(privateVault.shoppingItems, remote.shoppingItems, deletedSet);
 
-            // 合併行李清單：避免舊雲端殘留的 deletedIds 導致 61 項縮減成 38 項，並排除重複耳塞眼罩
             const mergedPack = mergeByIdWithTombstones(privateVault.packingItems, remote.packingItems, deletedSet);
             const seenPackNames = new Set();
             const cleanPack = [];
@@ -2040,7 +2033,6 @@
                     <div class="text-[11px] text-muted truncate">${sp.courseType || ''}</div>
                   </div>
 
-                  <!-- 機場接送與機票上下排版 -->
                   <div class="flex flex-col gap-1.5 shrink-0">
                     <button onclick="schoolTransfersExpanded = !schoolTransfersExpanded; if(schoolTransfersExpanded) schoolFlightsExpanded = false; renderMainWorkspace(); lucide.createIcons();"
                       class="w-full rounded-2xl px-2.5 sm:px-3 py-1.5 transition-all shadow-xs active:scale-95 flex items-center justify-between gap-1.5 ${schoolTransfersExpanded ? 'bg-ink text-white' : 'bg-coralSoft text-coralDark border border-coral/25'}">
@@ -2605,7 +2597,6 @@
         </div>
       `;
 
-      // Auto-center the active guide category pill horizontally
       setTimeout(() => {
         const bar = document.getElementById('guideCatBar');
         if (!bar) return;
@@ -2680,9 +2671,9 @@
         if (ledgerMonthFilter !== 'ALL' && !(item.date || '').startsWith(ledgerMonthFilter)) return false;
         if (ledgerOwnerFilter !== 'ALL' && item.ownerType !== ledgerOwnerFilter) return false;
         if (ledgerFriendFilter !== 'ALL' && item.friendName !== ledgerFriendFilter) return false;
-        if (ledgerPhaseFilter === 'pre' && (item.date >= schoolStart || item.category === '跳島旅遊')) return false;
-        if (ledgerPhaseFilter === 'local' && (item.date < schoolStart || item.category === '跳島旅遊')) return false;
-        if (ledgerPhaseFilter === 'trip' && item.category !== '跳島旅遊') return false;
+        if (ledgerPhaseFilter === 'pre' && (item.date >= schoolStart || item.category === '旅遊')) return false;
+        if (ledgerPhaseFilter === 'local' && (item.date < schoolStart || item.category === '旅遊')) return false;
+        if (ledgerPhaseFilter === 'trip' && item.category !== '旅遊' && item.category !== '跳島旅遊') return false;
         return true;
       });
 
@@ -2727,7 +2718,7 @@
           giftedPhp += amt;
         }
         myNetPhp += myShare;
-        const cat = item.category || '其他';
+        const cat = item.category || '雜資';
         catTotals[cat] = (catTotals[cat] || 0) + (myShare > 0 ? myShare : amt);
       });
 
@@ -2740,7 +2731,7 @@
 
       const activeSlicePhp = selectedPieCategory ? (catTotals[selectedPieCategory] || 0) : totalCategoryPhp;
       const activeSlicePct = totalCategoryPhp > 0 ? Math.round((activeSlicePhp / totalCategoryPhp) * 100) : 0;
-      const visibleEntries = selectedPieCategory ? sorted.filter(i => (i.category || '其他') === selectedPieCategory) : sorted;
+      const visibleEntries = selectedPieCategory ? sorted.filter(i => (i.category || '雜資') === selectedPieCategory) : sorted;
 
       container.innerHTML = `
         <div class="space-y-3.5 pb-6">
@@ -2947,16 +2938,18 @@
       const targetUser = (entry.friendName || '').trim();
       if (!targetUser || targetUser === activeUserName || !userProfiles.includes(targetUser)) return false;
 
+      // 只要跟另一個使用者相關（含「朋友請客/贈與」、「AA平分」、「幫朋友代墊」、「自己先付」、「別人先付」、「自己支付」），都會自動連動帶入對方帳號
       const mirrorMap = {
         'AA平分': '別人先付',
         '幫朋友代墊': '別人先付',
         '自己先付': '別人先付',
-        '別人先付': entry.otherPaidSplit === 'full' ? '幫朋友代墊' : 'AA平分'
+        '別人先付': entry.otherPaidSplit === 'full' ? '幫朋友代墊' : 'AA平分',
+        '朋友請客/贈與': '朋友請客/贈與',
+        '自己支付': '自己支付'
       };
-      const mirrorOwnerType = mirrorMap[entry.ownerType];
-      if (!mirrorOwnerType) return false;
+      const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
 
-      const targetKey = targetUser === '我' ? 'private_vault' : `private_vault_user_${targetUser}`;
+      const targetKey = getVaultStorageKeyForUser(targetUser);
       const storedTarget = await LocalDB.get(targetKey);
       const targetVault = storedTarget ? { ...DEFAULT_PRIVATE_VAULT, ...storedTarget } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
       if (!Array.isArray(targetVault.ledger)) targetVault.ledger = [];
@@ -2992,38 +2985,46 @@
 
     function openLedgerFormSheet(editId = '') {
       const existing = editId ? (privateVault.ledger || []).find(i => i.id === editId) : null;
+      const lastPrefs = getLastLedgerPrefs();
       tempLedgerPhotos = existing?.photos ? [...existing.photos] : [];
-      ledgerInputCurrency = 'PHP';
+      ledgerInputCurrency = existing ? (lastPrefs.inputCurrency || 'PHP') : (lastPrefs.inputCurrency || 'PHP');
       ledgerCalcExpr = '';
-      const defaultLedgerCats = ['三餐飲食', '咖啡甜點', '交通 Grab', '日用品採買', '網卡通訊', '學費雜費', '按摩放鬆', '跳島旅遊', '伴手禮購物', '宿舍生活'];
+
+      const defaultLedgerCats = ['飲食', '交通', '購物', '雜資', '住宿', '學費', '旅遊'];
       if (!Array.isArray(privateVault.customLists.ledgerCats)) privateVault.customLists.ledgerCats = [];
       if (privateVault.customLists.ledgerCats.length === 0) {
         privateVault.customLists.ledgerCats = [...defaultLedgerCats];
       }
       const cats = privateVault.customLists.ledgerCats;
       const friends = Array.from(new Set([...(privateVault.customLists.memorizedFriends || []), ...userProfiles.filter(u => u !== activeUserName)]));
-      const curOwner = existing?.ownerType || '自己支付';
-      const commonExpenseTitles = ['Grab 叫車車資', 'Mall 晚餐聚餐', '咖啡廳讀書飲品', '超市採買日用品', '全身精油按摩 SPA', 'Globe / Smart 儲值', '宿舍水電冷氣費', 'SSP / 延簽學費雜費', '週末跳島船票／包車', '7D 芒果乾＆伴手禮'];
+      const curOwner = existing?.ownerType || lastPrefs.ownerType || '自己支付';
+      const defaultCat = existing ? existing.category : (cats.includes(lastPrefs.category) ? lastPrefs.category : cats[0]);
+      const defaultFriend = existing ? (existing.friendName || '') : (lastPrefs.friendName && friends.includes(lastPrefs.friendName) ? lastPrefs.friendName : '');
+      const rate = getEffectivePhpToTwdRate();
+      const displayAmountVal = existing
+        ? (ledgerInputCurrency === 'TWD' ? Math.round(existing.amountPhp * rate) : existing.amountPhp)
+        : '';
+      const commonExpenseTitles = ['飲食餐費', '交通 Grab', '日用品購物', '雜資費用', '住宿電費', '學費與簽證', '旅遊行程'];
 
       openBottomSheet(existing ? '編輯記帳明細' : '新增一筆帳務', `
         <form onsubmit="submitLedgerForm(event, '${editId}')" class="space-y-3.5">
           <div>
             <label class="block text-xs font-bold text-muted mb-1">消費項目 *（點右側 ⌄ 選擇或直接輸入）</label>
-            ${renderComboInput({ id: 'ledgerTitleInput', name: 'title', required: true, value: existing ? existing.title : '', placeholder: '選擇常見項目或自行輸入...', options: commonExpenseTitles, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
+            ${renderComboInput({ id: 'ledgerTitleInput', name: 'title', required: true, value: existing ? existing.title : '', placeholder: '輸入消費內容...', options: commonExpenseTitles, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
 
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <label class="text-xs font-bold text-muted">金額與輸入幣別 *</label>
+              <label class="text-xs font-bold text-muted">金額與輸入幣別 *（會記住上次選擇）</label>
               <div class="flex items-center gap-1.5">
                 <div class="inline-flex p-0.5 rounded-xl bg-white hairline">
-                  <button type="button" id="inpCurrPhpBtn" onclick="switchLedgerInputCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-lagoonDark text-white">披索 PHP</button>
-                  <button type="button" id="inpCurrTwdBtn" onclick="switchLedgerInputCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold text-muted">台幣 TWD</button>
+                  <button type="button" id="inpCurrPhpBtn" onclick="switchLedgerInputCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${ledgerInputCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
+                  <button type="button" id="inpCurrTwdBtn" onclick="switchLedgerInputCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${ledgerInputCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
                 </div>
                 <button type="button" onclick="document.getElementById('pocketCalcBox').classList.toggle('hidden')" class="px-2.5 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold">算盤</button>
               </div>
             </div>
-            <input type="number" step="0.01" id="ledgerAmountInput" name="amountInput" required value="${existing ? existing.amountPhp : ''}" oninput="updateLedgerLiveConversion()" placeholder="輸入金額..." class="w-full px-4 py-3 rounded-2xl bg-white hairline text-base font-black" />
+            <input type="number" step="0.01" id="ledgerAmountInput" name="amountInput" required value="${displayAmountVal}" oninput="updateLedgerLiveConversion()" placeholder="輸入金額..." class="w-full px-4 py-3 rounded-2xl bg-white hairline text-base font-black" />
             <div id="ledgerConversionHint" class="text-[11px] font-bold text-lagoonDark"></div>
 
             <div id="pocketCalcBox" class="hidden p-2.5 rounded-2xl bg-white hairline space-y-2 w-full max-w-full overflow-hidden">
@@ -3046,8 +3047,11 @@
               <input type="time" name="time" value="${existing ? (existing.time || '12:00') : nowTimeStr()}" class="w-full min-w-0 px-2 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
             </div>
             <div class="min-w-0">
-              <label class="block text-xs font-bold text-muted mb-1">支出類別 *</label>
-              ${renderComboInput({ id: 'ledgerCategoryInput', name: 'category', required: true, value: existing ? existing.category : cats[0], placeholder: '選擇類別', options: cats, inputClass: 'w-full min-w-0 pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-muted">類別 *</label>
+                <button type="button" onclick="openCategoryMemoryManagerSheet('ledgerCats')" class="text-[10.5px] font-extrabold text-lagoonDark">管理</button>
+              </div>
+              ${renderComboInput({ id: 'ledgerCategoryInput', name: 'category', required: true, value: defaultCat, placeholder: '選擇類別', options: cats, inputClass: 'w-full min-w-0 pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
 
@@ -3103,8 +3107,11 @@
           </div>
 
           <div class="space-y-2">
-            <label class="block text-xs font-bold text-muted">朋友對象（點右側 ⌄ 選擇已記憶對象或直接輸入）</label>
-            ${renderComboInput({ id: 'ledgerFriendInput', name: 'friendName', value: existing?.friendName || '', placeholder: '選擇朋友或輸入名字...', options: friends, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold text-muted">朋友對象（有填其他使用者就會自動帶入）</label>
+              <button type="button" onclick="openCategoryMemoryManagerSheet('memorizedFriends')" class="text-[11px] font-extrabold text-lagoonDark">管理對象</button>
+            </div>
+            ${renderComboInput({ id: 'ledgerFriendInput', name: 'friendName', value: defaultFriend, placeholder: '選擇朋友或輸入名字...', options: friends, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
           </div>
 
           <div>
@@ -3127,6 +3134,7 @@
 
     function switchLedgerInputCurrency(curr) {
       ledgerInputCurrency = curr;
+      saveLastLedgerPrefs({ inputCurrency: curr });
       const phpBtn = document.getElementById('inpCurrPhpBtn');
       const twdBtn = document.getElementById('inpCurrTwdBtn');
       if (phpBtn && twdBtn) {
@@ -3204,11 +3212,19 @@
       const rawAmt = Number(fd.get('amountInput')) || 0;
       const rate = getEffectivePhpToTwdRate();
       const amountPhp = ledgerInputCurrency === 'TWD' ? Math.round((rawAmt / rate) * 100) / 100 : rawAmt;
-      const category = (fd.get('category') || '').trim() || '三餐飲食';
+      const category = (fd.get('category') || '').trim() || '雜資';
       const friendName = (fd.get('friendName') || '').trim();
       const ownerType = fd.get('ownerType') || '自己支付';
       const selfPaidSplit = ownerType === '自己先付' ? (fd.get('selfPaidSplit') || 'half') : undefined;
       const otherPaidSplit = ownerType === '別人先付' ? (fd.get('otherPaidSplit') || 'half') : undefined;
+
+      // 記憶上一次選擇的幣別、歸屬、分類與對象
+      saveLastLedgerPrefs({
+        inputCurrency: ledgerInputCurrency,
+        ownerType,
+        category,
+        friendName
+      });
 
       if (category && !privateVault.customLists.ledgerCats.includes(category)) {
         privateVault.customLists.ledgerCats.push(category);
@@ -3339,7 +3355,6 @@
         </div>
       `;
 
-      // Auto-center the active packing category pill horizontally
       setTimeout(() => {
         const bar = document.getElementById('packingCatBar');
         if (!bar) return;
@@ -6154,7 +6169,7 @@
         amountPhp: share,
         date: ex.date,
         time: ex.time || '12:00',
-        category: '跳島旅遊',
+        category: '旅遊',
         ownerType: '自己支付',
         friendName: '',
         note: `自旅遊分帳轉入（總額 ₱${ex.amountPhp} / ${ex.splitCount}人）`,
@@ -6355,6 +6370,7 @@
         foodRegions: '美食地圖地區',
         shoppingCats: '必買伴手禮分類',
         ledgerCats: '記帳支出類別',
+        memorizedFriends: '已記憶朋友對象',
         wordTopics: '每日單字主題分類',
         packingCats: '行李清單分類'
       };
@@ -6369,13 +6385,13 @@
           </form>
 
           <div class="space-y-2 max-h-72 overflow-y-auto">
-            ${items.map((item, idx) => `
+            ${items.length === 0 ? `<div class="text-xs text-muted text-center py-4">目前還沒有已記憶的${label}</div>` : items.map((item, idx) => `
               <div class="p-2.5 rounded-2xl bg-white hairline flex items-center gap-2">
                 <input type="text" id="catRenameInp_${idx}" value="${item}" class="flex-1 px-3 py-1.5 rounded-xl bg-canvas hairline text-xs font-bold text-ink" />
                 <button type="button" onclick="renameCategoryMemoryItem('${targetKey}', '${item.replace(/'/g, "\\'")}', 'catRenameInp_${idx}')" class="px-3 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-bold shrink-0">
                   改名
                 </button>
-                <button type="button" onclick="deleteCategoryMemoryItem('${targetKey}', '${item.replace(/'/g, "\\'")}')" class="p-1.5 rounded-xl bg-canvas hover:bg-red-50 text-muted hover:text-red-500 shrink-0" title="刪除分類">
+                <button type="button" onclick="deleteCategoryMemoryItem('${targetKey}', '${item.replace(/'/g, "\\'")}')" class="p-1.5 rounded-xl bg-canvas hover:bg-red-50 text-muted hover:text-red-500 shrink-0" title="刪除">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
               </div>
@@ -6388,6 +6404,7 @@
     async function addCategoryMemoryItem(e, key) {
       e.preventDefault();
       const val = e.target.querySelector('input').value.trim();
+      if (!Array.isArray(privateVault.customLists[key])) privateVault.customLists[key] = [];
       if (val && !privateVault.customLists[key].includes(val)) {
         privateVault.customLists[key].push(val);
         await persistPrivateVault();
@@ -6408,6 +6425,7 @@
       if (key === 'foodRegions') (privateVault.foodSpots || []).forEach(s => { if (s.region === oldName) s.region = newName; });
       if (key === 'shoppingCats') (privateVault.shoppingItems || []).forEach(i => { if (i.cat === oldName) i.cat = newName; });
       if (key === 'ledgerCats') (privateVault.ledger || []).forEach(l => { if (l.category === oldName) l.category = newName; });
+      if (key === 'memorizedFriends') (privateVault.ledger || []).forEach(l => { if (l.friendName === oldName) l.friendName = newName; });
       if (key === 'wordTopics') (privateVault.vocabList || []).forEach(v => { if (v.topic === oldName) v.topic = newName; });
       if (key === 'packingCats') (privateVault.packingItems || []).forEach(p => { if (p.cat === oldName) p.cat = newName; });
 
@@ -6419,11 +6437,12 @@
     }
 
     async function deleteCategoryMemoryItem(key, name) {
-      if (!confirm(`確定要刪除分類「${name}」嗎？`)) return;
+      if (!confirm(`確定要刪除「${name}」嗎？`)) return;
       privateVault.customLists[key] = (privateVault.customLists[key] || []).filter(i => i !== name);
       if (key === 'foodRegions' && foodRegionFilter === name) foodRegionFilter = 'ALL';
       if (key === 'shoppingCats' && shopCatFilter === name) shopCatFilter = 'ALL';
       if (key === 'wordTopics' && vocabFilterMode === name) vocabFilterMode = 'ALL';
+      if (key === 'memorizedFriends' && ledgerFriendFilter === name) ledgerFriendFilter = 'ALL';
       await persistPrivateVault();
       openCategoryMemoryManagerSheet(key);
       renderMainWorkspace();
@@ -6434,6 +6453,7 @@
     function openCustomListsManagerSheet() {
       const groups = [
         { key: 'ledgerCats', title: '記帳支出類別' },
+        { key: 'memorizedFriends', title: '已記憶朋友對象' },
         { key: 'wordTopics', title: '每日單字主題分類' },
         { key: 'packingCats', title: '行李清單分類' },
         { key: 'foodCats', title: '美食餐廳分類' },
@@ -6467,6 +6487,7 @@
       e.preventDefault();
       const inp = e.target.querySelector('input');
       const val = inp.value.trim();
+      if (!Array.isArray(privateVault.customLists[key])) privateVault.customLists[key] = [];
       if (val && !privateVault.customLists[key].includes(val)) {
         privateVault.customLists[key].push(val);
         await persistPrivateVault();
