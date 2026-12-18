@@ -2734,6 +2734,13 @@
       const receivableEntries = Object.entries(friendReceivables).filter(([, v]) => Math.abs(v) > 0.5);
       const payableEntries = Object.entries(friendPayables).filter(([, v]) => Math.abs(v) > 0.5);
 
+      // 計算每一位朋友「待收款 - 我的欠款」的抵銷後淨額
+      const allNetFriends = Array.from(new Set([...Object.keys(friendReceivables), ...Object.keys(friendPayables)]));
+      const netSettlementEntries = allNetFriends.map(fn => {
+        const net = (friendReceivables[fn] || 0) - (friendPayables[fn] || 0);
+        return [fn, net];
+      }).filter(([, net]) => Math.abs(net) > 0.5);
+
       const totalCategoryPhp = Object.values(catTotals).reduce((s, v) => s + v, 0);
       const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
       if (selectedPieCategory && !catTotals[selectedPieCategory]) selectedPieCategory = null;
@@ -2741,161 +2748,161 @@
       const activeSlicePhp = selectedPieCategory ? (catTotals[selectedPieCategory] || 0) : totalCategoryPhp;
       const activeSlicePct = totalCategoryPhp > 0 ? Math.round((activeSlicePhp / totalCategoryPhp) * 100) : 0;
       const visibleEntries = selectedPieCategory ? sorted.filter(i => (i.category || '雜資') === selectedPieCategory) : sorted;
+      const hasCapsules = receivableEntries.length > 0 || payableEntries.length > 0 || netSettlementEntries.length > 0 || giftedPhp > 0;
 
       container.innerHTML = `
         <div class="space-y-3.5 pb-6">
           <div class="sticky top-[94px] z-20 rounded-2xl bg-gradient-to-r from-[#EBF2F5] via-[#F9FAFB] to-[#F9EFEA] border border-[#D4DFDD] px-4 py-3 shadow-sm space-y-2">
             <div class="grid grid-cols-3 gap-2 items-center">
               <div>
-                <div class="text-[10px] font-extrabold text-lagoonDark">個人實際花費</div>
+                <div class="text-[10.5px] font-extrabold text-lagoonDark whitespace-nowrap">實際花費</div>
                 <div class="text-base sm:text-xl font-black tracking-tight text-ink mt-0.5">${formatMoney(myNetPhp)}</div>
               </div>
               <div class="text-center border-x border-black/5 px-1">
-                <div class="text-[10px] font-extrabold text-emerald-700">待收款（朋友欠我）</div>
+                <div class="text-[10.5px] font-extrabold text-emerald-700 whitespace-nowrap">待收款</div>
                 <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">${formatMoney(receivablePhp)}</div>
               </div>
               <div class="text-right">
-                <div class="text-[10px] font-extrabold text-coralDark">我的欠款（別人先付）</div>
+                <div class="text-[10.5px] font-extrabold text-coralDark whitespace-nowrap">我的欠款</div>
                 <div class="text-sm sm:text-base font-black text-coralDark mt-0.5">${formatMoney(myDebtPhp)}</div>
               </div>
             </div>
-            ${(receivableEntries.length > 0 || payableEntries.length > 0 || giftedPhp > 0) ? `
-              <div class="pt-1.5 border-t border-black/5 flex flex-wrap items-center gap-1.5">
-                ${receivableEntries.map(([fn, amt]) => `
-                  <span class="px-2 py-0.5 rounded-full bg-white/90 hairline text-[10px] font-extrabold text-ink">
-                    ${fn} 欠我 <strong class="text-emerald-700">${formatMoney(amt)}</strong>
-                  </span>
+            ${hasCapsules ? `
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                ${receivableEntries.map(([fn, v]) => `
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${fn}欠我 ${formatMoney(v)}</span>
                 `).join('')}
-                ${payableEntries.map(([fn, amt]) => `
-                  <span class="px-2 py-0.5 rounded-full bg-coralSoft/80 border border-coral/20 text-[10px] font-extrabold text-ink">
-                    我欠 ${fn} <strong class="text-coralDark">${formatMoney(amt)}</strong>
-                  </span>
+                ${payableEntries.map(([fn, v]) => `
+                  <span class="px-2.5 py-1 rounded-full bg-coralSoft border border-coral/30 text-coralDark text-[11px] font-extrabold whitespace-nowrap shrink-0">我欠${fn} ${formatMoney(v)}</span>
                 `).join('')}
-                ${giftedPhp > 0 ? `<span class="text-[10px] font-bold text-muted ml-auto">受贈/請客 ${formatMoney(giftedPhp)}</span>` : ''}
+                ${netSettlementEntries.map(([fn, net]) => `
+                  <span class="px-2.5 py-1 rounded-full bg-ink text-white text-[11px] font-extrabold whitespace-nowrap shrink-0">淨額：${net > 0 ? `${fn}給我 ${formatMoney(net)}` : `我給${fn} ${formatMoney(Math.abs(net))}`}</span>
+                `).join('')}
+                ${giftedPhp > 0 ? `
+                  <span class="px-2.5 py-1 rounded-full bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold whitespace-nowrap shrink-0">請客/贈與 ${formatMoney(giftedPhp)}</span>
+                ` : ''}
               </div>
             ` : ''}
           </div>
 
-          <div class="grid grid-cols-3 gap-1.5">
-            <select onchange="ledgerMonthFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink">
+          <!-- 篩選列：月份 / 對象 / 歸屬 -->
+          <div class="grid grid-cols-3 gap-2">
+            <select onchange="ledgerMonthFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-2xl bg-white hairline text-xs font-extrabold text-ink truncate">
               <option value="ALL" ${ledgerMonthFilter === 'ALL' ? 'selected' : ''}>全部月份</option>
               ${months.map(m => `<option value="${m}" ${ledgerMonthFilter === m ? 'selected' : ''}>${m}</option>`).join('')}
             </select>
-            <select onchange="ledgerFriendFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink">
+            <select onchange="ledgerFriendFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-2xl bg-white hairline text-xs font-extrabold text-ink truncate">
               <option value="ALL" ${ledgerFriendFilter === 'ALL' ? 'selected' : ''}>全部對象</option>
               ${friends.map(f => `<option value="${f}" ${ledgerFriendFilter === f ? 'selected' : ''}>${f}</option>`).join('')}
             </select>
-            <select onchange="ledgerOwnerFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink">
+            <select onchange="ledgerOwnerFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-2xl bg-white hairline text-xs font-extrabold text-ink truncate">
               <option value="ALL" ${ledgerOwnerFilter === 'ALL' ? 'selected' : ''}>全部歸屬</option>
-              <option value="自己支付" ${ledgerOwnerFilter === '自己支付' ? 'selected' : ''}>自己支付</option>
-              <option value="自己先付" ${ledgerOwnerFilter === '自己先付' ? 'selected' : ''}>自己先付（待收）</option>
-              <option value="AA平分" ${ledgerOwnerFilter === 'AA平分' ? 'selected' : ''}>AA平分</option>
-              <option value="幫朋友代墊" ${ledgerOwnerFilter === '幫朋友代墊' ? 'selected' : ''}>幫朋友代墊</option>
-              <option value="別人先付" ${ledgerOwnerFilter === '別人先付' ? 'selected' : ''}>別人先付（欠款）</option>
-              <option value="朋友請客/贈與" ${ledgerOwnerFilter === '朋友請客/贈與' ? 'selected' : ''}>朋友請客/贈與</option>
+              ${['自己支付', '自己先付', '別人先付', 'AA平分', '幫朋友代墊', '朋友請客/贈與'].map(o => `<option value="${o}" ${ledgerOwnerFilter === o ? 'selected' : ''}>${o}</option>`).join('')}
             </select>
           </div>
 
-          <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
-            <div class="flex items-center gap-1">
+          <!-- 階段膠囊與排序 -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               ${[
                 { id: 'ALL', label: '全部階段' },
                 { id: 'pre', label: '行前' },
                 { id: 'local', label: '當地' },
                 { id: 'trip', label: '旅遊' }
               ].map(ph => `
-                <button onclick="ledgerPhaseFilter='${ph.id}'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 ${ledgerPhaseFilter === ph.id ? 'bg-lagoonDark text-white' : 'bg-white hairline text-muted'}">
+                <button onclick="ledgerPhaseFilter='${ph.id}'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition ${ledgerPhaseFilter === ph.id ? 'bg-lagoonDark text-white shadow-2xs' : 'bg-white hairline text-muted hover:text-ink'}">
                   ${ph.label}
                 </button>
               `).join('')}
             </div>
-            <button onclick="ledgerSortOrder = ledgerSortOrder === 'asc' ? 'desc' : 'asc'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink shrink-0">
+            <button onclick="ledgerSortOrder = ledgerSortOrder === 'asc' ? 'desc' : 'asc'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full bg-white hairline text-xs font-extrabold text-ink shrink-0 whitespace-nowrap">
               ${ledgerSortOrder === 'asc' ? '舊 → 新' : '新 → 舊'}
             </button>
           </div>
 
+          <!-- 支出類別佔比甜甜圈圖（含台幣 / 披索記憶切換） -->
           <div class="app-card p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-xs sm:text-sm font-extrabold text-ink">支出類別佔比</div>
-              <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline">
-                <button onclick="ledgerDisplayCurrency='PHP'; saveLastLedgerPrefs({ displayCurrency: 'PHP' }); renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
-                <button onclick="ledgerDisplayCurrency='TWD'; saveLastLedgerPrefs({ displayCurrency: 'TWD' }); renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="text-sm font-extrabold text-ink whitespace-nowrap">支出類別佔比</h3>
+                ${selectedPieCategory ? `<button onclick="selectedPieCategory=null; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold shrink-0">清除篩選 (${selectedPieCategory})</button>` : ''}
+              </div>
+              <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline shrink-0">
+                <button onclick="setLedgerDisplayCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
+                <button onclick="setLedgerDisplayCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
               </div>
             </div>
 
             ${catEntries.length === 0 ? `
-              <div class="py-6 text-center text-xs text-muted">目前篩選條件下尚無支出紀錄</div>
+              <div class="py-8 text-center text-xs text-muted">目前篩選條件下尚無支出紀錄</div>
             ` : `
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
-                <div class="sm:col-span-5 relative h-40 flex items-center justify-center">
-                  <canvas id="ledgerDoughnutCanvas"></canvas>
-                  <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-2">
-                    <div class="text-[10px] font-bold text-muted tracking-wide">${selectedPieCategory || '篩選總支出'}</div>
-                    <div class="text-sm sm:text-base font-black text-ink mt-0.5">${formatMoney(activeSlicePhp)}</div>
-                    <div class="text-[10px] font-extrabold text-lagoonDark">${activeSlicePct}%</div>
-                  </div>
+              <div class="relative w-48 h-48 sm:w-52 sm:h-52 mx-auto">
+                <canvas id="ledgerCategoryChart"></canvas>
+                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                  <div class="text-[10.5px] font-bold text-muted">${selectedPieCategory || '篩選總支出'}</div>
+                  <div class="text-base sm:text-lg font-black text-ink leading-tight mt-0.5">${formatMoney(activeSlicePhp)}</div>
+                  <div class="text-[11px] font-extrabold text-lagoonDark mt-0.5">${activeSlicePct}%</div>
                 </div>
-                <div class="sm:col-span-7 flex flex-wrap gap-1.5">
-                  ${catEntries.map(([cat, val], idx) => {
-                    const color = CHART_COLORS[idx % CHART_COLORS.length];
-                    const isSel = selectedPieCategory === cat;
-                    const pct = totalCategoryPhp > 0 ? Math.round((val / totalCategoryPhp) * 100) : 0;
-                    return `
-                      <button onclick="selectedPieCategory = selectedPieCategory === '${cat.replace(/'/g, "\\'")}' ? null : '${cat.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();"
-                        class="px-2.5 py-1 rounded-full transition inline-flex items-center gap-1.5 border ${isSel ? 'bg-lagoonSoft border-lagoonDark/40 shadow-2xs' : 'bg-white/90 border-slate-200/75 hover:border-lagoon/40'}">
-                        <span class="w-2 h-2 rounded-full shrink-0" style="background:${color}"></span>
-                        <span class="text-[11px] font-bold text-ink">${cat}</span>
-                        <span class="text-[10px] font-mono font-extrabold text-muted">${pct}%</span>
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                ${catEntries.map(([cat, val], idx) => {
+                  const pct = totalCategoryPhp > 0 ? Math.round((val / totalCategoryPhp) * 100) : 0;
+                  const color = CHART_COLORS[idx % CHART_COLORS.length];
+                  const isSel = selectedPieCategory === cat;
+                  return `
+                    <button onclick="selectedPieCategory = selectedPieCategory === '${cat.replace(/'/g, "\\'")}' ? null : '${cat.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();"
+                      class="px-2.5 py-1 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 transition ${isSel ? 'bg-ink text-white border-ink' : 'bg-white hairline text-ink hover:border-lagoon'}">
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${color}"></span>
+                      <span>${cat}</span>
+                      <span class="${isSel ? 'text-white/80' : 'text-muted'}">${pct}%</span>
+                    </button>
+                  `;
+                }).join('')}
               </div>
             `}
           </div>
 
-          <div class="space-y-2">
-            ${visibleEntries.map(item => {
-              const ownerBadge = (item.ownerType === '幫朋友代墊' || item.ownerType === '自己先付')
-                ? `bg-emerald-50 text-emerald-700`
-                : item.ownerType === 'AA平分'
-                ? `bg-amber-50 text-amber-800`
-                : item.ownerType === '別人先付'
-                ? `bg-coralSoft text-coralDark`
-                : item.ownerType === '朋友請客/贈與'
-                ? `bg-purple-50 text-purple-700`
-                : `bg-lagoonSoft text-lagoonDark`;
-              const debtTag = item.ownerType === '別人先付'
-                ? (item.otherPaidSplit === 'full' ? '（全額欠款）' : '（AA欠一半）')
-                : item.ownerType === '自己先付'
-                ? (item.selfPaidSplit === 'full' ? '（幫對方全代墊）' : '（AA待收一半）')
-                : '';
+          <!-- 帳務明細清單 -->
+          <div class="space-y-2.5">
+            ${visibleEntries.length === 0 ? `
+              <div class="app-card p-6 text-center text-xs text-muted">
+                目前沒有符合條件的帳務明細，點擊右上角「+」即可新增一筆！
+              </div>
+            ` : visibleEntries.map(item => {
+              const ownerBadgeClass =
+                item.ownerType === '幫朋友代墊' || item.ownerType === '自己先付' || item.ownerType === 'AA平分'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : item.ownerType === '別人先付'
+                  ? 'bg-coralSoft text-coralDark border-coral/30'
+                  : item.ownerType === '朋友請客/贈與'
+                  ? 'bg-lagoonSoft text-lagoonDark border-lagoon/30'
+                  : 'bg-canvas text-muted border-black/5';
               return `
                 <div class="app-card p-3.5 space-y-2">
                   <div class="flex items-start justify-between gap-2">
                     <div class="space-y-1 flex-1 min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded-md ${ownerBadge} text-[10.5px] font-extrabold">${item.ownerType || '自己支付'}${debtTag}${item.friendName ? ` · ${item.friendName}` : ''}</span>
-                        <span class="px-2 py-0.5 rounded-md bg-canvas text-[10.5px] font-bold text-muted">${item.category}</span>
-                        <span class="text-[11px] font-mono text-muted">${item.date} ${item.time || ''}</span>
+                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${ownerBadgeClass}">${item.ownerType || '自己支付'}${item.friendName ? ` · ${item.friendName}` : ''}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-canvas text-[10px] font-bold text-muted">${item.category || '雜資'}</span>
                       </div>
-                      <h4 class="text-sm font-extrabold text-ink">${item.title}</h4>
-                      ${item.note ? `<p class="text-xs text-muted">${item.note}</p>` : ''}
+                      <div class="text-[11px] font-mono text-muted">${item.date || ''} ${item.time || ''}</div>
+                      <h4 class="text-sm font-extrabold text-ink leading-snug">${item.title || '未命名消費'}</h4>
+                      ${item.note ? `<p class="text-xs text-muted leading-relaxed">${item.note}</p>` : ''}
                     </div>
-                    <div class="text-right shrink-0 space-y-1">
+                    <div class="text-right shrink-0 space-y-1.5">
                       <div class="text-sm sm:text-base font-black text-ink">${formatMoney(item.amountPhp)}</div>
                       <div class="flex items-center justify-end gap-1">
-                        <button onclick="openLedgerFormSheet('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-ink">
+                        <button type="button" onclick="openLedgerFormSheet('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-ink hover:text-lagoonDark" title="編輯">
                           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                         </button>
-                        <button onclick="deleteLedgerItem('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-muted hover:text-red-500">
+                        <button type="button" onclick="deleteLedgerItem('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-muted hover:text-red-500" title="刪除">
                           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                       </div>
                     </div>
                   </div>
                   ${(item.photos && item.photos.length > 0) ? `
-                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
                       ${item.photos.map((src, idx) => `
                         <img src="${src}" onclick="openImageLightbox('ledger', '${item.id}', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />
                       `).join('')}
@@ -2908,18 +2915,28 @@
         </div>
       `;
 
+      // 繪製 Chart.js 甜甜圈圖
       if (catEntries.length > 0 && typeof Chart !== 'undefined') {
         setTimeout(() => {
-          const canvas = document.getElementById('ledgerDoughnutCanvas');
+          const canvas = document.getElementById('ledgerCategoryChart');
           if (!canvas) return;
-          if (ledgerChartInstance) ledgerChartInstance.destroy();
-          ledgerChartInstance = new Chart(canvas, {
+          if (ledgerChartInstance) {
+            ledgerChartInstance.destroy();
+            ledgerChartInstance = null;
+          }
+          const labels = catEntries.map(([c]) => c);
+          const dataVals = catEntries.map(([, v]) => v);
+          const bgColors = catEntries.map(([c], idx) => {
+            const base = CHART_COLORS[idx % CHART_COLORS.length];
+            return (!selectedPieCategory || selectedPieCategory === c) ? base : base + '40';
+          });
+          ledgerChartInstance = new Chart(canvas.getContext('2d'), {
             type: 'doughnut',
             data: {
-              labels: catEntries.map(([c]) => c),
+              labels,
               datasets: [{
-                data: catEntries.map(([, v]) => v),
-                backgroundColor: catEntries.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]),
+                data: dataVals,
+                backgroundColor: bgColors,
                 borderWidth: 2,
                 borderColor: '#FFFFFF'
               }]
@@ -2928,10 +2945,18 @@
               responsive: true,
               maintainAspectRatio: false,
               cutout: '70%',
-              plugins: { legend: { display: false } },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => `${ctx.label}: ${formatMoney(ctx.raw)}`
+                  }
+                }
+              },
               onClick: (_, elements) => {
                 if (elements && elements.length > 0) {
-                  const clickedCat = catEntries[elements[0].index][0];
+                  const idx = elements[0].index;
+                  const clickedCat = labels[idx];
                   selectedPieCategory = selectedPieCategory === clickedCat ? null : clickedCat;
                   renderMainWorkspace();
                   lucide.createIcons();
@@ -2943,31 +2968,185 @@
       }
     }
 
-    async function syncLinkedLedgerEntryToFriendUser(entry) {
-      const targetUser = (entry.friendName || '').trim();
-      if (!targetUser || targetUser === activeUserName || !userProfiles.includes(targetUser)) return false;
-      // 若這筆本身就是由別人連動過來的 link- 紀錄，避免再反向連動回去造成重複套娃
-      if (!entry || !entry.id || String(entry.id).startsWith('link-')) return false;
+    function setLedgerDisplayCurrency(cur) {
+      ledgerDisplayCurrency = cur;
+      saveLastLedgerPrefs({ displayCurrency: cur });
+      renderMainWorkspace();
+      lucide.createIcons();
+    }
 
-      // 只要跟另一個使用者相關（含「朋友請客/贈與」、「AA平分」、「幫朋友代墊」、「自己先付」、「別人先付」、「自己支付」），都會自動連動帶入對方帳號
+    let ledgerInputCurrency = 'PHP';
+    let ledgerCalcExpr = '';
+
+    function updateLedgerLiveConversion() {
+      const inp = document.getElementById('ledgerAmountInput');
+      const box = document.getElementById('ledgerLiveFxHint');
+      if (!inp || !box) return;
+      const val = Number(inp.value) || 0;
+      const rate = getEffectivePhpToTwdRate();
+      if (!val) {
+        box.textContent = `1 PHP ≈ ${rate.toFixed(4)} TWD`;
+        return;
+      }
+      if (ledgerInputCurrency === 'TWD') {
+        box.textContent = `約 ₱${Math.round(val / rate).toLocaleString()} PHP`;
+      } else {
+        box.textContent = `約 NT$${Math.round(val * rate).toLocaleString()} TWD`;
+      }
+    }
+
+    function setLedgerInputCurrency(cur) {
+      ledgerInputCurrency = cur;
+      const btnPhp = document.getElementById('ledgerCurPhpBtn');
+      const btnTwd = document.getElementById('ledgerCurTwdBtn');
+      if (btnPhp && btnTwd) {
+        btnPhp.className = `px-3 py-1 rounded-lg text-xs font-extrabold transition ${cur === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}`;
+        btnTwd.className = `px-3 py-1 rounded-lg text-xs font-extrabold transition ${cur === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}`;
+      }
+      updateLedgerLiveConversion();
+    }
+
+    function toggleLedgerOwnerExtras() {
+      const owner = document.querySelector('input[name="ownerType"]:checked')?.value || '自己支付';
+      const friendWrap = document.getElementById('ledgerFriendWrap');
+      const selfSplitWrap = document.getElementById('ledgerSelfSplitWrap');
+      const otherSplitWrap = document.getElementById('ledgerOtherSplitWrap');
+      if (friendWrap) friendWrap.classList.toggle('hidden', owner === '自己支付');
+      if (selfSplitWrap) selfSplitWrap.classList.toggle('hidden', owner !== '自己先付');
+      if (otherSplitWrap) otherSplitWrap.classList.toggle('hidden', owner !== '別人先付');
+    }
+
+    function openLedgerFormSheet(editId = '') {
+      const existing = editId ? (privateVault.ledger || []).find(i => i.id === editId) : null;
+      const prefs = getLastLedgerPrefs();
+      ledgerInputCurrency = existing ? 'PHP' : (prefs.inputCurrency || 'PHP');
+      ledgerCalcExpr = '';
+      tempLedgerPhotos = existing?.photos ? [...existing.photos] : [];
+
+      const cats = Array.from(new Set([...(privateVault.customLists?.ledgerCats || ['飲食', '交通', '購物', '雜資'])]));
+      const friends = Array.from(new Set([
+        ...(privateVault.customLists?.memorizedFriends || []),
+        ...userProfiles.filter(u => u !== activeUserName)
+      ]));
+      const curOwner = existing?.ownerType || prefs.ownerType || '自己支付';
+      const curCat = existing?.category || prefs.category || cats[0];
+      const curFriend = existing?.friendName || prefs.friendName || '';
+
+      openBottomSheet(existing ? '編輯帳務明細' : '記一筆新消費', `
+        <form onsubmit="submitLedgerForm(event, '${editId}')" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">消費項目 *</label>
+            <input type="text" name="title" required value="${String(existing?.title || '').replace(/"/g, '&quot;')}" placeholder="例如：AA BBQ 烤肉、Grab 車資..." class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-muted">金額 *</label>
+              <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline">
+                <button type="button" id="ledgerCurPhpBtn" onclick="setLedgerInputCurrency('PHP')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${ledgerInputCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">PHP ₱</button>
+                <button type="button" id="ledgerCurTwdBtn" onclick="setLedgerInputCurrency('TWD')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${ledgerInputCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">TWD NT$</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="number" step="0.01" id="ledgerAmountInput" name="amountInput" required value="${existing ? existing.amountPhp : ''}" oninput="updateLedgerLiveConversion()" placeholder="輸入金額..." class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-white hairline text-base font-black text-ink" />
+              <button type="button" onclick="document.getElementById('ledgerCalcPanel').classList.toggle('hidden')" class="px-3 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0">計算機</button>
+            </div>
+            <div id="ledgerLiveFxHint" class="text-[11px] font-bold text-lagoonDark px-1">1 PHP ≈ ${getEffectivePhpToTwdRate().toFixed(4)} TWD</div>
+            <div id="ledgerCalcPanel" class="hidden p-2.5 rounded-2xl bg-white hairline space-y-2">
+              <div id="calcDisplay" class="px-3 py-1.5 rounded-xl bg-canvas text-right font-mono text-sm font-black text-ink">0</div>
+              <div class="grid grid-cols-4 gap-1.5">
+                ${['7','8','9','÷','4','5','6','×','1','2','3','-','0','.','C','='].map(k => `
+                  <button type="button" onclick="pressLedgerCalcKey('${k}')" class="py-2 rounded-xl ${k === '=' ? 'bg-lagoonDark text-white' : k === 'C' ? 'bg-coralSoft text-coralDark' : 'bg-canvas text-ink'} text-xs font-extrabold">${k}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">日期</label>
+              <input type="date" name="date" value="${existing?.date || todayStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">時間</label>
+              <input type="time" name="time" value="${existing?.time || nowTimeStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">支出分類（點右側 ⌄ 選擇）</label>
+            ${renderComboInput({ id: 'ledgerCatInp', name: 'category', value: curCat, placeholder: '選擇或輸入分類...', options: cats, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-muted">付款歸屬</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              ${['自己支付', '自己先付', '別人先付', 'AA平分', '幫朋友代墊', '朋友請客/贈與'].map(o => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="ownerType" value="${o}" ${curOwner === o ? 'checked' : ''} onchange="toggleLedgerOwnerExtras()" class="sr-only peer" />
+                  <div class="py-2 px-1 rounded-xl bg-white hairline text-center text-[11px] font-extrabold text-muted peer-checked:bg-lagoonDark peer-checked:text-white transition">${o}</div>
+                </label>
+              `).join('')}
+            </div>
+
+            <div id="ledgerSelfSplitWrap" class="${curOwner === '自己先付' ? '' : 'hidden'} flex gap-2">
+              <label class="flex-1 cursor-pointer"><input type="radio" name="selfPaidSplit" value="half" ${(existing?.selfPaidSplit || 'half') === 'half' ? 'checked' : ''} class="sr-only peer" /><div class="py-2 rounded-xl bg-canvas hairline text-center text-xs font-bold peer-checked:bg-emerald-600 peer-checked:text-white">AA 待收一半</div></label>
+              <label class="flex-1 cursor-pointer"><input type="radio" name="selfPaidSplit" value="full" ${existing?.selfPaidSplit === 'full' ? 'checked' : ''} class="sr-only peer" /><div class="py-2 rounded-xl bg-canvas hairline text-center text-xs font-bold peer-checked:bg-emerald-600 peer-checked:text-white">待收全額</div></label>
+            </div>
+
+            <div id="ledgerOtherSplitWrap" class="${curOwner === '別人先付' ? '' : 'hidden'} flex gap-2">
+              <label class="flex-1 cursor-pointer"><input type="radio" name="otherPaidSplit" value="half" ${(existing?.otherPaidSplit || 'half') === 'half' ? 'checked' : ''} class="sr-only peer" /><div class="py-2 rounded-xl bg-canvas hairline text-center text-xs font-bold peer-checked:bg-coralDark peer-checked:text-white">AA 欠一半</div></label>
+              <label class="flex-1 cursor-pointer"><input type="radio" name="otherPaidSplit" value="full" ${existing?.otherPaidSplit === 'full' ? 'checked' : ''} class="sr-only peer" /><div class="py-2 rounded-xl bg-canvas hairline text-center text-xs font-bold peer-checked:bg-coralDark peer-checked:text-white">全額欠款</div></label>
+            </div>
+
+            <div id="ledgerFriendWrap" class="${curOwner === '自己支付' ? 'hidden' : ''}">
+              <label class="block text-xs font-bold text-muted mb-1">對象（朋友名字）</label>
+              ${renderComboInput({ id: 'ledgerFriendInp', name: 'friendName', value: curFriend, placeholder: '輸入或選擇對象...', options: friends, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">備註</label>
+            <input type="text" name="note" value="${String(existing?.note || '').replace(/"/g, '&quot;')}" placeholder="補充說明（選填）..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">收據 / 消費照片（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleLedgerPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempLedgerPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">${existing ? '儲存修改' : '新增記帳'}</button>
+        </form>
+      `, 'Ledger Entry');
+      renderTempLedgerPhotoStrip();
+      updateLedgerLiveConversion();
+    }
+
+    async function syncLinkedLedgerEntryToFriendUser(entry) {
+      const friendName = (entry?.friendName || '').trim();
+      if (!friendName || friendName === activeUserName || !userProfiles.includes(friendName)) return false;
+      if (['自己支付'].includes(entry.ownerType)) return false;
+      const friendKey = getVaultStorageKeyForUser(friendName);
+      const rawFriendVault = await LocalDB.get(friendKey);
+      if (!rawFriendVault) return false;
+      const friendVault = { ...DEFAULT_PRIVATE_VAULT, ...rawFriendVault };
+      if (!Array.isArray(friendVault.ledger)) friendVault.ledger = [];
+
+      const linkedId = 'link-' + entry.id;
       const mirrorMap = {
         'AA平分': '別人先付',
         '幫朋友代墊': '別人先付',
         '自己先付': '別人先付',
-        '別人先付': entry.otherPaidSplit === 'full' ? '幫朋友代墊' : 'AA平分',
-        '朋友請客/贈與': '朋友請客/贈與',
-        '自己支付': '自己支付'
+        '別人先付': 'AA平分',
+        '朋友請客/贈與': '朋友請客/贈與'
       };
-      const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
+      const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full'
+        ? '幫朋友代墊'
+        : (mirrorMap[entry.ownerType] || entry.ownerType);
+      const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
 
-      const targetKey = getVaultStorageKeyForUser(targetUser);
-      const storedTarget = await LocalDB.get(targetKey);
-      const targetVault = storedTarget ? { ...DEFAULT_PRIVATE_VAULT, ...storedTarget } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
-      if (!Array.isArray(targetVault.ledger)) targetVault.ledger = [];
-
-      const linkedId = 'link-' + entry.id;
-      const isFullForFriend = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
-      const mirroredObj = {
+      const linkedEntry = {
         id: linkedId,
         title: entry.title,
         amountPhp: entry.amountPhp,
@@ -2975,196 +3154,17 @@
         time: entry.time,
         category: entry.category,
         ownerType: mirrorOwnerType,
-        otherPaidSplit: isFullForFriend ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
+        otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
         friendName: activeUserName,
-        note: entry.note ? `${entry.note}（由 ${activeUserName} 帳務自動連動）` : `由 ${activeUserName} 帳務自動連動`,
+        note: `由 ${activeUserName} 帳務自動連動`,
         photos: entry.photos ? [...entry.photos] : [],
         updatedAt: new Date().toISOString()
       };
-
-      const idx = targetVault.ledger.findIndex(i => i.id === linkedId);
-      if (idx >= 0) targetVault.ledger[idx] = mirroredObj;
-      else targetVault.ledger.push(mirroredObj);
-
-      targetVault.updatedAt = new Date().toISOString();
-      await LocalDB.set(targetKey, targetVault);
+      const idx = friendVault.ledger.findIndex(i => i.id === linkedId);
+      if (idx >= 0) friendVault.ledger[idx] = linkedEntry;
+      else friendVault.ledger.push(linkedEntry);
+      await LocalDB.set(friendKey, friendVault);
       return true;
-    }
-
-    let ledgerInputCurrency = 'PHP';
-    let ledgerCalcExpr = '';
-
-    function openLedgerFormSheet(editId = '') {
-      const existing = editId ? (privateVault.ledger || []).find(i => i.id === editId) : null;
-      const lastPrefs = getLastLedgerPrefs();
-      tempLedgerPhotos = existing?.photos ? [...existing.photos] : [];
-      ledgerInputCurrency = existing ? (lastPrefs.inputCurrency || 'PHP') : (lastPrefs.inputCurrency || 'PHP');
-      ledgerCalcExpr = '';
-
-      const defaultLedgerCats = ['飲食', '交通', '購物', '雜資', '住宿', '學費', '旅遊'];
-      if (!Array.isArray(privateVault.customLists.ledgerCats)) privateVault.customLists.ledgerCats = [];
-      if (privateVault.customLists.ledgerCats.length === 0) {
-        privateVault.customLists.ledgerCats = [...defaultLedgerCats];
-      }
-      const cats = privateVault.customLists.ledgerCats;
-      const friends = Array.from(new Set([...(privateVault.customLists.memorizedFriends || []), ...userProfiles.filter(u => u !== activeUserName)]));
-      const curOwner = existing?.ownerType || lastPrefs.ownerType || '自己支付';
-      const defaultCat = existing ? existing.category : (cats.includes(lastPrefs.category) ? lastPrefs.category : cats[0]);
-      const defaultFriend = existing ? (existing.friendName || '') : (lastPrefs.friendName && friends.includes(lastPrefs.friendName) ? lastPrefs.friendName : '');
-      const rate = getEffectivePhpToTwdRate();
-      const displayAmountVal = existing
-        ? (ledgerInputCurrency === 'TWD' ? Math.round(existing.amountPhp * rate) : existing.amountPhp)
-        : '';
-      const commonExpenseTitles = ['飲食餐費', '交通 Grab', '日用品購物', '雜資費用', '住宿電費', '學費與簽證', '旅遊行程'];
-
-      openBottomSheet(existing ? '編輯記帳明細' : '新增一筆帳務', `
-        <form onsubmit="submitLedgerForm(event, '${editId}')" class="space-y-3.5">
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">消費項目 *（點右側 ⌄ 選擇或直接輸入）</label>
-            ${renderComboInput({ id: 'ledgerTitleInput', name: 'title', required: true, value: existing ? existing.title : '', placeholder: '輸入消費內容...', options: commonExpenseTitles, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
-          </div>
-
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <label class="text-xs font-bold text-muted">金額與輸入幣別 *（會記住上次選擇）</label>
-              <div class="flex items-center gap-1.5">
-                <div class="inline-flex p-0.5 rounded-xl bg-white hairline">
-                  <button type="button" id="inpCurrPhpBtn" onclick="switchLedgerInputCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${ledgerInputCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
-                  <button type="button" id="inpCurrTwdBtn" onclick="switchLedgerInputCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${ledgerInputCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
-                </div>
-                <button type="button" onclick="document.getElementById('pocketCalcBox').classList.toggle('hidden')" class="px-2.5 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold">算盤</button>
-              </div>
-            </div>
-            <input type="number" step="0.01" id="ledgerAmountInput" name="amountInput" required value="${displayAmountVal}" oninput="updateLedgerLiveConversion()" placeholder="輸入金額..." class="w-full px-4 py-3 rounded-2xl bg-white hairline text-base font-black" />
-            <div id="ledgerConversionHint" class="text-[11px] font-bold text-lagoonDark"></div>
-
-            <div id="pocketCalcBox" class="hidden p-2.5 rounded-2xl bg-white hairline space-y-2 w-full max-w-full overflow-hidden">
-              <div id="calcDisplay" class="w-full px-3 py-1.5 rounded-xl bg-canvas font-mono text-xs sm:text-sm font-extrabold text-right text-ink min-h-[32px] break-all leading-snug">0</div>
-              <div class="grid grid-cols-4 gap-1.5 text-xs font-extrabold w-full">
-                ${['7','8','9','÷','4','5','6','×','1','2','3','-','C','0','=','+'].map(k => `
-                  <button type="button" onclick="pressLedgerCalcKey('${k}')" class="min-w-0 py-2 rounded-xl ${k === '=' ? 'bg-lagoonDark text-white' : k === 'C' ? 'bg-coralSoft text-coralDark' : 'bg-canvas text-ink'} active:scale-95">${k}</button>
-                `).join('')}
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-1.5">
-            <div class="min-w-0">
-              <label class="block text-xs font-bold text-muted mb-1">日期</label>
-              <input type="date" name="date" required value="${existing ? existing.date : todayStr()}" class="w-full min-w-0 px-2 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-            </div>
-            <div class="min-w-0">
-              <label class="block text-xs font-bold text-muted mb-1">時間</label>
-              <input type="time" name="time" value="${existing ? (existing.time || '12:00') : nowTimeStr()}" class="w-full min-w-0 px-2 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center justify-between mb-1">
-                <label class="block text-xs font-bold text-muted">類別 *</label>
-                <button type="button" onclick="openCategoryMemoryManagerSheet('ledgerCats')" class="text-[10.5px] font-extrabold text-lagoonDark">管理</button>
-              </div>
-              ${renderComboInput({ id: 'ledgerCategoryInput', name: 'category', required: true, value: defaultCat, placeholder: '選擇類別', options: cats, inputClass: 'w-full min-w-0 pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <label class="block text-xs font-bold text-muted">帳務歸屬 *</label>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-              ${[
-                { val: '自己支付', label: '自己支付' },
-                { val: '自己先付', label: '自己先付' },
-                { val: '別人先付', label: '別人先付' },
-                { val: 'AA平分', label: 'AA平分' },
-                { val: '幫朋友代墊', label: '幫朋友代墊' },
-                { val: '朋友請客/贈與', label: '朋友請客' }
-              ].map(opt => `
-                <label class="cursor-pointer min-w-0">
-                  <input type="radio" name="ownerType" value="${opt.val}" ${curOwner === opt.val ? 'checked' : ''}
-                    onchange="document.getElementById('otherPaidSplitBox').classList.toggle('hidden', this.value !== '別人先付'); document.getElementById('selfPaidSplitBox').classList.toggle('hidden', this.value !== '自己先付');"
-                    class="sr-only peer" />
-                  <div class="py-2.5 px-2 rounded-2xl bg-white hairline text-center text-xs font-extrabold text-muted peer-checked:bg-lagoonDark peer-checked:text-white peer-checked:border-lagoonDark transition">
-                    ${opt.label}
-                  </div>
-                </label>
-              `).join('')}
-            </div>
-
-            <div id="selfPaidSplitBox" class="${curOwner === '自己先付' ? '' : 'hidden'} p-3 rounded-2xl bg-emerald-50/75 border border-emerald-600/20 space-y-1.5">
-              <div class="text-[11px] font-extrabold text-emerald-800">這筆自己先付的帳款，朋友要還我多少？</div>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="cursor-pointer">
-                  <input type="radio" name="selfPaidSplit" value="half" ${(existing?.selfPaidSplit || 'half') === 'half' ? 'checked' : ''} class="sr-only peer" />
-                  <div class="py-2 px-2 rounded-xl bg-white hairline text-center text-xs font-extrabold text-muted peer-checked:bg-emerald-700 peer-checked:text-white">AA平分（對方欠一半）</div>
-                </label>
-                <label class="cursor-pointer">
-                  <input type="radio" name="selfPaidSplit" value="full" ${existing?.selfPaidSplit === 'full' ? 'checked' : ''} class="sr-only peer" />
-                  <div class="py-2 px-2 rounded-xl bg-white hairline text-center text-xs font-extrabold text-muted peer-checked:bg-emerald-700 peer-checked:text-white">整筆幫對方代墊（欠全額）</div>
-                </label>
-              </div>
-            </div>
-
-            <div id="otherPaidSplitBox" class="${curOwner === '別人先付' ? '' : 'hidden'} p-3 rounded-2xl bg-coralSoft/60 border border-coral/20 space-y-1.5">
-              <div class="text-[11px] font-extrabold text-coralDark">這筆別人先付的帳款，我欠對方多少？</div>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="cursor-pointer">
-                  <input type="radio" name="otherPaidSplit" value="half" ${(existing?.otherPaidSplit || 'half') === 'half' ? 'checked' : ''} class="sr-only peer" />
-                  <div class="py-2 px-2 rounded-xl bg-white hairline text-center text-xs font-extrabold text-muted peer-checked:bg-coral peer-checked:text-white">AA平分（我欠一半）</div>
-                </label>
-                <label class="cursor-pointer">
-                  <input type="radio" name="otherPaidSplit" value="full" ${existing?.otherPaidSplit === 'full' ? 'checked' : ''} class="sr-only peer" />
-                  <div class="py-2 px-2 rounded-xl bg-white hairline text-center text-xs font-extrabold text-muted peer-checked:bg-coral peer-checked:text-white">整筆幫我代墊（欠全額）</div>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <label class="block text-xs font-bold text-muted">朋友對象（有填其他使用者就會自動帶入）</label>
-              <button type="button" onclick="openCategoryMemoryManagerSheet('memorizedFriends')" class="text-[11px] font-extrabold text-lagoonDark">管理對象</button>
-            </div>
-            ${renderComboInput({ id: 'ledgerFriendInput', name: 'friendName', value: defaultFriend, placeholder: '選擇朋友或輸入名字...', options: friends, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">備註說明</label>
-            <input type="text" name="note" value="${existing?.note || ''}" placeholder="例如：已收現金、或備註細節..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">收據 / 餐點照片（可多選）</label>
-            <input type="file" accept="image/*" multiple onchange="handleLedgerPhotoUpload(this)" class="w-full text-xs text-muted" />
-            <div id="tempLedgerPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
-          </div>
-
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存這筆帳務</button>
-        </form>
-      `, 'Personal Ledger');
-      renderTempLedgerPhotoStrip();
-      updateLedgerLiveConversion();
-    }
-
-    function switchLedgerInputCurrency(curr) {
-      ledgerInputCurrency = curr;
-      saveLastLedgerPrefs({ inputCurrency: curr });
-      const phpBtn = document.getElementById('inpCurrPhpBtn');
-      const twdBtn = document.getElementById('inpCurrTwdBtn');
-      if (phpBtn && twdBtn) {
-        phpBtn.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold ${curr === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}`;
-        twdBtn.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold ${curr === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}`;
-      }
-      updateLedgerLiveConversion();
-    }
-
-    function updateLedgerLiveConversion() {
-      const val = Number(document.getElementById('ledgerAmountInput')?.value) || 0;
-      const hint = document.getElementById('ledgerConversionHint');
-      const rate = getEffectivePhpToTwdRate();
-      if (!hint) return;
-      if (ledgerInputCurrency === 'PHP') {
-        hint.textContent = `換算約 NT$${Math.round(val * rate).toLocaleString()}（依美金換匯基準計算）`;
-      } else {
-        hint.textContent = `換算約 ₱${Math.round(val / rate).toLocaleString()}（依美金換匯基準計算）`;
-      }
     }
 
     function pressLedgerCalcKey(key) {
