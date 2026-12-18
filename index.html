@@ -1158,6 +1158,9 @@
           '自己支付': '自己支付'
         };
         crossImportSourceVault.ledger.forEach(entry => {
+          // 防止互相條件代入時「重複套娃」：跳過已經是 link- 開頭的連動紀錄
+          if (!entry || !entry.id || String(entry.id).startsWith('link-')) return;
+
           const fn = (entry.friendName || '').trim();
           const isRelatedByName = fn && fn === activeUserName;
           const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付', '朋友請客/贈與'].includes(entry.ownerType);
@@ -2937,6 +2940,8 @@
     async function syncLinkedLedgerEntryToFriendUser(entry) {
       const targetUser = (entry.friendName || '').trim();
       if (!targetUser || targetUser === activeUserName || !userProfiles.includes(targetUser)) return false;
+      // 若這筆本身就是由別人連動過來的 link- 紀錄，避免再反向連動回去造成重複套娃
+      if (!entry || !entry.id || String(entry.id).startsWith('link-')) return false;
 
       // 只要跟另一個使用者相關（含「朋友請客/贈與」、「AA平分」、「幫朋友代墊」、「自己先付」、「別人先付」、「自己支付」），都會自動連動帶入對方帳號
       const mirrorMap = {
