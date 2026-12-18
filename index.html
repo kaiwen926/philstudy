@@ -796,7 +796,13 @@
     let tripDayFilter = 'ALL';
     let tempHotelPhotos = [];
 
-    let ledgerDisplayCurrency = 'PHP';
+    let ledgerDisplayCurrency = (function () {
+      try {
+        return JSON.parse(localStorage.getItem(LEDGER_PREFS_KEY) || '{}').displayCurrency || 'PHP';
+      } catch {
+        return 'PHP';
+      }
+    })();
     let ledgerMonthFilter = 'ALL';
     let ledgerOwnerFilter = 'ALL';
     let ledgerFriendFilter = 'ALL';
@@ -2812,8 +2818,8 @@
             <div class="flex items-center justify-between gap-2">
               <div class="text-xs sm:text-sm font-extrabold text-ink">支出類別佔比</div>
               <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline">
-                <button onclick="ledgerDisplayCurrency='PHP'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
-                <button onclick="ledgerDisplayCurrency='TWD'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
+                <button onclick="ledgerDisplayCurrency='PHP'; saveLastLedgerPrefs({ displayCurrency: 'PHP' }); renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
+                <button onclick="ledgerDisplayCurrency='TWD'; saveLastLedgerPrefs({ displayCurrency: 'TWD' }); renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
               </div>
             </div>
 
