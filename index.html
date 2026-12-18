@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -2869,12 +2870,14 @@
                 目前沒有符合條件的帳務明細，點擊右上角「+」即可新增一筆！
               </div>
             ` : visibleEntries.map(item => {
+              const ownerType = item.ownerType || '自己支付';
+              const showFriendTag = ownerType !== '自己支付' && (item.friendName || '').trim();
               const ownerBadgeClass =
-                item.ownerType === '幫朋友代墊' || item.ownerType === '自己先付' || item.ownerType === 'AA平分'
+                ownerType === '幫朋友代墊' || ownerType === '自己先付' || ownerType === 'AA平分'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : item.ownerType === '別人先付'
+                  : ownerType === '別人先付'
                   ? 'bg-coralSoft text-coralDark border-coral/30'
-                  : item.ownerType === '朋友請客/贈與'
+                  : ownerType === '朋友請客/贈與'
                   ? 'bg-lagoonSoft text-lagoonDark border-lagoon/30'
                   : 'bg-canvas text-muted border-black/5';
               return `
@@ -2882,7 +2885,7 @@
                   <div class="flex items-start justify-between gap-2">
                     <div class="space-y-1 flex-1 min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${ownerBadgeClass}">${item.ownerType || '自己支付'}${item.friendName ? ` · ${item.friendName}` : ''}</span>
+                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${ownerBadgeClass}">${ownerType}${showFriendTag ? ` · ${item.friendName.trim()}` : ''}</span>
                         <span class="px-2 py-0.5 rounded-md bg-canvas text-[10px] font-bold text-muted">${item.category || '雜資'}</span>
                       </div>
                       <div class="text-[11px] font-mono text-muted">${item.date || ''} ${item.time || ''}</div>
@@ -2996,6 +2999,22 @@
     }
 
     function setLedgerInputCurrency(cur) {
+      if (ledgerInputCurrency === cur) {
+        updateLedgerLiveConversion();
+        return;
+      }
+      const inp = document.getElementById('ledgerAmountInput');
+      const rate = getEffectivePhpToTwdRate();
+      if (inp && inp.value.trim() !== '') {
+        const curVal = Number(inp.value) || 0;
+        if (curVal > 0 && rate > 0) {
+          if (cur === 'TWD') {
+            inp.value = Math.round(curVal * rate);
+          } else {
+            inp.value = Math.round((curVal / rate) * 100) / 100;
+          }
+        }
+      }
       ledgerInputCurrency = cur;
       const btnPhp = document.getElementById('ledgerCurPhpBtn');
       const btnTwd = document.getElementById('ledgerCurTwdBtn');
@@ -3019,7 +3038,11 @@
     function openLedgerFormSheet(editId = '') {
       const existing = editId ? (privateVault.ledger || []).find(i => i.id === editId) : null;
       const prefs = getLastLedgerPrefs();
-      ledgerInputCurrency = existing ? 'PHP' : (prefs.inputCurrency || 'PHP');
+      const rate = getEffectivePhpToTwdRate();
+      ledgerInputCurrency = existing ? (ledgerDisplayCurrency || 'PHP') : (prefs.inputCurrency || ledgerDisplayCurrency || 'PHP');
+      const initialAmount = existing
+        ? (ledgerInputCurrency === 'TWD' ? Math.round((Number(existing.amountPhp) || 0) * rate) : existing.amountPhp)
+        : '';
       ledgerCalcExpr = '';
       tempLedgerPhotos = existing?.photos ? [...existing.photos] : [];
 
@@ -3030,7 +3053,7 @@
       ]));
       const curOwner = existing?.ownerType || prefs.ownerType || '自己支付';
       const curCat = existing?.category || prefs.category || cats[0];
-      const curFriend = existing?.friendName || prefs.friendName || '';
+      const curFriend = existing ? (existing.friendName || '') : (curOwner === '自己支付' ? '' : (prefs.friendName || ''));
 
       openBottomSheet(existing ? '編輯帳務明細' : '記一筆新消費', `
         <form onsubmit="submitLedgerForm(event, '${editId}')" class="space-y-3.5">
@@ -3048,7 +3071,7 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <input type="number" step="0.01" id="ledgerAmountInput" name="amountInput" required value="${existing ? existing.amountPhp : ''}" oninput="updateLedgerLiveConversion()" placeholder="輸入金額..." class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-white hairline text-base font-black text-ink" />
+              <input type="number" step="0.01" id="ledgerAmountInput" name="amountInput" required value="${initialAmount}" oninput="updateLedgerLiveConversion()" placeholder="輸入金額..." class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-white hairline text-base font-black text-ink" />
               <button type="button" onclick="document.getElementById('ledgerCalcPanel').classList.toggle('hidden')" class="px-3 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0">計算機</button>
             </div>
             <div id="ledgerLiveFxHint" class="text-[11px] font-bold text-lagoonDark px-1">1 PHP ≈ ${getEffectivePhpToTwdRate().toFixed(4)} TWD</div>
@@ -3224,8 +3247,8 @@
       const rate = getEffectivePhpToTwdRate();
       const amountPhp = ledgerInputCurrency === 'TWD' ? Math.round((rawAmt / rate) * 100) / 100 : rawAmt;
       const category = (fd.get('category') || '').trim() || '雜資';
-      const friendName = (fd.get('friendName') || '').trim();
       const ownerType = fd.get('ownerType') || '自己支付';
+      const friendName = ownerType === '自己支付' ? '' : (fd.get('friendName') || '').trim();
       const selfPaidSplit = ownerType === '自己先付' ? (fd.get('selfPaidSplit') || 'half') : undefined;
       const otherPaidSplit = ownerType === '別人先付' ? (fd.get('otherPaidSplit') || 'half') : undefined;
 
@@ -3234,7 +3257,7 @@
         inputCurrency: ledgerInputCurrency,
         ownerType,
         category,
-        friendName
+        ...(ownerType !== '自己支付' ? { friendName } : {})
       });
 
       if (category && !privateVault.customLists.ledgerCats.includes(category)) {
