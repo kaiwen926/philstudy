@@ -1154,6 +1154,49 @@
           if (wl && !exist.has(wl)) { privateVault.vocabList.unshift(JSON.parse(JSON.stringify(v))); exist.add(wl); }
         });
       }
+      if (fd.get('impLedger') && Array.isArray(crossImportSourceVault.ledger)) {
+        if (!Array.isArray(privateVault.ledger)) privateVault.ledger = [];
+        const existingLinkedIds = new Set(privateVault.ledger.map(l => l.id));
+        const mirrorMap = {
+          'AA平分': '別人先付',
+          '幫朋友代墊': '別人先付',
+          '自己先付': '別人先付',
+          '別人先付': 'AA平分'
+        };
+        crossImportSourceVault.ledger.forEach(entry => {
+          const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付'].includes(entry.ownerType);
+          if (!isSplitType) return;
+          const fn = (entry.friendName || '').trim();
+          if (fn && fn !== activeUserName) return;
+
+          const linkedId = 'link-' + entry.id;
+          if (existingLinkedIds.has(linkedId) || existingLinkedIds.has(entry.id)) return;
+
+          const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full'
+            ? '幫朋友代墊'
+            : mirrorMap[entry.ownerType];
+          const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
+
+          privateVault.ledger.push({
+            id: linkedId,
+            title: entry.title,
+            amountPhp: entry.amountPhp,
+            date: entry.date,
+            time: entry.time,
+            category: entry.category,
+            ownerType: mirrorOwnerType,
+            otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
+            friendName: crossImportSourceUser,
+            note: entry.note ? `${entry.note}（自 ${crossImportSourceUser} 條件代入）` : `自 ${crossImportSourceUser} 條件代入`,
+            photos: entry.photos ? [...entry.photos] : [],
+            updatedAt: new Date().toISOString()
+          });
+          if (crossImportSourceUser && !privateVault.customLists.memorizedFriends.includes(crossImportSourceUser)) {
+            privateVault.customLists.memorizedFriends.push(crossImportSourceUser);
+          }
+          existingLinkedIds.add(linkedId);
+        });
+      }
       if (fd.get('impFood') && Array.isArray(crossImportSourceVault.foodSpots)) {
         const exist = new Set((privateVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
         crossImportSourceVault.foodSpots.forEach(s => {
