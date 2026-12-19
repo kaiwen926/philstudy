@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -4681,25 +4682,42 @@
       showToast(`已新增 ${nextTime} 課堂行數`);
     }
 
-    async function applyFullDayHoliday(day, subjectText = 'Holiday', notesText = '') {
+    async function applyMultiDayHoliday(daysList = [], subjectText = 'Holiday', notesText = '') {
       const activeWeek = ensureMultiWeekSchedule();
       const allPeriods = activeWeek.periods || [];
-      allPeriods.forEach(p => {
-        activeWeek.grid[`${day}-${p.id}`] = {
-          courseType: 'Holiday',
-          subject: subjectText || 'Holiday',
-          teacher: '',
-          room: '',
-          color: 'coral',
-          notes: notesText || ''
-        };
+      const targetDays = Array.isArray(daysList) && daysList.length > 0 ? daysList : TIMETABLE_DAYS;
+      targetDays.forEach(d => {
+        allPeriods.forEach(p => {
+          activeWeek.grid[`${d}-${p.id}`] = {
+            courseType: 'Holiday',
+            subject: subjectText || 'Holiday',
+            teacher: '',
+            room: '',
+            color: 'coral',
+            notes: notesText || ''
+          };
+        });
       });
       await persistPrivateVault();
       closeBottomSheet();
       renderMainWorkspace();
       lucide.createIcons();
       const dayLabels = { mon: '週一', tue: '週二', wed: '週三', thu: '週四', fri: '週五' };
-      showToast(`已將${dayLabels[day] || '當日'}全天所有時段設為放假`);
+      const names = targetDays.map(d => dayLabels[d] || d).join('、');
+      showToast(`已將 ${names}（共 ${targetDays.length} 天）設為放假`);
+    }
+
+    function toggleHolidayDaysSelector(isHoliday) {
+      const box = document.getElementById('holidayDaysWrap');
+      if (box) box.classList.toggle('hidden', !isHoliday);
+      if (isHoliday) {
+        const subj = document.getElementById('schedSubjectInput');
+        if (subj && !subj.value.trim()) subj.value = 'Holiday';
+      }
+    }
+
+    function selectAllHolidayDays() {
+      document.querySelectorAll('input[name="holidayDays"]').forEach(cb => { cb.checked = true; });
     }
 
     function openScheduleCellSheet(day, periodId) {
@@ -4707,25 +4725,52 @@
       const key = `${day}-${periodId}`;
       const cell = activeWeek.grid?.[key] || { courseType: '1:1', subject: '', teacher: '', room: '', color: 'lagoon', notes: '', photos: [] };
       const commonSubjects = ['Speaking 口說', 'Listening 聽力', 'Reading 閱讀', 'Writing 寫作', 'Grammar 文法', 'Vocabulary 單字', 'Pronunciation 發音', 'IELTS Speaking', 'IELTS Writing', 'CNN / Discussion', 'Self Study 自習', 'Weekly Test 週考', 'Holiday 放假'];
+      const dayOptions = [
+        { id: 'mon', label: 'MON 週一' },
+        { id: 'tue', label: 'TUE 週二' },
+        { id: 'wed', label: 'WED 週三' },
+        { id: 'thu', label: 'THU 週四' },
+        { id: 'fri', label: 'FRI 週五' }
+      ];
       tempGenericPhotos = cell.photos ? [...cell.photos] : [];
 
       openBottomSheet('編輯課程內容', `
         <form onsubmit="submitScheduleCell(event, '${day}', '${periodId}')" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">課程型態（點選 Holiday 整天自動放假）</label>
+            <label class="block text-xs font-bold text-muted mb-1">課程型態（點選 Holiday 可勾選一天或多天連假）</label>
             <div class="grid grid-cols-4 gap-1.5">
               ${['1:1', 'Group', 'Test', 'Holiday'].map(tp => `
                 <label class="cursor-pointer">
                   <input type="radio" name="courseType" value="${tp}" ${(cell.courseType || '1:1') === tp ? 'checked' : ''}
-                    onchange="if(this.value==='Holiday'){ const subj=document.getElementById('schedSubjectInput'); if(subj && !subj.value.trim()) subj.value='Holiday'; applyFullDayHoliday('${day}', subj?.value?.trim() || 'Holiday'); }"
+                    onchange="toggleHolidayDaysSelector(this.value === 'Holiday')"
                     class="sr-only peer" />
                   <div class="py-2 rounded-xl bg-white hairline text-center text-xs font-extrabold text-muted peer-checked:bg-lagoonDark peer-checked:text-white transition">${tp}</div>
                 </label>
               `).join('')}
             </div>
           </div>
+
+          <div id="holidayDaysWrap" class="${(cell.courseType || '1:1') === 'Holiday' ? '' : 'hidden'} p-3 rounded-2xl bg-coralSoft/60 border border-coral/30 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-coralDark">選擇放假日期（可複選多天連假）</span>
+              <button type="button" onclick="selectAllHolidayDays()" class="px-2.5 py-1 rounded-lg bg-coral text-white text-[11px] font-extrabold">一鍵全選整週</button>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${dayOptions.map(d => {
+                const isAlreadyHol = (activeWeek.periods || []).some(p => activeWeek.grid?.[`${d.id}-${p.id}`]?.courseType === 'Holiday');
+                const checked = d.id === day || isAlreadyHol;
+                return `
+                  <label class="cursor-pointer">
+                    <input type="checkbox" name="holidayDays" value="${d.id}" ${checked ? 'checked' : ''} class="sr-only peer" />
+                    <div class="py-2 px-1 rounded-xl bg-white hairline text-center text-[10.5px] font-extrabold text-muted peer-checked:bg-coralDark peer-checked:text-white transition">${d.label.split(' ')[1]}</div>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">課程名稱 *（點右側 ⌄ 選擇或直接輸入）</label>
+            <label class="block text-xs font-bold text-muted mb-1">課程 / 假日名稱 *（點右側 ⌄ 選擇或直接輸入）</label>
             ${renderComboInput({ id: 'schedSubjectInput', name: 'subject', required: true, value: cell.subject, placeholder: '選擇常見科目或直接輸入...', options: commonSubjects, inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -4776,7 +4821,8 @@
       const notes = fd.get('notes').trim();
 
       if (courseType === 'Holiday') {
-        await applyFullDayHoliday(day, subject, notes);
+        const selectedDays = Array.from(e.target.querySelectorAll('input[name="holidayDays"]:checked')).map(el => el.value);
+        await applyMultiDayHoliday(selectedDays.length > 0 ? selectedDays : [day], subject, notes);
         return;
       }
 
