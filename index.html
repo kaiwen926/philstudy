@@ -528,6 +528,7 @@
       settings: {
         githubToken: '',
         privateGistId: '',
+        geminiApiKey: '',
         usdToTwd: 32.5,
         usdToPhp: 56.0,
         phpToTwd: 32.5 / 56.0
@@ -815,6 +816,7 @@
     let packingCatFilter = 'ALL';
     let shopFoodTabMode = 'food';
     let foodRegionFilter = 'ALL';
+    let foodCatFilter = 'ALL';
     let shopCatFilter = 'ALL';
     let shopFoodDrawerOpen = false;
     let foodMapCollapsed = false;
@@ -1165,13 +1167,11 @@
           '自己支付': '自己支付'
         };
         crossImportSourceVault.ledger.forEach(entry => {
-          // 防止互相條件代入時「重複套娃」：跳過已經是 link- 開頭的連動紀錄
           if (!entry || !entry.id || String(entry.id).startsWith('link-')) return;
 
           const fn = (entry.friendName || '').trim();
           const isRelatedByName = fn && fn === activeUserName;
           const isSplitType = ['AA平分', '幫朋友代墊', '自己先付', '別人先付', '朋友請客/贈與'].includes(entry.ownerType);
-          // 只要對象明確寫「我」，不論是贈與、請客或任何歸屬，都會代入；未寫對象時則只帶入分帳/代墊/請客類
           if (!isRelatedByName && (!isSplitType || fn)) return;
 
           const linkedId = 'link-' + entry.id;
@@ -1297,6 +1297,7 @@
       if (!name) return;
       const sharedToken = privateVault?.settings?.githubToken || '';
       const sharedGist = privateVault?.settings?.privateGistId || '';
+      const sharedGemini = privateVault?.settings?.geminiApiKey || '';
       const sharedUsdTwd = privateVault?.settings?.usdToTwd || 32.5;
       const sharedUsdPhp = privateVault?.settings?.usdToPhp || 56.0;
       activeUserName = name;
@@ -1306,6 +1307,7 @@
       if (!privateVault.settings) privateVault.settings = {};
       if (!privateVault.settings.githubToken && sharedToken) privateVault.settings.githubToken = sharedToken;
       if (!privateVault.settings.privateGistId && sharedGist) privateVault.settings.privateGistId = sharedGist;
+      if (!privateVault.settings.geminiApiKey && sharedGemini) privateVault.settings.geminiApiKey = sharedGemini;
       if (!stored) {
         privateVault.settings.usdToTwd = sharedUsdTwd;
         privateVault.settings.usdToPhp = sharedUsdPhp;
@@ -1402,6 +1404,7 @@
       if (clone.settings) {
         delete clone.settings.githubToken;
         delete clone.settings.privateGistId;
+        delete clone.settings.geminiApiKey;
       }
       return clone;
     }
@@ -2918,7 +2921,6 @@
         </div>
       `;
 
-      // 繪製 Chart.js 甜甜圈圖
       if (catEntries.length > 0 && typeof Chart !== 'undefined') {
         setTimeout(() => {
           const canvas = document.getElementById('ledgerCategoryChart');
@@ -3252,7 +3254,6 @@
       const selfPaidSplit = ownerType === '自己先付' ? (fd.get('selfPaidSplit') || 'half') : undefined;
       const otherPaidSplit = ownerType === '別人先付' ? (fd.get('otherPaidSplit') || 'half') : undefined;
 
-      // 記憶上一次選擇的幣別、歸屬、分類與對象
       saveLastLedgerPrefs({
         inputCurrency: ledgerInputCurrency,
         ownerType,
@@ -3550,9 +3551,20 @@
       const spots = privateVault.foodSpots || [];
       const items = privateVault.shoppingItems || [];
       const regions = ['ALL', ...Array.from(new Set([...(privateVault.customLists.foodRegions || []), ...spots.map(s => s.region).filter(Boolean)]))];
+      const foodCats = ['ALL', ...Array.from(new Set([...(privateVault.customLists.foodCats || []), ...spots.map(s => s.cat).filter(Boolean)]))];
       const shopCats = ['ALL', ...Array.from(new Set([...(privateVault.customLists.shoppingCats || []), ...items.map(i => i.cat).filter(Boolean)]))];
+
+      const filteredSpots = spots.filter(s =>
+        (foodRegionFilter === 'ALL' || s.region === foodRegionFilter) &&
+        (foodCatFilter === 'ALL' || s.cat === foodCatFilter)
+      );
+
+      const activeFoodLabel = [
+        foodRegionFilter === 'ALL' ? '全部地區' : foodRegionFilter,
+        foodCatFilter === 'ALL' ? '全部分類' : foodCatFilter
+      ].join(' · ');
       const activeDrawerLabel = shopFoodTabMode === 'food'
-        ? (foodRegionFilter === 'ALL' ? '全部地區' : foodRegionFilter)
+        ? activeFoodLabel
         : (shopCatFilter === 'ALL' ? '全部分類' : shopCatFilter);
 
       container.innerHTML = `
@@ -3564,43 +3576,74 @@
             </div>
 
             <div class="flex items-center justify-end gap-1.5 shrink-0 flex-wrap">
-              <button onclick="shopFoodDrawerOpen = !shopFoodDrawerOpen; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap">
-                <span>${activeDrawerLabel}</span>
-                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform ${shopFoodDrawerOpen ? 'rotate-180' : ''}"></i>
+              <button onclick="shopFoodDrawerOpen = !shopFoodDrawerOpen; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink inline-flex items-center gap-1.5 shadow-2xs max-w-[230px] sm:max-w-none">
+                <span class="truncate">${activeDrawerLabel}</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0 transition-transform ${shopFoodDrawerOpen ? 'rotate-180' : ''}"></i>
               </button>
               <button onclick="openCategoryMemoryManagerSheet('${shopFoodTabMode === 'food' ? 'foodCats' : 'shoppingCats'}')" class="px-3 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold whitespace-nowrap">管理分類</button>
             </div>
           </div>
 
-          ${shopFoodDrawerOpen ? `
-            <div class="p-3 rounded-2xl bg-white/95 hairline shadow-sm space-y-2 fade-in">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-ink">${shopFoodTabMode === 'food' ? '選擇地圖區域篩選' : '選擇伴手禮分類篩選'}</span>
-                ${shopFoodTabMode === 'food' ? `<button onclick="openCategoryMemoryManagerSheet('foodRegions')" class="text-[11px] font-bold text-lagoonDark">編輯地區名單</button>` : ''}
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                ${(shopFoodTabMode === 'food' ? regions : shopCats).map(val => {
-                  const isSel = shopFoodTabMode === 'food' ? foodRegionFilter === val : shopCatFilter === val;
-                  const onClickCode = shopFoodTabMode === 'food'
-                    ? `foodRegionFilter='${val.replace(/'/g, "\\'")}'; shopFoodDrawerOpen=false; renderMainWorkspace(); lucide.createIcons();`
-                    : `shopCatFilter='${val.replace(/'/g, "\\'")}'; shopFoodDrawerOpen=false; renderMainWorkspace(); lucide.createIcons();`;
-                  return `
-                    <button onclick="${onClickCode}" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${isSel ? 'bg-lagoonDark text-white' : 'bg-canvas hairline text-muted hover:text-ink'}">
-                      ${val === 'ALL' ? (shopFoodTabMode === 'food' ? '全部地區' : '全部分類') : val}
+          ${shopFoodDrawerOpen ? (shopFoodTabMode === 'food' ? `
+            <div class="p-3.5 rounded-2xl bg-white/95 hairline shadow-sm space-y-3 fade-in">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-ink">1. 依地區篩選</span>
+                  <button onclick="openCategoryMemoryManagerSheet('foodRegions')" class="text-[11px] font-bold text-lagoonDark">編輯地區名單</button>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${regions.map(val => `
+                    <button onclick="foodRegionFilter='${val.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${foodRegionFilter === val ? 'bg-lagoonDark text-white' : 'bg-canvas hairline text-muted hover:text-ink'}">
+                      ${val === 'ALL' ? '全部地區' : val}
                     </button>
-                  `;
-                }).join('')}
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="space-y-1.5 pt-2 border-t border-black/5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-ink">2. 依類型分類顯示</span>
+                  ${(foodRegionFilter !== 'ALL' || foodCatFilter !== 'ALL') ? `<button onclick="foodRegionFilter='ALL'; foodCatFilter='ALL'; shopFoodDrawerOpen=false; renderMainWorkspace(); lucide.createIcons();" class="text-[11px] font-bold text-coralDark">重設全部</button>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${foodCats.map(val => `
+                    <button onclick="foodCatFilter='${val.replace(/'/g, "\\'")}'; shopFoodDrawerOpen=false; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${foodCatFilter === val ? 'bg-coral text-white' : 'bg-canvas hairline text-muted hover:text-ink'}">
+                      ${val === 'ALL' ? '全部分類' : val}
+                    </button>
+                  `).join('')}
+                </div>
               </div>
             </div>
-          ` : ''}
+          ` : `
+            <div class="p-3 rounded-2xl bg-white/95 hairline shadow-sm space-y-2 fade-in">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-ink">選擇伴手禮分類篩選</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${shopCats.map(val => `
+                  <button onclick="shopCatFilter='${val.replace(/'/g, "\\'")}'; shopFoodDrawerOpen=false; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${shopCatFilter === val ? 'bg-lagoonDark text-white' : 'bg-canvas hairline text-muted hover:text-ink'}">
+                    ${val === 'ALL' ? '全部分類' : val}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `) : ''}
 
           ${shopFoodTabMode === 'food' ? `
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              ${foodCats.map(c => `
+                <button onclick="foodCatFilter='${c.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0 transition ${foodCatFilter === c ? 'bg-coral text-white shadow-2xs' : 'bg-white hairline text-muted hover:text-ink'}">
+                  ${c === 'ALL' ? '全部分類' : c}
+                </button>
+              `).join('')}
+            </div>
+
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div class="lg:col-span-6 app-card overflow-hidden">
-                <div class="px-3.5 py-2.5 ${foodMapCollapsed ? '' : 'hairline-b'} flex items-center justify-between text-xs">
-                  <span class="font-extrabold text-ink">${foodRegionFilter === 'ALL' ? `已標記 ${spots.length} 個地點` : `${foodRegionFilter} · ${spots.filter(s => s.region === foodRegionFilter).length} 個地點`}</span>
-                  <div class="flex items-center gap-1.5">
-                    ${!foodMapCollapsed ? `<button onclick="fitAllFoodMarkersOnMap()" class="px-2.5 py-1 rounded-lg bg-lagoonSoft text-lagoonDark font-extrabold">${foodRegionFilter === 'ALL' ? '總覽地標' : '聚焦此區'}</button>` : ''}
+                <div class="px-3.5 py-2.5 ${foodMapCollapsed ? '' : 'hairline-b'} flex items-center justify-between text-xs gap-2">
+                  <span class="font-extrabold text-ink truncate">${activeFoodLabel} · ${filteredSpots.length} 個地點</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${!foodMapCollapsed ? `<button onclick="fitAllFoodMarkersOnMap()" class="px-2.5 py-1 rounded-lg bg-lagoonSoft text-lagoonDark font-extrabold">${(foodRegionFilter === 'ALL' && foodCatFilter === 'ALL') ? '總覽地標' : '聚焦篩選'}</button>` : ''}
                     <button onclick="foodMapCollapsed = !foodMapCollapsed; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-1 rounded-lg bg-canvas hairline text-ink flex items-center gap-1 hover:border-lagoon" title="${foodMapCollapsed ? '展開地圖' : '收起地圖'}">
                       <i data-lucide="${foodMapCollapsed ? 'chevron-down' : 'minimize-2'}" class="w-3.5 h-3.5"></i>
                       <span class="text-[11px] font-extrabold">${foodMapCollapsed ? '展開' : '收起'}</span>
@@ -3611,7 +3654,12 @@
               </div>
 
               <div class="lg:col-span-6 space-y-2.5">
-                ${spots.filter(s => foodRegionFilter === 'ALL' || s.region === foodRegionFilter).map(sp => `
+                ${filteredSpots.length === 0 ? `
+                  <div class="app-card p-6 text-center text-xs text-muted space-y-2">
+                    <div>目前「${activeFoodLabel}」條件下尚無地點</div>
+                    <button onclick="foodRegionFilter='ALL'; foodCatFilter='ALL'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark font-extrabold">顯示全部地點</button>
+                  </div>
+                ` : filteredSpots.map(sp => `
                   <div class="app-card p-3.5 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                       <div onclick="focusFoodMarkerOnMap('${sp.id}')" class="cursor-pointer space-y-1 flex-1">
@@ -3699,9 +3747,10 @@
       foodLeafletMarkers = {};
 
       const allSpots = privateVault.foodSpots || [];
-      const visibleSpots = foodRegionFilter === 'ALL'
-        ? allSpots
-        : allSpots.filter(s => s.region === foodRegionFilter);
+      const visibleSpots = allSpots.filter(s =>
+        (foodRegionFilter === 'ALL' || s.region === foodRegionFilter) &&
+        (foodCatFilter === 'ALL' || s.cat === foodCatFilter)
+      );
       const targetSpots = visibleSpots.length > 0 ? visibleSpots : allSpots;
 
       const regionFallbacks = {
@@ -3715,7 +3764,7 @@
         ? [targetSpots[0].lat, targetSpots[0].lng]
         : (regionFallbacks[foodRegionFilter] || [10.3157, 123.8854]);
 
-      foodLeafletMap = L.map(mapEl).setView(center, foodRegionFilter === 'ALL' ? 12 : 15);
+      foodLeafletMap = L.map(mapEl).setView(center, (foodRegionFilter === 'ALL' && foodCatFilter === 'ALL') ? 12 : 15);
       L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
         maxZoom: 19,
         attribution: 'Google Maps'
@@ -3730,7 +3779,7 @@
         bounds.push([sp.lat, sp.lng]);
       });
       if (bounds.length > 1) {
-        foodLeafletMap.fitBounds(bounds, { padding: [32, 32], maxZoom: foodRegionFilter === 'ALL' ? 14 : 16 });
+        foodLeafletMap.fitBounds(bounds, { padding: [32, 32], maxZoom: (foodRegionFilter === 'ALL' && foodCatFilter === 'ALL') ? 14 : 16 });
       } else if (bounds.length === 1) {
         foodLeafletMap.setView(bounds[0], 16);
       }
@@ -3739,12 +3788,13 @@
     function fitAllFoodMarkersOnMap() {
       if (!foodLeafletMap) return;
       const allSpots = privateVault.foodSpots || [];
-      const visibleSpots = foodRegionFilter === 'ALL'
-        ? allSpots
-        : allSpots.filter(s => s.region === foodRegionFilter);
+      const visibleSpots = allSpots.filter(s =>
+        (foodRegionFilter === 'ALL' || s.region === foodRegionFilter) &&
+        (foodCatFilter === 'ALL' || s.cat === foodCatFilter)
+      );
       const bounds = (visibleSpots.length > 0 ? visibleSpots : allSpots).filter(s => s.lat && s.lng).map(s => [s.lat, s.lng]);
       if (bounds.length > 1) {
-        foodLeafletMap.fitBounds(bounds, { padding: [32, 32], maxZoom: foodRegionFilter === 'ALL' ? 14 : 16 });
+        foodLeafletMap.fitBounds(bounds, { padding: [32, 32], maxZoom: (foodRegionFilter === 'ALL' && foodCatFilter === 'ALL') ? 14 : 16 });
       } else if (bounds.length === 1) {
         foodLeafletMap.setView(bounds[0], 16);
       }
@@ -3758,35 +3808,321 @@
       }
     }
 
+    let parsedMapCoords = null;
+
+    function inferRegionFromCoordsAndText(lat, lng, text) {
+      const t = (text || '').toLowerCase();
+      if (t.includes('panglao') || t.includes('bohol') || t.includes('alona') || t.includes('tagbilaran') || t.includes('薄荷')) return '薄荷島 Panglao';
+      if (t.includes('it park') || t.includes('lahug') || t.includes('sugbo mercado')) return 'IT Park';
+      if (t.includes('banilad') || t.includes('as fortuna') || t.includes('oakridge') || t.includes('mandaue')) return 'CG 學校周邊 (Banilad)';
+      if (t.includes('mactan') || t.includes('lapu-lapu') || t.includes('麥克坦')) return 'Mactan 麥克坦';
+
+      if (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng)) {
+        const anchors = [
+          { name: '薄荷島 Panglao', lat: 9.56, lng: 123.78 },
+          { name: 'CG 學校周邊 (Banilad)', lat: 10.341, lng: 123.914 },
+          { name: 'IT Park', lat: 10.330, lng: 123.906 },
+          { name: 'Mactan 麥克坦', lat: 10.310, lng: 123.975 },
+          { name: '宿霧市區', lat: 10.315, lng: 123.895 }
+        ];
+        let best = anchors[4];
+        let minDist = Infinity;
+        anchors.forEach(a => {
+          const d = Math.hypot(lat - a.lat, lng - a.lng);
+          if (d < minDist) { minDist = d; best = a; }
+        });
+        if (minDist < 0.35) return best.name;
+      }
+      return '';
+    }
+
+    function inferFoodCatFromText(text) {
+      const t = (text || '').toLowerCase();
+      if (t.includes('coffee') || t.includes('cafe') || t.includes('bakery') || t.includes('brunch') || t.includes('espresso') || t.includes('咖啡')) return '網美咖啡廳';
+      if (t.includes('spa') || t.includes('massage') || t.includes('thai') || t.includes('按摩')) return '按摩 SPA';
+      if (t.includes('forex') || t.includes('exchange') || t.includes('money changer') || t.includes('換匯')) return '換匯所';
+      if (t.includes('lechon') || t.includes('烤乳豬')) return '菲式烤乳豬';
+      if (t.includes('seafood') || t.includes('shrimp') || t.includes('crab') || t.includes('oyster') || t.includes('海鮮')) return '海鮮餐廳';
+      if (t.includes('korean') || t.includes('japanese') || t.includes('ramen') || t.includes('sushi') || t.includes('samgyup') || t.includes('韓') || t.includes('日')) return '日韓料理';
+      if (t.includes('market') || t.includes('mercado') || t.includes('night') || t.includes('夜市')) return '夜市美食';
+      if (t.includes('bbq') || t.includes('grill') || t.includes('pizza') || t.includes('burger')) return '在地路邊美食';
+      return '';
+    }
+
+    function fetchWithTimeout(url, timeoutMs = 3500, options = {}) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    }
+
+    async function resolveShortMapUrlFast(targetUrl) {
+      const proxies = [
+        async () => {
+          const r = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 3200);
+          if (!r.ok) throw new Error('fail');
+          const d = await r.json();
+          if (!d?.contents && !d?.status?.url) throw new Error('empty');
+          return { finalUrl: d?.status?.url || targetUrl, html: d?.contents || '' };
+        },
+        async () => {
+          const r = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, 3200);
+          if (!r.ok) throw new Error('fail');
+          const html = await r.text();
+          if (!html) throw new Error('empty');
+          return { finalUrl: r.url || targetUrl, html };
+        },
+        async () => {
+          const r = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 3200);
+          if (!r.ok) throw new Error('fail');
+          const html = await r.text();
+          if (!html) throw new Error('empty');
+          return { finalUrl: targetUrl, html };
+        }
+      ];
+      return await Promise.any(proxies.map(fn => fn()));
+    }
+
+    async function autoParseGoogleMapUrl(explicitClick = false) {
+      const urlInp = document.getElementById('foodMapUrlInp');
+      const nameInp = document.getElementById('foodNameInp');
+      const catInp = document.getElementById('foodCatInp');
+      const regInp = document.getElementById('foodRegInp');
+      const noteInp = document.getElementById('foodNoteInp');
+      const btn = document.getElementById('autoParseMapBtn');
+      const rawInput = (urlInp?.value || '').trim();
+      const typedName = (nameInp?.value || '').trim();
+
+      if (!rawInput && !typedName) {
+        if (explicitClick) showToast('請貼上 Google Maps 網址，或先輸入地點名稱');
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = 'AI 解析中...'; }
+      parsedMapCoords = null;
+
+      try {
+        const urlMatch = rawInput.match(/https?:\/\/[^\s]+/);
+        let targetUrl = urlMatch ? urlMatch[0] : '';
+        const geminiKey = (privateVault?.settings?.geminiApiKey || '').trim();
+
+        let resolvedTitle = '';
+        let resolvedDesc = '';
+        let extractedPlaceFromPath = '';
+
+        const parseUrlComponents = (u) => {
+          if (!u) return;
+          try {
+            const decoded = decodeURIComponent(u);
+            const placeMatch = decoded.match(/\/maps\/place\/([^/@?]+)/i);
+            if (placeMatch && placeMatch[1]) {
+              extractedPlaceFromPath = placeMatch[1].replace(/\+/g, ' ').trim();
+            }
+            const urlObj = new URL(u);
+            const qParam = urlObj.searchParams.get('q') || urlObj.searchParams.get('query');
+            if (!extractedPlaceFromPath && qParam && !/^-?\d+\.\d+,-?\d+\.\d+$/.test(qParam.trim())) {
+              extractedPlaceFromPath = qParam.replace(/\+/g, ' ').trim();
+            }
+            const atMatch = decoded.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+            const bangMatch = decoded.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+            if (bangMatch) {
+              parsedMapCoords = { lat: parseFloat(bangMatch[1]), lng: parseFloat(bangMatch[2]) };
+            } else if (atMatch) {
+              parsedMapCoords = { lat: parseFloat(atMatch[1]), lng: parseFloat(atMatch[2]) };
+            }
+          } catch {}
+        };
+
+        parseUrlComponents(targetUrl);
+
+        if (targetUrl && (/goo\.gl|maps\.app/i.test(targetUrl) || !extractedPlaceFromPath)) {
+          try {
+            const resolved = await resolveShortMapUrlFast(targetUrl);
+            if (resolved.finalUrl) {
+              targetUrl = resolved.finalUrl;
+              parseUrlComponents(targetUrl);
+            }
+            const html = resolved.html || '';
+            const ogTitle = html.match(/property=["']og:title["'][^>]*content=["']([^"']+)["']/i)
+              || html.match(/content=["']([^"']+)["'][^>]*property=["']og:title["']/i)
+              || html.match(/<title[^>]*>([^<]+)<\/title>/i);
+            const ogDesc = html.match(/property=["']og:description["'][^>]*content=["']([^"']+)["']/i)
+              || html.match(/content=["']([^"']+)["'][^>]*property=["']og:description["']/i);
+            const htmlPlaceMatch = html.match(/https?:\/\/www\.google\.com\/maps\/place\/([^/"'\\?]+)/i);
+            if (!extractedPlaceFromPath && htmlPlaceMatch && htmlPlaceMatch[1]) {
+              try { extractedPlaceFromPath = decodeURIComponent(htmlPlaceMatch[1]).replace(/\+/g, ' ').trim(); } catch {}
+            }
+            const htmlCoordMatch = html.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+            if (!parsedMapCoords && htmlCoordMatch) {
+              parsedMapCoords = { lat: parseFloat(htmlCoordMatch[1]), lng: parseFloat(htmlCoordMatch[2]) };
+            }
+            if (ogTitle && ogTitle[1]) {
+              const cleanedTitle = ogTitle[1].replace(/\s*-\s*Google\s*地圖|\s*-\s*Google\s*Maps/gi, '').trim();
+              if (cleanedTitle && !/^Google\s*(Maps|地圖)$/i.test(cleanedTitle)) {
+                resolvedTitle = cleanedTitle;
+              }
+            }
+            if (ogDesc && ogDesc[1]) resolvedDesc = ogDesc[1].trim();
+          } catch {}
+        }
+
+        const lines = rawInput.split(/\n+/).map(l => l.trim()).filter(l => l && !l.startsWith('http'));
+        const bestHintName = resolvedTitle || extractedPlaceFromPath || lines[0] || typedName || '';
+
+        // 路線 1：若有設定免費 Gemini API Key，呼叫 Gemini + Google Search Grounding 精準查出名稱、地區、分類、座標與推薦備註
+        if (geminiKey) {
+          try {
+            const availCats = (privateVault.customLists?.foodCats || []).join('、');
+            const availRegions = (privateVault.customLists?.foodRegions || []).join('、');
+            const promptText = `你是一個菲律賓宿霧與薄荷島旅遊地圖助理。請根據以下資訊，利用搜尋工具查出這間店家的真實資料，並只回傳純 JSON（不要任何 markdown 標記）：
+原始輸入或網址：${rawInput || '無'}
+展開後網址：${targetUrl || '無'}
+初步辨識店名：${bestHintName || '無'}
+已知座標：${parsedMapCoords ? `${parsedMapCoords.lat}, ${parsedMapCoords.lng}` : '未知'}
+
+請回傳以下 JSON 格式（所有欄位都必須填寫完整）：
+{
+  "name": "店家完整名稱（保留英文原名，可附中文簡稱）",
+  "region": "請從以下選項挑最接近的一個：${availRegions}",
+  "cat": "請從以下選項挑最接近的一個：${availCats}",
+  "lat": 緯度數字(例如 10.3407),
+  "lng": 經度數字(例如 123.9114),
+  "note": "必點招牌菜色或服務特色＋簡短地址與參考價位（繁體中文，約 45～70 字，務必填寫）"
+}`;
+            const gemRes = await fetchWithTimeout(
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+              8500,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: promptText }] }],
+                  tools: [{ google_search: {} }]
+                })
+              }
+            );
+            if (gemRes.ok) {
+              const gData = await gemRes.json();
+              const rawText = gData?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+              const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+              if (jsonMatch) {
+                const parsed = JSON.parse(jsonMatch[0]);
+                if (parsed.name && nameInp) nameInp.value = parsed.name;
+                if (parsed.region && regInp) regInp.value = parsed.region;
+                if (parsed.cat && catInp) catInp.value = parsed.cat;
+                if (parsed.note && noteInp) noteInp.value = parsed.note;
+                if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number' && !isNaN(parsed.lat) && !isNaN(parsed.lng)) {
+                  parsedMapCoords = { lat: parsed.lat, lng: parsed.lng };
+                }
+                if (targetUrl && urlInp) urlInp.value = targetUrl;
+                showToast(`✨ AI 已完成「${parsed.name || bestHintName}」名稱、分類與推薦備註！`);
+                return;
+              }
+            }
+          } catch {}
+        }
+
+        // 路線 2：免費免 Key 備援（解析長網址、分享文字 + OpenStreetMap 宿霧/薄荷島地理定位）
+        const finalName = bestHintName;
+        let reverseAddress = '';
+        if (finalName && !parsedMapCoords) {
+          try {
+            const searchRes = await fetchWithTimeout(
+              `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(finalName + ' Cebu')}&limit=1&accept-language=zh-TW,en`,
+              2800
+            );
+            if (searchRes.ok) {
+              const arr = await searchRes.json();
+              if (arr && arr[0]) {
+                parsedMapCoords = { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon) };
+                reverseAddress = arr[0].display_name || '';
+              }
+            }
+          } catch {}
+        } else if (parsedMapCoords && !isNaN(parsedMapCoords.lat) && !isNaN(parsedMapCoords.lng)) {
+          try {
+            const nomRes = await fetchWithTimeout(
+              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${parsedMapCoords.lat}&lon=${parsedMapCoords.lng}&accept-language=zh-TW,en`,
+              2500
+            );
+            if (nomRes.ok) {
+              const nom = await nomRes.json();
+              reverseAddress = nom?.display_name || '';
+            }
+          } catch {}
+        }
+
+        const combinedContext = `${finalName} ${resolvedDesc} ${reverseAddress} ${lines.join(' ')}`;
+        const detectedRegion = inferRegionFromCoordsAndText(parsedMapCoords?.lat, parsedMapCoords?.lng, combinedContext);
+        const detectedCat = inferFoodCatFromText(combinedContext);
+
+        let filledCount = 0;
+        if (finalName && nameInp && !nameInp.value.trim()) {
+          nameInp.value = finalName;
+          filledCount++;
+        }
+        if (detectedRegion && regInp) {
+          regInp.value = detectedRegion;
+          filledCount++;
+        }
+        if (detectedCat && catInp) {
+          catInp.value = detectedCat;
+          filledCount++;
+        }
+        const autoNoteParts = [];
+        if (resolvedDesc && resolvedDesc !== finalName && !resolvedDesc.includes('Google Maps')) autoNoteParts.push(resolvedDesc);
+        else if (reverseAddress) autoNoteParts.push(`地址：${reverseAddress.split(',').slice(0, 3).join(',')}`);
+        else if (lines.length > 1) autoNoteParts.push(lines.slice(1).join(' '));
+
+        if (autoNoteParts.length > 0 && noteInp && !noteInp.value.trim()) {
+          noteInp.value = autoNoteParts.join(' · ');
+          filledCount++;
+        }
+        if (targetUrl && urlInp) urlInp.value = targetUrl;
+
+        if (filledCount > 0 || parsedMapCoords) {
+          showToast(`✨ 已自動定位並填入「${finalName}」資訊！`);
+        } else {
+          showToast('請輸入地點名稱後再按「✨ AI 解析」，或在雲端設定填入免費 Gemini Key 即可直接解析短網址！');
+          if (nameInp && !nameInp.value.trim()) nameInp.focus();
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ AI 解析'; }
+      }
+    }
+
     function openFoodFormSheet(editId = '') {
       const existing = editId ? (privateVault.foodSpots || []).find(s => s.id === editId) : null;
       tempFoodPhotos = existing?.photos ? [...existing.photos] : [];
+      parsedMapCoords = existing?.lat && existing?.lng ? { lat: existing.lat, lng: existing.lng } : null;
       const cats = privateVault.customLists.foodCats || ['菲式烤乳豬', '按摩 SPA', '換匯所'];
       const regions = privateVault.customLists.foodRegions || ['宿霧市區'];
 
-      openBottomSheet(existing ? '編輯地圖地點' : '新增地圖地點（餐廳 / 按摩 / 換匯）', `
+      openBottomSheet(existing ? '編輯地圖地點' : '新增地圖地點（AI 智慧解析）', `
         <form onsubmit="submitFoodForm(event, '${editId}')" class="space-y-3.5">
+          <div class="space-y-1">
+            <label class="block text-xs font-bold text-muted">Google Maps 連結或分享文字（點右側按鈕 AI 自動抓取）</label>
+            <div class="flex gap-2">
+              <input type="text" id="foodMapUrlInp" name="mapUrl" value="${existing?.mapUrl || ''}" onpaste="setTimeout(()=>autoParseGoogleMapUrl(false), 60)" placeholder="貼上短網址或分享文字..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+              <button type="button" id="autoParseMapBtn" onclick="autoParseGoogleMapUrl(true)" class="px-3 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-extrabold shrink-0 whitespace-nowrap shadow-2xs">✨ AI 解析</button>
+            </div>
+          </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">地點名稱 *</label>
-            <input type="text" name="name" required value="${existing ? existing.name : ''}" placeholder="例如：House of Lechon / Tree Shade Spa" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">地點名稱 *（輸入店名也可點上方「✨ AI 解析」自動補全地區與座標）</label>
+            <input type="text" id="foodNameInp" name="name" required value="${existing ? existing.name : ''}" placeholder="例如：House of Lechon / Tree Shade Spa" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">類型分類（點右側 ⌄ 選擇）</label>
-              ${renderComboInput({ id: 'foodCatInp', name: 'cat', value: existing ? existing.cat : cats[0], placeholder: '選擇或輸入分類', options: cats, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+              ${renderComboInput({ id: 'foodCatInp', name: 'cat', value: existing ? existing.cat : (foodCatFilter !== 'ALL' ? foodCatFilter : cats[0]), placeholder: '選擇或輸入分類', options: cats, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">所在區域（點右側 ⌄ 選擇）</label>
-              ${renderComboInput({ id: 'foodRegInp', name: 'region', value: existing ? existing.region : regions[0], placeholder: '選擇或輸入區域', options: regions, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+              ${renderComboInput({ id: 'foodRegInp', name: 'region', value: existing ? existing.region : (foodRegionFilter !== 'ALL' ? foodRegionFilter : regions[0]), placeholder: '選擇或輸入區域', options: regions, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">Google Maps 連結（貼上含 @緯度,經度 網址可自動標點）</label>
-            <input type="url" name="mapUrl" value="${existing?.mapUrl || ''}" placeholder="https://maps.google.com/..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-muted mb-1">推薦必點 / 備註</label>
-            <textarea name="note" rows="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs">${existing?.note || ''}</textarea>
+            <label class="block text-xs font-bold text-muted mb-1">推薦必點 / 地址備註</label>
+            <textarea id="foodNoteInp" name="note" rows="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs">${existing?.note || ''}</textarea>
           </div>
           <div>
             <label class="block text-xs font-bold text-muted mb-1">實拍照片（可多選）</label>
@@ -3795,7 +4131,7 @@
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-coral text-white text-sm font-bold">儲存地圖地點</button>
         </form>
-      `, 'Map Spot');
+      `, 'AI Map Spot');
       renderTempFoodPhotoStrip();
     }
 
@@ -3822,16 +4158,22 @@
       const name = fd.get('name').trim();
       const cat = fd.get('cat').trim() || '美食餐廳';
       const region = fd.get('region').trim() || '宿霧市區';
-      const mapUrl = fd.get('mapUrl').trim() || `https://maps.google.com/?q=${encodeURIComponent(name)}`;
+      const rawUrl = fd.get('mapUrl').trim();
+      const urlOnlyMatch = rawUrl.match(/https?:\/\/[^\s]+/);
+      const mapUrl = urlOnlyMatch ? urlOnlyMatch[0] : (rawUrl || `https://maps.google.com/?q=${encodeURIComponent(name)}`);
 
       if (!privateVault.customLists.foodCats.includes(cat)) privateVault.customLists.foodCats.push(cat);
       if (!privateVault.customLists.foodRegions.includes(region)) privateVault.customLists.foodRegions.push(region);
 
       const existing = editId ? privateVault.foodSpots.find(s => s.id === editId) : null;
-      let lat = existing?.lat || (10.3157 + (Math.random() - 0.5) * 0.02);
-      let lng = existing?.lng || (123.8854 + (Math.random() - 0.5) * 0.02);
-      const coordMatch = mapUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (coordMatch) {
+      let lat = parsedMapCoords?.lat || existing?.lat || (10.3157 + (Math.random() - 0.5) * 0.02);
+      let lng = parsedMapCoords?.lng || existing?.lng || (123.8854 + (Math.random() - 0.5) * 0.02);
+      const coordMatch = decodeURIComponent(mapUrl).match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      const bangCoordMatch = decodeURIComponent(mapUrl).match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+      if (bangCoordMatch) {
+        lat = parseFloat(bangCoordMatch[1]);
+        lng = parseFloat(bangCoordMatch[2]);
+      } else if (coordMatch) {
         lat = parseFloat(coordMatch[1]);
         lng = parseFloat(coordMatch[2]);
       }
@@ -6242,24 +6584,40 @@
 
           <div class="app-card p-5 space-y-4">
             <div>
-              <h3 class="text-base font-extrabold text-ink">美金換匯與雙幣匯率</h3>
-              <p class="text-xs text-muted mt-1 leading-relaxed">設定換匯基準，記帳切換台幣或披索時自動精算。</p>
+              <h3 class="text-base font-extrabold text-ink">換匯成本與雙幣匯率精算</h3>
+              <p class="text-xs text-muted mt-1 leading-relaxed">輸入你換美金的台幣匯率與當地美金換披索匯率，系統會精算實際 1 PHP 等於多少 TWD。</p>
             </div>
-            <form onsubmit="saveExchangeRates(event)" class="space-y-3.5">
+            <form onsubmit="saveExchangeRates(event)" class="space-y-3">
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-bold text-muted mb-1">1 美金 USD = ? 台幣 TWD</label>
-                  <input type="number" step="0.01" id="setUsdToTwd" name="usdToTwd" value="${usdToTwd}" oninput="previewEffectiveFx()" class="w-full px-3.5 py-2.5 rounded-2xl bg-canvas hairline text-sm font-extrabold" />
+                  <label class="block text-xs font-bold text-muted mb-1">1 美金 (USD) = ? 台幣</label>
+                  <input type="number" step="0.01" id="setUsdToTwd" name="usdToTwd" value="${usdToTwd}" oninput="previewEffectiveFx()" class="w-full px-3.5 py-2.5 rounded-2xl bg-canvas hairline text-xs font-bold" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-muted mb-1">1 美金 USD = ? 披索 PHP</label>
-                  <input type="number" step="0.01" id="setUsdToPhp" name="usdToPhp" value="${usdToPhp}" oninput="previewEffectiveFx()" class="w-full px-3.5 py-2.5 rounded-2xl bg-canvas hairline text-sm font-extrabold" />
+                  <label class="block text-xs font-bold text-muted mb-1">1 美金 (USD) = ? 披索</label>
+                  <input type="number" step="0.01" id="setUsdToPhp" name="usdToPhp" value="${usdToPhp}" oninput="previewEffectiveFx()" class="w-full px-3.5 py-2.5 rounded-2xl bg-canvas hairline text-xs font-bold" />
                 </div>
               </div>
-              <div id="effectiveFxPreviewBox" class="px-3.5 py-2.5 rounded-2xl bg-lagoonSoft/70 text-xs font-extrabold text-lagoonDark">
-                精算實際匯率：1 披索 (PHP) ≈ ${effectiveRate.toFixed(4)} 台幣 (TWD)
+              <div class="flex items-center justify-between gap-2">
+                <span id="effectiveFxPreviewBox" class="text-xs font-extrabold text-lagoonDark">精算實際匯率：1 披索 (PHP) ≈ ${effectiveRate.toFixed(4)} 台幣 (TWD)</span>
+                <button type="submit" class="px-4 py-2 rounded-2xl bg-lagoonDark text-white text-xs font-bold shrink-0">儲存匯率</button>
               </div>
-              <button type="submit" class="w-full py-3 rounded-2xl bg-lagoonDark text-white text-xs font-bold">更新美金換匯匯率</button>
+            </form>
+          </div>
+
+          <div class="app-card p-5 space-y-4">
+            <div>
+              <h3 class="text-base font-extrabold text-ink">AI 智慧地圖與翻譯金鑰（選填）</h3>
+              <p class="text-xs text-muted mt-1 leading-relaxed">填入免費的 Google Gemini API Key，貼上任何 Google Maps 短網址時，AI 會直接聯網搜尋店名、區域、分類、經緯度座標與必點推薦（僅存於本機，不會上傳公開）。</p>
+            </div>
+            <form onsubmit="saveGeminiApiKey(event)" class="space-y-3">
+              <div class="flex gap-2">
+                <input type="password" name="geminiApiKey" value="${s.geminiApiKey || ''}" placeholder="貼上 AIzaSy... 開頭的免費 Gemini API Key" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-canvas hairline text-xs font-mono" />
+                <button type="submit" class="px-4 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-bold shrink-0">儲存</button>
+              </div>
+              <div class="text-[11px] text-muted">
+                還沒有金鑰？前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-lagoonDark font-extrabold underline">Google AI Studio</a> 免費一鍵建立（免綁信用卡）。
+              </div>
             </form>
           </div>
 
@@ -6361,23 +6719,34 @@
       showToast('已更新美金換匯成本與雙幣匯率');
     }
 
+    async function saveGeminiApiKey(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      privateVault.settings.geminiApiKey = (fd.get('geminiApiKey') || '').trim();
+      await persistPrivateVault();
+      showToast(privateVault.settings.geminiApiKey ? '已儲存 Gemini AI 金鑰！' : '已清除 Gemini AI 金鑰');
+    }
+
     async function saveSyncSettings(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const token = fd.get('githubToken').trim();
-      let gistId = fd.get('privateGistId').trim();
+      const token = (fd.get('githubToken') || '').trim();
+      let gistId = (fd.get('privateGistId') || '').trim();
       privateVault.settings.githubToken = token;
 
       if (token && !gistId) {
         try {
-          const safeInitialPayload = sanitizeVaultForCloudSync(privateVault);
+          updateSyncBadge('syncing', '建立中');
+          const safeCloudPayload = sanitizeVaultForCloudSync(privateVault);
           const res = await fetch('https://api.github.com/gists', {
             method: 'POST',
             headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
               description: 'PhilStudy Private Vault',
               public: false,
-              files: { [getCloudVaultFilename()]: { content: JSON.stringify(safeInitialPayload) } }
+              files: {
+                [getCloudVaultFilename()]: { content: JSON.stringify(safeCloudPayload) }
+              }
             })
           });
           if (res.ok) {
@@ -6474,6 +6843,7 @@
       if (!confirm(`確定要刪除「${name}」嗎？`)) return;
       privateVault.customLists[key] = (privateVault.customLists[key] || []).filter(i => i !== name);
       if (key === 'foodRegions' && foodRegionFilter === name) foodRegionFilter = 'ALL';
+      if (key === 'foodCats' && foodCatFilter === name) foodCatFilter = 'ALL';
       if (key === 'shoppingCats' && shopCatFilter === name) shopCatFilter = 'ALL';
       if (key === 'wordTopics' && vocabFilterMode === name) vocabFilterMode = 'ALL';
       if (key === 'memorizedFriends' && ledgerFriendFilter === name) ledgerFriendFilter = 'ALL';
