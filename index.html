@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -39,7 +40,6 @@
           const s = size / 512;
           ctx.scale(s, s);
 
-          // Obsidian-Sapphire Velvet Background
           const bg = ctx.createLinearGradient(0, 0, 512, 512);
           bg.addColorStop(0, '#09151E');
           bg.addColorStop(0.5, '#11293A');
@@ -47,7 +47,6 @@
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, 512, 512);
 
-          // Ambient Warm Sun Glow
           const glow = ctx.createRadialGradient(256, 195, 10, 256, 195, 220);
           glow.addColorStop(0, 'rgba(247, 212, 181, 0.34)');
           glow.addColorStop(0.55, 'rgba(212, 138, 106, 0.12)');
@@ -55,7 +54,6 @@
           ctx.fillStyle = glow;
           ctx.fillRect(0, 0, 512, 512);
 
-          // Double Champagne-Gold Architectural Frame
           ctx.strokeStyle = 'rgba(243, 214, 189, 0.42)';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -68,7 +66,6 @@
           ctx.roundRect(36, 36, 440, 440, 88);
           ctx.stroke();
 
-          // Celestial Compass Ring & North Starburst
           ctx.strokeStyle = 'rgba(243, 214, 189, 0.32)';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
@@ -88,7 +85,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // Coral-Gold Sun Disc
           const sun = ctx.createLinearGradient(220, 145, 292, 215);
           sun.addColorStop(0, '#FBE2C8');
           sun.addColorStop(1, '#D48A6A');
@@ -97,7 +93,6 @@
           ctx.arc(256, 182, 36, 0, Math.PI * 2);
           ctx.fill();
 
-          // Layered Archipelago Peaks
           const peak = ctx.createLinearGradient(135, 200, 375, 285);
           peak.addColorStop(0, '#4E7B91');
           peak.addColorStop(1, '#7CA6B8');
@@ -109,7 +104,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // Sculpted Ivory Lagoon Wave Ribbons
           const wave = ctx.createLinearGradient(125, 268, 388, 336);
           wave.addColorStop(0, '#FAF6F0');
           wave.addColorStop(1, '#E6DDD0');
@@ -123,7 +117,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // Editorial Serif Monogram
           ctx.textAlign = 'center';
           ctx.fillStyle = '#F7D4B5';
           ctx.font = '700 34px "Instrument Serif", Georgia, serif';
@@ -314,7 +307,6 @@
   <header class="sticky top-0 z-30 bg-canvas/90 backdrop-blur-xl hairline-b pt-[env(safe-area-inset-top,0px)]">
     <div class="max-w-6xl mx-auto px-2.5 sm:px-6 h-[64px] flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden pr-1">
-        <!-- Luxury Architectural Island Crest Brand Mark -->
         <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#09151E] via-[#11293A] to-[#1E465C] border border-[#F3D6BD]/40 flex items-center justify-center shadow-sm shrink-0 relative overflow-hidden">
           <svg viewBox="0 0 36 36" class="w-6 h-6 sm:w-7 sm:h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="18" cy="18" r="13.5" stroke="#F3D6BD" stroke-opacity="0.32" stroke-width="0.8" />
@@ -480,7 +472,6 @@
       try { localStorage.setItem(DEVICE_TRIP_PACKING_KEY, JSON.stringify(map)); } catch {}
     }
 
-    // 記帳表單「記憶上一次選擇」
     const LEDGER_PREFS_KEY = 'philstudy_ledger_last_prefs_v1';
     function getLastLedgerPrefs() {
       try {
@@ -563,6 +554,7 @@
       scheduleGrid: {},
       vocabList: [],
       ledger: [],
+      publicLedger: [],
       packingItems: [
         { id: 'pk-doc-1', cat: '證件', name: '護照正本（效期6個月以上）', qty: 1, tag: '手提隨身' },
         { id: 'pk-doc-2', cat: '證件', name: '紙本電子機票', qty: 2, tag: '手提隨身' },
@@ -809,8 +801,13 @@
     let ledgerFriendFilter = 'ALL';
     let ledgerPhaseFilter = 'ALL';
     let ledgerSortOrder = 'asc';
+    let ledgerBookMode = 'personal';
+    let publicLedgerTypeFilter = 'ALL';
+    let publicLedgerMemberFilter = 'ALL';
     let selectedPieCategory = null;
+    let selectedPublicPieCategory = null;
     let ledgerChartInstance = null;
+    let publicLedgerChartInstance = null;
 
     let packingCatFilter = 'ALL';
     let shopFoodTabMode = 'food';
@@ -838,7 +835,7 @@
     let lightboxTitle = '';
 
     // =========================================================================
-    // 4. NAVIGATION MEMORY & CURRENCY HELPERS
+    // 4. NAVIGATION MEMORY & CURRENCY HELPERS (LOCKED NATIVE TWD SUPPORT)
     // =========================================================================
     const NAV_MEMORY_KEY = 'philstudy_last_nav_v2';
 
@@ -893,7 +890,28 @@
       return s.phpToTwd || 0.58;
     }
 
-    function formatMoney(amountPhp) {
+    function getItemNativeAmountInDisplayCurrency(item) {
+      const php = Number(item?.amountPhp) || 0;
+      if (ledgerDisplayCurrency === 'TWD') {
+        if (item && item.nativeCurrency === 'TWD' && typeof item.amountTwd === 'number' && !isNaN(item.amountTwd)) {
+          return item.amountTwd;
+        }
+        return php * getEffectivePhpToTwdRate();
+      }
+      return php;
+    }
+
+    function formatDisplayAmount(val) {
+      if (ledgerDisplayCurrency === 'TWD') {
+        return `NT$${Math.round(Number(val) || 0).toLocaleString()}`;
+      }
+      return `₱${Math.round(Number(val) || 0).toLocaleString()}`;
+    }
+
+    function formatMoney(amountPhp, item = null) {
+      if (item && typeof item === 'object') {
+        return formatDisplayAmount(getItemNativeAmountInDisplayCurrency(item));
+      }
       const php = Number(amountPhp) || 0;
       if (ledgerDisplayCurrency === 'TWD') {
         const twd = Math.round(php * getEffectivePhpToTwdRate());
@@ -1120,21 +1138,14 @@
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impSchedule" class="rounded accent-[#6A8FA3]" /><span>2. 每週課表</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impVocab" class="rounded accent-[#6A8FA3]" /><span>3. 每日單字庫</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impLedger" class="rounded accent-[#6A8FA3]" /><span>4. 記帳本（含分帳、代墊與請客/贈與）</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impFood" class="rounded accent-[#6A8FA3]" /><span>5. 美食地圖</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impShop" class="rounded accent-[#6A8FA3]" /><span>6. 必買伴手禮</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPack" class="rounded accent-[#6A8FA3]" /><span>7. 行李清單（不含照片）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPublicLedger" class="rounded accent-[#6A8FA3]" /><span>5. 公帳（共同公費池收支）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impFood" class="rounded accent-[#6A8FA3]" /><span>6. 美食地圖</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impShop" class="rounded accent-[#6A8FA3]" /><span>7. 必買伴手禮</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPack" class="rounded accent-[#6A8FA3]" /><span>8. 行李清單（不含照片）</span></label>
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">確認代入</button>
         </form>
       `, 'Conditional Import');
-    }
-
-    async function clearCrossSyncRules() {
-      if (!confirm('確定要清除所有自動同步規則嗎？')) return;
-      privateVault.crossSyncRules = [];
-      await persistPrivateVault();
-      openCrossUserImportSheet(crossImportSourceUser);
-      showToast('已清除自動同步規則');
     }
 
     async function executeConditionalCrossUserImport(e) {
@@ -1185,6 +1196,8 @@
             id: linkedId,
             title: entry.title,
             amountPhp: entry.amountPhp,
+            nativeCurrency: entry.nativeCurrency,
+            amountTwd: entry.amountTwd,
             date: entry.date,
             time: entry.time,
             category: entry.category,
@@ -1200,6 +1213,10 @@
           }
           existingLinkedIds.add(linkedId);
         });
+      }
+      if (fd.get('impPublicLedger') && Array.isArray(crossImportSourceVault.publicLedger)) {
+        if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
+        privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, crossImportSourceVault.publicLedger, new Set(privateVault.deletedIds || []));
       }
       if (fd.get('impFood') && Array.isArray(crossImportSourceVault.foodSpots)) {
         const exist = new Set((privateVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
@@ -1303,6 +1320,7 @@
       saveUserProfilesState();
       const stored = await LocalDB.get(getVaultStorageKey());
       privateVault = stored ? { ...DEFAULT_PRIVATE_VAULT, ...stored } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
+      if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       if (!privateVault.settings) privateVault.settings = {};
       if (!privateVault.settings.githubToken && sharedToken) privateVault.settings.githubToken = sharedToken;
       if (!privateVault.settings.privateGistId && sharedGist) privateVault.settings.privateGistId = sharedGist;
@@ -1449,13 +1467,14 @@
 
         if (raw) {
           const remote = JSON.parse(raw);
-          const remoteHasData = (remote.ledger?.length || 0) + (remote.vocabList?.length || 0) + Object.keys(remote.scheduleGrid || {}).length > 0;
-          const localHasData = (privateVault.ledger?.length || 0) + (privateVault.vocabList?.length || 0) + Object.keys(privateVault.scheduleGrid || {}).length > 0;
+          const remoteHasData = (remote.ledger?.length || 0) + (remote.publicLedger?.length || 0) + (remote.vocabList?.length || 0) + Object.keys(remote.scheduleGrid || {}).length > 0;
+          const localHasData = (privateVault.ledger?.length || 0) + (privateVault.publicLedger?.length || 0) + (privateVault.vocabList?.length || 0) + Object.keys(privateVault.scheduleGrid || {}).length > 0;
 
           if (remoteHasData || !localHasData) {
             const deletedSet = new Set([...(privateVault.deletedIds || []), ...(remote.deletedIds || [])]);
             privateVault.deletedIds = Array.from(deletedSet);
             privateVault.ledger = mergeByIdWithTombstones(privateVault.ledger, remote.ledger, deletedSet);
+            privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, remote.publicLedger, deletedSet);
             privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remote.vocabList, deletedSet);
 
             const mergedFood = mergeByIdWithTombstones(privateVault.foodSpots, remote.foodSpots, deletedSet);
@@ -1528,7 +1547,7 @@
         };
         await fetch(`https://api.github.com/gists/${gistId}`, {
           method: 'PATCH',
-          headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+          headers: { 'Authorization': `token ${token}` },
           body: JSON.stringify({
             files: {
               [cloudFile]: { content: JSON.stringify(safeCloudPayload) },
@@ -2013,7 +2032,7 @@
             </div>
 
             ${!isGuestIsolatedSession && activeLifeSub === 'ledger' ? `
-              <button onclick="openLedgerFormSheet()" class="my-1.5 shrink-0 w-8 h-8 rounded-full bg-lagoonDark text-white flex items-center justify-center shadow-2xs active:scale-95" title="記一筆">
+              <button onclick="openActiveLedgerAddSheet()" class="my-1.5 shrink-0 w-8 h-8 rounded-full ${ledgerBookMode === 'public' ? 'bg-coral' : 'bg-lagoonDark'} text-white flex items-center justify-center shadow-2xs active:scale-95" title="${ledgerBookMode === 'public' ? '新增公帳收支' : '記一筆個人帳'}">
                 <i data-lucide="plus" class="w-4 h-4"></i>
               </button>
             ` : !isGuestIsolatedSession && activeLifeSub === 'shopfood' ? (
@@ -2671,9 +2690,43 @@
     }
 
     // =========================================================================
-    // 8. SUBVIEW B: 記帳本
+    // 8. SUBVIEW B: 記帳本（個人帳 ＋ 公帳公費池，雙幣原生鎖定台幣原價）
     // =========================================================================
+    function switchLedgerBookMode(mode) {
+      ledgerBookMode = mode;
+      renderMainWorkspace();
+      lucide.createIcons();
+    }
+
+    function openActiveLedgerAddSheet() {
+      if (ledgerBookMode === 'public') openPublicLedgerFormSheet();
+      else openLedgerFormSheet();
+    }
+
+    function renderLedgerBookSwitcherBar() {
+      const pubCount = (privateVault.publicLedger || []).length;
+      return `
+        <div class="grid grid-cols-2 p-1 rounded-2xl bg-white/95 hairline shadow-2xs">
+          <button type="button" onclick="switchLedgerBookMode('personal')"
+            class="py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${ledgerBookMode === 'personal' ? 'bg-lagoonDark text-white shadow-2xs' : 'text-muted hover:text-ink'}">
+            <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+            <span>個人帳</span>
+          </button>
+          <button type="button" onclick="switchLedgerBookMode('public')"
+            class="py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${ledgerBookMode === 'public' ? 'bg-coral text-white shadow-2xs' : 'text-muted hover:text-ink'}">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i>
+            <span>公帳（公費池${pubCount > 0 ? ` · ${pubCount}` : ''}）</span>
+          </button>
+        </div>
+      `;
+    }
+
     function renderLedgerSubView(container) {
+      if (ledgerBookMode === 'public') {
+        renderPublicLedgerSubView(container);
+        return;
+      }
+
       const all = privateVault.ledger || [];
       const schoolStart = privateVault.schoolProfile?.startDate || '2026-07-05';
       const months = Array.from(new Set(all.map(i => (i.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
@@ -2695,41 +2748,45 @@
         return ledgerSortOrder === 'asc' ? ka.localeCompare(kb) : kb.localeCompare(ka);
       });
 
-      let myNetPhp = 0;
-      let receivablePhp = 0;
-      let myDebtPhp = 0;
-      let giftedPhp = 0;
+      let myNetAmt = 0;
+      let receivableAmt = 0;
+      let myDebtAmt = 0;
+      let giftedAmt = 0;
+      let publicPoolShareAmt = 0;
       const friendReceivables = {};
       const friendPayables = {};
       const catTotals = {};
 
       filtered.forEach(item => {
-        const amt = Number(item.amountPhp) || 0;
+        const amt = getItemNativeAmountInDisplayCurrency(item);
         const fname = (item.friendName || '').trim() || '未指定對象';
         let myShare = amt;
         if (item.ownerType === '幫朋友代墊') {
           myShare = 0;
-          receivablePhp += amt;
+          receivableAmt += amt;
           friendReceivables[fname] = (friendReceivables[fname] || 0) + amt;
         } else if (item.ownerType === 'AA平分') {
           myShare = amt / 2;
-          receivablePhp += amt / 2;
+          receivableAmt += amt / 2;
           friendReceivables[fname] = (friendReceivables[fname] || 0) + (amt / 2);
         } else if (item.ownerType === '自己先付') {
           const recPart = item.selfPaidSplit === 'full' ? amt : (amt / 2);
           myShare = amt - recPart;
-          receivablePhp += recPart;
+          receivableAmt += recPart;
           friendReceivables[fname] = (friendReceivables[fname] || 0) + recPart;
         } else if (item.ownerType === '別人先付') {
           const debtPart = item.otherPaidSplit === 'full' ? amt : (amt / 2);
           myShare = debtPart;
-          myDebtPhp += debtPart;
+          myDebtAmt += debtPart;
           friendPayables[fname] = (friendPayables[fname] || 0) + debtPart;
         } else if (item.ownerType === '朋友請客/贈與') {
           myShare = 0;
-          giftedPhp += amt;
+          giftedAmt += amt;
+        } else if (item.ownerType === '公費分攤') {
+          myShare = amt;
+          publicPoolShareAmt += amt;
         }
-        myNetPhp += myShare;
+        myNetAmt += myShare;
         const cat = item.category || '雜資';
         catTotals[cat] = (catTotals[cat] || 0) + (myShare > 0 ? myShare : amt);
       });
@@ -2737,58 +2794,61 @@
       const receivableEntries = Object.entries(friendReceivables).filter(([, v]) => Math.abs(v) > 0.5);
       const payableEntries = Object.entries(friendPayables).filter(([, v]) => Math.abs(v) > 0.5);
 
-      // 計算每一位朋友「待收款 - 我的欠款」的抵銷後淨額
       const allNetFriends = Array.from(new Set([...Object.keys(friendReceivables), ...Object.keys(friendPayables)]));
       const netSettlementEntries = allNetFriends.map(fn => {
         const net = (friendReceivables[fn] || 0) - (friendPayables[fn] || 0);
         return [fn, net];
       }).filter(([, net]) => Math.abs(net) > 0.5);
 
-      const totalCategoryPhp = Object.values(catTotals).reduce((s, v) => s + v, 0);
+      const totalCategoryAmt = Object.values(catTotals).reduce((s, v) => s + v, 0);
       const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
       if (selectedPieCategory && !catTotals[selectedPieCategory]) selectedPieCategory = null;
 
-      const activeSlicePhp = selectedPieCategory ? (catTotals[selectedPieCategory] || 0) : totalCategoryPhp;
-      const activeSlicePct = totalCategoryPhp > 0 ? Math.round((activeSlicePhp / totalCategoryPhp) * 100) : 0;
+      const activeSliceAmt = selectedPieCategory ? (catTotals[selectedPieCategory] || 0) : totalCategoryAmt;
+      const activeSlicePct = totalCategoryAmt > 0 ? Math.round((activeSliceAmt / totalCategoryAmt) * 100) : 0;
       const visibleEntries = selectedPieCategory ? sorted.filter(i => (i.category || '雜資') === selectedPieCategory) : sorted;
-      const hasCapsules = receivableEntries.length > 0 || payableEntries.length > 0 || netSettlementEntries.length > 0 || giftedPhp > 0;
+      const hasCapsules = receivableEntries.length > 0 || payableEntries.length > 0 || netSettlementEntries.length > 0 || giftedAmt > 0 || publicPoolShareAmt > 0;
 
       container.innerHTML = `
         <div class="space-y-3.5 pb-6">
+          ${renderLedgerBookSwitcherBar()}
+
           <div class="sticky top-[94px] z-20 rounded-2xl bg-gradient-to-r from-[#EBF2F5] via-[#F9FAFB] to-[#F9EFEA] border border-[#D4DFDD] px-4 py-3 shadow-sm space-y-2">
             <div class="grid grid-cols-3 gap-2 items-center">
               <div>
                 <div class="text-[10.5px] font-extrabold text-lagoonDark whitespace-nowrap">實際花費</div>
-                <div class="text-base sm:text-xl font-black tracking-tight text-ink mt-0.5">${formatMoney(myNetPhp)}</div>
+                <div class="text-base sm:text-xl font-black tracking-tight text-ink mt-0.5">${formatDisplayAmount(myNetAmt)}</div>
               </div>
               <div class="text-center border-x border-black/5 px-1">
                 <div class="text-[10.5px] font-extrabold text-emerald-700 whitespace-nowrap">待收款</div>
-                <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">${formatMoney(receivablePhp)}</div>
+                <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">${formatDisplayAmount(receivableAmt)}</div>
               </div>
               <div class="text-right">
                 <div class="text-[10.5px] font-extrabold text-coralDark whitespace-nowrap">我的欠款</div>
-                <div class="text-sm sm:text-base font-black text-coralDark mt-0.5">${formatMoney(myDebtPhp)}</div>
+                <div class="text-sm sm:text-base font-black text-coralDark mt-0.5">${formatDisplayAmount(myDebtAmt)}</div>
               </div>
             </div>
             ${hasCapsules ? `
               <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                ${publicPoolShareAmt > 0 ? `
+                  <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">含公費分攤 ${formatDisplayAmount(publicPoolShareAmt)}</span>
+                ` : ''}
                 ${receivableEntries.map(([fn, v]) => `
-                  <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${fn}欠我 ${formatMoney(v)}</span>
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${fn}欠我 ${formatDisplayAmount(v)}</span>
                 `).join('')}
                 ${payableEntries.map(([fn, v]) => `
-                  <span class="px-2.5 py-1 rounded-full bg-coralSoft border border-coral/30 text-coralDark text-[11px] font-extrabold whitespace-nowrap shrink-0">我欠${fn} ${formatMoney(v)}</span>
+                  <span class="px-2.5 py-1 rounded-full bg-coralSoft border border-coral/30 text-coralDark text-[11px] font-extrabold whitespace-nowrap shrink-0">我欠${fn} ${formatDisplayAmount(v)}</span>
                 `).join('')}
                 ${netSettlementEntries.map(([fn, net]) => `
-                  <span class="px-2.5 py-1 rounded-full bg-ink text-white text-[11px] font-extrabold whitespace-nowrap shrink-0">淨額：${net > 0 ? `${fn}給我 ${formatMoney(net)}` : `我給${fn} ${formatMoney(Math.abs(net))}`}</span>
+                  <span class="px-2.5 py-1 rounded-full bg-ink text-white text-[11px] font-extrabold whitespace-nowrap shrink-0">淨額：${net > 0 ? `${fn}給我 ${formatDisplayAmount(net)}` : `我給${fn} ${formatDisplayAmount(Math.abs(net))}`}</span>
                 `).join('')}
-                ${giftedPhp > 0 ? `
-                  <span class="px-2.5 py-1 rounded-full bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold whitespace-nowrap shrink-0">請客/贈與 ${formatMoney(giftedPhp)}</span>
+                ${giftedAmt > 0 ? `
+                  <span class="px-2.5 py-1 rounded-full bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold whitespace-nowrap shrink-0">請客/贈與 ${formatDisplayAmount(giftedAmt)}</span>
                 ` : ''}
               </div>
             ` : ''}
           </div>
 
-          <!-- 篩選列：月份 / 對象 / 歸屬 -->
           <div class="grid grid-cols-3 gap-2">
             <select onchange="ledgerMonthFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-2xl bg-white hairline text-xs font-extrabold text-ink truncate">
               <option value="ALL" ${ledgerMonthFilter === 'ALL' ? 'selected' : ''}>全部月份</option>
@@ -2800,11 +2860,10 @@
             </select>
             <select onchange="ledgerOwnerFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-2xl bg-white hairline text-xs font-extrabold text-ink truncate">
               <option value="ALL" ${ledgerOwnerFilter === 'ALL' ? 'selected' : ''}>全部歸屬</option>
-              ${['自己支付', '自己先付', '別人先付', 'AA平分', '幫朋友代墊', '朋友請客/贈與'].map(o => `<option value="${o}" ${ledgerOwnerFilter === o ? 'selected' : ''}>${o}</option>`).join('')}
+              ${['自己支付', '公費分攤', '自己先付', '別人先付', 'AA平分', '幫朋友代墊', '朋友請客/贈與'].map(o => `<option value="${o}" ${ledgerOwnerFilter === o ? 'selected' : ''}>${o}</option>`).join('')}
             </select>
           </div>
 
-          <!-- 階段膠囊與排序 -->
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               ${[
@@ -2823,7 +2882,6 @@
             </button>
           </div>
 
-          <!-- 支出類別佔比甜甜圈圖（含台幣 / 披索記憶切換） -->
           <div class="app-card p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
@@ -2843,13 +2901,13 @@
                 <canvas id="ledgerCategoryChart"></canvas>
                 <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
                   <div class="text-[10.5px] font-bold text-muted">${selectedPieCategory || '篩選總支出'}</div>
-                  <div class="text-base sm:text-lg font-black text-ink leading-tight mt-0.5">${formatMoney(activeSlicePhp)}</div>
+                  <div class="text-base sm:text-lg font-black text-ink leading-tight mt-0.5">${formatDisplayAmount(activeSliceAmt)}</div>
                   <div class="text-[11px] font-extrabold text-lagoonDark mt-0.5">${activeSlicePct}%</div>
                 </div>
               </div>
               <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
                 ${catEntries.map(([cat, val], idx) => {
-                  const pct = totalCategoryPhp > 0 ? Math.round((val / totalCategoryPhp) * 100) : 0;
+                  const pct = totalCategoryAmt > 0 ? Math.round((val / totalCategoryAmt) * 100) : 0;
                   const color = CHART_COLORS[idx % CHART_COLORS.length];
                   const isSel = selectedPieCategory === cat;
                   return `
@@ -2865,7 +2923,6 @@
             `}
           </div>
 
-          <!-- 帳務明細清單 -->
           <div class="space-y-2.5">
             ${visibleEntries.length === 0 ? `
               <div class="app-card p-6 text-center text-xs text-muted">
@@ -2873,12 +2930,15 @@
               </div>
             ` : visibleEntries.map(item => {
               const ownerType = item.ownerType || '自己支付';
-              const showFriendTag = ownerType !== '自己支付' && (item.friendName || '').trim();
+              const showFriendTag = !['自己支付', '公費分攤'].includes(ownerType) && (item.friendName || '').trim();
+              const isLockedTwd = item.nativeCurrency === 'TWD' && typeof item.amountTwd === 'number';
               const ownerBadgeClass =
                 ownerType === '幫朋友代墊' || ownerType === '自己先付' || ownerType === 'AA平分'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : ownerType === '別人先付'
                   ? 'bg-coralSoft text-coralDark border-coral/30'
+                  : ownerType === '公費分攤'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
                   : ownerType === '朋友請客/贈與'
                   ? 'bg-lagoonSoft text-lagoonDark border-lagoon/30'
                   : 'bg-canvas text-muted border-black/5';
@@ -2889,13 +2949,14 @@
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${ownerBadgeClass}">${ownerType}${showFriendTag ? ` · ${item.friendName.trim()}` : ''}</span>
                         <span class="px-2 py-0.5 rounded-md bg-canvas text-[10px] font-bold text-muted">${item.category || '雜資'}</span>
+                        ${isLockedTwd ? `<span class="px-1.5 py-0.5 rounded-md bg-lagoonSoft/70 text-[9.5px] font-extrabold text-lagoonDark">台幣原價</span>` : ''}
                       </div>
                       <div class="text-[11px] font-mono text-muted">${item.date || ''} ${item.time || ''}</div>
                       <h4 class="text-sm font-extrabold text-ink leading-snug">${item.title || '未命名消費'}</h4>
                       ${item.note ? `<p class="text-xs text-muted leading-relaxed">${item.note}</p>` : ''}
                     </div>
                     <div class="text-right shrink-0 space-y-1.5">
-                      <div class="text-sm sm:text-base font-black text-ink">${formatMoney(item.amountPhp)}</div>
+                      <div class="text-sm sm:text-base font-black text-ink">${formatMoney(item.amountPhp, item)}</div>
                       <div class="flex items-center justify-end gap-1">
                         <button type="button" onclick="openLedgerFormSheet('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-ink hover:text-lagoonDark" title="編輯">
                           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -2953,7 +3014,7 @@
                 legend: { display: false },
                 tooltip: {
                   callbacks: {
-                    label: (ctx) => `${ctx.label}: ${formatMoney(ctx.raw)}`
+                    label: (ctx) => `${ctx.label}: ${formatDisplayAmount(ctx.raw)}`
                   }
                 }
               },
@@ -2970,6 +3031,708 @@
           });
         }, 20);
       }
+    }
+
+    function renderPublicLedgerSubView(container) {
+      if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
+      const all = privateVault.publicLedger;
+      const members = Array.from(new Set([activeUserName, ...(privateVault.customLists?.memorizedFriends || []), ...all.map(i => i.memberName).filter(Boolean)]));
+
+      const filtered = all.filter(item => {
+        if (ledgerMonthFilter !== 'ALL' && !(item.date || '').startsWith(ledgerMonthFilter)) return false;
+        if (publicLedgerTypeFilter !== 'ALL' && (item.entryType || 'expense') !== publicLedgerTypeFilter) return false;
+        if (publicLedgerMemberFilter !== 'ALL' && (item.memberName || '') !== publicLedgerMemberFilter) return false;
+        return true;
+      });
+
+      const sorted = [...filtered].sort((a, b) => {
+        const ka = `${a.date || ''} ${a.time || '00:00'}`;
+        const kb = `${b.date || ''} ${b.time || '00:00'}`;
+        return ledgerSortOrder === 'asc' ? ka.localeCompare(kb) : kb.localeCompare(ka);
+      });
+
+      let totalDepositAmt = 0;
+      let totalExpenseAmt = 0;
+      const memberContribMap = {};
+      const catTotals = {};
+
+      filtered.forEach(item => {
+        const amt = getItemNativeAmountInDisplayCurrency(item);
+        const mName = (item.memberName || '').trim() || '未指定成員';
+        if ((item.entryType || 'expense') === 'deposit') {
+          totalDepositAmt += amt;
+          memberContribMap[mName] = (memberContribMap[mName] || 0) + amt;
+        } else {
+          totalExpenseAmt += amt;
+          const cat = item.category || '公費支出';
+          catTotals[cat] = (catTotals[cat] || 0) + amt;
+        }
+      });
+
+      const balanceAmt = totalDepositAmt - totalExpenseAmt;
+      const contribEntries = Object.entries(memberContribMap).filter(([, v]) => Math.abs(v) > 0.5);
+      const totalCatAmt = Object.values(catTotals).reduce((s, v) => s + v, 0);
+      const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      if (selectedPublicPieCategory && !catTotals[selectedPublicPieCategory]) selectedPublicPieCategory = null;
+
+      const activeSliceAmt = selectedPublicPieCategory ? (catTotals[selectedPublicPieCategory] || 0) : totalCatAmt;
+      const activeSlicePct = totalCatAmt > 0 ? Math.round((activeSliceAmt / totalCatAmt) * 100) : 0;
+      const visibleEntries = selectedPublicPieCategory
+        ? sorted.filter(i => (i.entryType || 'expense') === 'expense' && (i.category || '公費支出') === selectedPublicPieCategory)
+        : sorted;
+      const months = Array.from(new Set(all.map(i => (i.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+      const unsyncedExpenseCount = all.filter(i => (i.entryType || 'expense') === 'expense' && !i.syncedToPersonal).length;
+      const totalUnsyncedItems = all.filter(i => !i.syncedToMembers).length;
+
+      container.innerHTML = `
+        <div class="space-y-3.5 pb-6">
+          ${renderLedgerBookSwitcherBar()}
+
+          <div class="sticky top-[94px] z-20 rounded-2xl bg-gradient-to-r from-[#F9EFEA] via-[#FFFFFF] to-[#EBF2F5] border border-[#E2D3C8] px-4 py-3 shadow-sm space-y-2">
+            <div class="grid grid-cols-3 gap-2 items-center">
+              <div>
+                <div class="text-[10.5px] font-extrabold text-emerald-700 whitespace-nowrap">公費總存入</div>
+                <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">${formatDisplayAmount(totalDepositAmt)}</div>
+              </div>
+              <div class="text-center border-x border-black/5 px-1">
+                <div class="text-[10.5px] font-extrabold text-coralDark whitespace-nowrap">公費已花費</div>
+                <div class="text-sm sm:text-base font-black text-coralDark mt-0.5">${formatDisplayAmount(totalExpenseAmt)}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10.5px] font-extrabold text-lagoonDark whitespace-nowrap">剩餘餘額</div>
+                <div class="text-base sm:text-xl font-black tracking-tight ${balanceAmt < 0 ? 'text-red-600' : 'text-ink'} mt-0.5">${formatDisplayAmount(balanceAmt)}</div>
+              </div>
+            </div>
+            ${contribEntries.length > 0 ? `
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                ${contribEntries.map(([mn, v]) => `
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${mn} 繳 ${formatDisplayAmount(v)}</span>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <select onchange="ledgerMonthFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-2xl bg-white hairline text-xs font-extrabold text-ink truncate">
+              <option value="ALL" ${ledgerMonthFilter === 'ALL' ? 'selected' : ''}>全部月份</option>
+              ${months.map(m => `<option value="${m}" ${ledgerMonthFilter === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+            <select onchange="publicLedgerTypeFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-2xl bg-white hairline text-xs font-extrabold text-ink truncate">
+              <option value="ALL" ${publicLedgerTypeFilter === 'ALL' ? 'selected' : ''}>全部收支</option>
+              <option value="deposit" ${publicLedgerTypeFilter === 'deposit' ? 'selected' : ''}>＋ 成員存入</option>
+              <option value="expense" ${publicLedgerTypeFilter === 'expense' ? 'selected' : ''}>－ 公費支出</option>
+            </select>
+            <select onchange="publicLedgerMemberFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-2 rounded-2xl bg-white hairline text-xs font-extrabold text-ink truncate">
+              <option value="ALL" ${publicLedgerMemberFilter === 'ALL' ? 'selected' : ''}>全部成員</option>
+              ${members.map(m => `<option value="${m}" ${publicLedgerMemberFilter === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex p-0.5 rounded-xl bg-white hairline">
+              <button onclick="setLedgerDisplayCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
+              <button onclick="setLedgerDisplayCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${unsyncedExpenseCount > 0 ? `
+                <button onclick="syncAllPublicExpensesToPersonal()" class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold shrink-0">一鍵分攤計入個人帳 (${unsyncedExpenseCount})</button>
+              ` : ''}
+              ${totalUnsyncedItems > 0 && userProfiles.length > 1 ? `
+                <button onclick="syncAllPublicItemsToOtherUsers()" class="px-3 py-1.5 rounded-full bg-lagoonSoft text-lagoonDark border border-lagoon/30 text-xs font-extrabold shrink-0">同步公帳給所有成員</button>
+              ` : ''}
+              <button onclick="openPublicLedgerFormSheet('', 'deposit')" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold shrink-0">+ 存入公費</button>
+              <button onclick="ledgerSortOrder = ledgerSortOrder === 'asc' ? 'desc' : 'asc'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full bg-white hairline text-xs font-extrabold text-ink shrink-0">
+                ${ledgerSortOrder === 'asc' ? '舊 → 新' : '新 → 舊'}
+              </button>
+            </div>
+          </div>
+
+          ${catEntries.length > 0 ? `
+            <div class="app-card p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-ink">公費支出類別佔比</h3>
+                ${selectedPublicPieCategory ? `<button onclick="selectedPublicPieCategory=null; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">清除篩選 (${selectedPublicPieCategory})</button>` : ''}
+              </div>
+              <div class="relative w-44 h-44 mx-auto">
+                <canvas id="publicLedgerCategoryChart"></canvas>
+                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                  <div class="text-[10px] font-bold text-muted">${selectedPublicPieCategory || '公費總支出'}</div>
+                  <div class="text-base font-black text-ink leading-tight mt-0.5">${formatDisplayAmount(activeSliceAmt)}</div>
+                  <div class="text-[11px] font-extrabold text-coralDark mt-0.5">${activeSlicePct}%</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                ${catEntries.map(([cat, val], idx) => {
+                  const pct = totalCatAmt > 0 ? Math.round((val / totalCatAmt) * 100) : 0;
+                  const color = CHART_COLORS[idx % CHART_COLORS.length];
+                  const isSel = selectedPublicPieCategory === cat;
+                  return `
+                    <button onclick="selectedPublicPieCategory = selectedPublicPieCategory === '${cat.replace(/'/g, "\\'")}' ? null : '${cat.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();"
+                      class="px-2.5 py-1 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 transition ${isSel ? 'bg-ink text-white border-ink' : 'bg-white hairline text-ink'}">
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${color}"></span>
+                      <span>${cat}</span>
+                      <span class="${isSel ? 'text-white/80' : 'text-muted'}">${pct}%</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="space-y-2.5">
+            ${visibleEntries.length === 0 ? `
+              <div class="app-card p-6 text-center space-y-2">
+                <div class="text-xs font-extrabold text-ink">目前尚無公帳紀錄</div>
+                <p class="text-xs text-muted">可先點「+ 存入公費」記錄大家繳交的共同基金，再點右上角「+」記錄公費支出！</p>
+              </div>
+            ` : visibleEntries.map(item => {
+              const isDeposit = (item.entryType || 'expense') === 'deposit';
+              const participants = Array.isArray(item.participants) && item.participants.length > 0
+                ? item.participants
+                : [item.memberName || activeUserName];
+              const splitCount = Math.max(1, Number(item.splitCount) || participants.length || 2);
+              const myShareDisp = Math.round((getItemNativeAmountInDisplayCurrency(item) / splitCount) * 100) / 100;
+              return `
+                <div class="app-card p-3.5 space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="space-y-1 flex-1 min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${isDeposit ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-coralSoft text-coralDark border-coral/30'}">
+                          ${isDeposit ? `＋ 存入公費 · ${item.memberName || '成員'}` : `－ 公費支出 · ${participants.join('、')}`}
+                        </span>
+                        <span class="px-2 py-0.5 rounded-md bg-canvas text-[10px] font-bold text-muted">${item.category || (isDeposit ? '公費繳納' : '公費支出')}</span>
+                      </div>
+                      <div class="text-[11px] font-mono text-muted">${item.date || ''} ${item.time || ''}</div>
+                      <h4 class="text-sm font-extrabold text-ink leading-snug">${item.title || '未命名項目'}</h4>
+                      ${item.note ? `<p class="text-xs text-muted leading-relaxed">${item.note}</p>` : ''}
+                      ${!isDeposit ? `
+                        <div class="pt-1 flex flex-wrap items-center gap-2">
+                          <span class="text-[11px] font-extrabold text-lagoonDark">每人分攤 ${formatDisplayAmount(myShareDisp)}（共 ${splitCount} 人）</span>
+                          ${item.syncedToPersonal ? `
+                            <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">✓ 已計入個人帳</span>
+                          ` : `
+                            <button type="button" onclick="syncSinglePublicExpenseToPersonal('${item.id}')" class="px-2.5 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10.5px] font-extrabold hover:bg-lagoonDark hover:text-white transition">
+                              + 計入各自分攤個人帳 (${formatDisplayAmount(myShareDisp)})
+                            </button>
+                          `}
+                        </div>
+                      ` : ''}
+                    </div>
+                    <div class="text-right shrink-0 space-y-1.5">
+                      <div class="text-sm sm:text-base font-black ${isDeposit ? 'text-emerald-700' : 'text-ink'}">${isDeposit ? '+' : '-'}${formatMoney(item.amountPhp, item)}</div>
+                      <div class="flex items-center justify-end gap-1">
+                        <button type="button" onclick="openPublicLedgerFormSheet('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-ink hover:text-lagoonDark" title="編輯">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" onclick="deletePublicLedgerItem('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-muted hover:text-red-500" title="刪除">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  ${(item.photos && item.photos.length > 0) ? `
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+                      ${item.photos.map((src, idx) => `
+                        <img src="${src}" onclick="openImageLightbox('public_ledger', '${item.id}', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      if (catEntries.length > 0 && typeof Chart !== 'undefined') {
+        setTimeout(() => {
+          const canvas = document.getElementById('publicLedgerCategoryChart');
+          if (!canvas) return;
+          if (publicLedgerChartInstance) {
+            publicLedgerChartInstance.destroy();
+            publicLedgerChartInstance = null;
+          }
+          const labels = catEntries.map(([c]) => c);
+          const dataVals = catEntries.map(([, v]) => v);
+          const bgColors = catEntries.map(([c], idx) => {
+            const base = CHART_COLORS[idx % CHART_COLORS.length];
+            return (!selectedPublicPieCategory || selectedPublicPieCategory === c) ? base : base + '40';
+          });
+          publicLedgerChartInstance = new Chart(canvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+              labels,
+              datasets: [{
+                data: dataVals,
+                backgroundColor: bgColors,
+                borderWidth: 2,
+                borderColor: '#FFFFFF'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '70%',
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => `${ctx.label}: ${formatDisplayAmount(ctx.raw)}`
+                  }
+                }
+              },
+              onClick: (_, elements) => {
+                if (elements && elements.length > 0) {
+                  const idx = elements[0].index;
+                  const clickedCat = labels[idx];
+                  selectedPublicPieCategory = selectedPublicPieCategory === clickedCat ? null : clickedCat;
+                  renderMainWorkspace();
+                  lucide.createIcons();
+                }
+              }
+            }
+          });
+        }, 20);
+      }
+    }
+
+    function upsertPersonalShareFromPublicItem(pubItem) {
+      if (!pubItem || (pubItem.entryType || 'expense') !== 'expense') return;
+      if (!Array.isArray(privateVault.ledger)) privateVault.ledger = [];
+      const linkedId = 'pubshare-' + pubItem.id;
+      const participants = Array.isArray(pubItem.participants) && pubItem.participants.length > 0
+        ? pubItem.participants
+        : [activeUserName];
+      const splitCount = Math.max(1, Number(pubItem.splitCount) || participants.length || 2);
+      const sharePhp = Math.round(((Number(pubItem.amountPhp) || 0) / splitCount) * 100) / 100;
+      const hasLockedTwd = pubItem.nativeCurrency === 'TWD' && typeof pubItem.amountTwd === 'number';
+      const shareTwd = hasLockedTwd ? Math.round((pubItem.amountTwd / splitCount) * 100) / 100 : undefined;
+
+      const personalObj = {
+        id: linkedId,
+        title: `[公帳分攤] ${pubItem.title}`,
+        amountPhp: sharePhp,
+        nativeCurrency: hasLockedTwd ? 'TWD' : 'PHP',
+        amountTwd: shareTwd,
+        date: pubItem.date,
+        time: pubItem.time || '12:00',
+        category: pubItem.category || '飲食',
+        ownerType: '公費分攤',
+        friendName: '',
+        note: `公帳總額 ${hasLockedTwd ? `NT$${Math.round(pubItem.amountTwd).toLocaleString()}` : `₱${Math.round(Number(pubItem.amountPhp) || 0).toLocaleString()}`} ÷ ${splitCount}人（${participants.join('、')}）`,
+        photos: pubItem.photos ? [...pubItem.photos] : [],
+        updatedAt: new Date().toISOString()
+      };
+      if (participants.includes(activeUserName)) {
+        const idx = privateVault.ledger.findIndex(i => i.id === linkedId);
+        if (idx >= 0) privateVault.ledger[idx] = personalObj;
+        else privateVault.ledger.push(personalObj);
+      } else {
+        privateVault.ledger = privateVault.ledger.filter(i => i.id !== linkedId);
+      }
+      pubItem.syncedToPersonal = true;
+    }
+
+    async function syncPublicItemToTargetUserVault(targetUser, pubItem, wantPersonalShare = false) {
+      if (!targetUser || targetUser === activeUserName || !userProfiles.includes(targetUser)) return false;
+      const targetKey = getVaultStorageKeyForUser(targetUser);
+      const rawVault = await LocalDB.get(targetKey);
+      const targetVault = rawVault ? { ...DEFAULT_PRIVATE_VAULT, ...rawVault } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
+      if (!Array.isArray(targetVault.publicLedger)) targetVault.publicLedger = [];
+      if (!Array.isArray(targetVault.ledger)) targetVault.ledger = [];
+
+      const clonedPub = { ...JSON.parse(JSON.stringify(pubItem)), syncedToPersonal: wantPersonalShare, syncedToMembers: true };
+      const pIdx = targetVault.publicLedger.findIndex(p => p.id === pubItem.id);
+      if (pIdx >= 0) targetVault.publicLedger[pIdx] = clonedPub;
+      else targetVault.publicLedger.push(clonedPub);
+
+      const participants = Array.isArray(pubItem.participants) && pubItem.participants.length > 0 ? pubItem.participants : [];
+      if (wantPersonalShare && (pubItem.entryType || 'expense') === 'expense' && participants.includes(targetUser)) {
+        const linkedId = 'pubshare-' + pubItem.id;
+        const splitCount = Math.max(1, Number(pubItem.splitCount) || participants.length || 2);
+        const sharePhp = Math.round(((Number(pubItem.amountPhp) || 0) / splitCount) * 100) / 100;
+        const hasLockedTwd = pubItem.nativeCurrency === 'TWD' && typeof pubItem.amountTwd === 'number';
+        const shareTwd = hasLockedTwd ? Math.round((pubItem.amountTwd / splitCount) * 100) / 100 : undefined;
+
+        const personalObj = {
+          id: linkedId,
+          title: `[公帳分攤] ${pubItem.title}`,
+          amountPhp: sharePhp,
+          nativeCurrency: hasLockedTwd ? 'TWD' : 'PHP',
+          amountTwd: shareTwd,
+          date: pubItem.date,
+          time: pubItem.time || '12:00',
+          category: pubItem.category || '飲食',
+          ownerType: '公費分攤',
+          friendName: '',
+          note: `公帳總額 ${hasLockedTwd ? `NT$${Math.round(pubItem.amountTwd).toLocaleString()}` : `₱${Math.round(Number(pubItem.amountPhp) || 0).toLocaleString()}`} ÷ ${splitCount}人（${participants.join('、')}）`,
+          photos: pubItem.photos ? [...pubItem.photos] : [],
+          updatedAt: new Date().toISOString()
+        };
+        const lIdx = targetVault.ledger.findIndex(i => i.id === linkedId);
+        if (lIdx >= 0) targetVault.ledger[lIdx] = personalObj;
+        else targetVault.ledger.push(personalObj);
+      }
+
+      targetVault.updatedAt = new Date().toISOString();
+      await LocalDB.set(targetKey, targetVault);
+      return true;
+    }
+
+    async function syncAllPublicItemsToOtherUsers() {
+      const otherUsers = userProfiles.filter(u => u !== activeUserName);
+      if (otherUsers.length === 0) return;
+      for (const item of (privateVault.publicLedger || [])) {
+        item.syncedToMembers = true;
+        for (const u of otherUsers) {
+          await syncPublicItemToTargetUserVault(u, item, !!item.syncedToPersonal);
+        }
+      }
+      await persistPrivateVault();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast(`已將公帳明細同步給 ${otherUsers.join('、')}！`);
+    }
+
+    async function syncSinglePublicExpenseToPersonal(pubId) {
+      const item = (privateVault.publicLedger || []).find(i => i.id === pubId);
+      if (!item) return;
+      upsertPersonalShareFromPublicItem(item);
+      const participants = Array.isArray(item.participants) ? item.participants : [];
+      for (const u of participants) {
+        if (u !== activeUserName && userProfiles.includes(u)) {
+          await syncPublicItemToTargetUserVault(u, item, true);
+        }
+      }
+      await persistPrivateVault();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast('已將各自分攤金額計入個人帳！');
+    }
+
+    async function syncAllPublicExpensesToPersonal() {
+      let count = 0;
+      for (const item of (privateVault.publicLedger || [])) {
+        if ((item.entryType || 'expense') === 'expense' && !item.syncedToPersonal) {
+          upsertPersonalShareFromPublicItem(item);
+          const participants = Array.isArray(item.participants) ? item.participants : [];
+          for (const u of participants) {
+            if (u !== activeUserName && userProfiles.includes(u)) {
+              await syncPublicItemToTargetUserVault(u, item, true);
+            }
+          }
+          count++;
+        }
+      }
+      if (count > 0) {
+        await persistPrivateVault();
+        renderMainWorkspace();
+        lucide.createIcons();
+        showToast(`已一鍵將 ${count} 筆公帳分攤計入各成員個人帳！`);
+      }
+    }
+
+    function togglePublicLedgerExpenseExtras() {
+      const entryType = document.querySelector('input[name="entryType"]:checked')?.value || 'expense';
+      const box = document.getElementById('pubExpenseSplitBox');
+      const lbl = document.getElementById('pubMembersLabel');
+      const hint = document.getElementById('pubMembersHint');
+      if (box) box.classList.toggle('hidden', entryType !== 'expense');
+      if (lbl) lbl.textContent = entryType === 'deposit' ? '繳納公費成員（可多選，每人各存入上述金額）*' : '參與分攤成員（可多選，自動平分）*';
+      if (hint) hint.textContent = entryType === 'deposit' ? '勾選幾位成員，就會幫每位成員各建立一筆存入紀錄' : '勾選參與分攤的使用者，儲存後自動算入各自的個人帳';
+      updatePublicSelectedMembersCount();
+    }
+
+    function updatePublicSelectedMembersCount() {
+      const checked = Array.from(document.querySelectorAll('input[name="pubMembers"]:checked')).map(el => el.value);
+      const splitInp = document.getElementById('pubSplitCountInput');
+      if (splitInp && checked.length > 0) {
+        splitInp.value = checked.length;
+      }
+    }
+
+    function toggleAllPublicMembers() {
+      const boxes = Array.from(document.querySelectorAll('input[name="pubMembers"]'));
+      const allChecked = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allChecked; });
+      updatePublicSelectedMembersCount();
+    }
+
+    function addQuickPublicMemberPill() {
+      const inp = document.getElementById('quickPubMemberInput');
+      const grid = document.getElementById('pubMembersChecklist');
+      if (!inp || !grid) return;
+      const name = inp.value.trim();
+      if (!name) return;
+      const exists = Array.from(grid.querySelectorAll('input[name="pubMembers"]')).find(el => el.value === name);
+      if (exists) {
+        exists.checked = true;
+      } else {
+        const label = document.createElement('label');
+        label.className = 'cursor-pointer';
+        label.innerHTML = `
+          <input type="checkbox" name="pubMembers" value="${name.replace(/"/g, '&quot;')}" checked onchange="updatePublicSelectedMembersCount()" class="sr-only peer" />
+          <div class="px-3 py-1.5 rounded-full bg-white hairline text-xs font-extrabold text-muted peer-checked:bg-lagoonDark peer-checked:text-white transition inline-flex items-center gap-1.5">
+            <span>${name}</span>
+          </div>
+        `;
+        grid.appendChild(label);
+      }
+      inp.value = '';
+      updatePublicSelectedMembersCount();
+    }
+
+    function openPublicLedgerFormSheet(editId = '', defaultType = 'expense') {
+      if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
+      const existing = editId ? privateVault.publicLedger.find(i => i.id === editId) : null;
+      const rate = getEffectivePhpToTwdRate();
+      ledgerInputCurrency = existing ? (existing.nativeCurrency || ledgerDisplayCurrency || 'PHP') : (ledgerDisplayCurrency || 'PHP');
+      const initialAmount = existing
+        ? (ledgerInputCurrency === 'TWD'
+            ? (typeof existing.amountTwd === 'number' ? existing.amountTwd : Math.round((Number(existing.amountPhp) || 0) * rate))
+            : existing.amountPhp)
+        : '';
+      ledgerCalcExpr = '';
+      tempLedgerPhotos = existing?.photos ? [...existing.photos] : [];
+      const curType = existing?.entryType || defaultType;
+      const cats = Array.from(new Set(['飲食', '交通', '購物', '雜資', '旅遊', '公費繳納', ...(privateVault.customLists?.ledgerCats || [])]));
+      const allCandidateMembers = Array.from(new Set([...userProfiles, activeUserName, ...(privateVault.customLists?.memorizedFriends || []), ...(existing?.participants || [])]));
+      const selectedMembersSet = new Set(
+        existing?.participants && existing.participants.length > 0
+          ? existing.participants
+          : (existing?.memberName ? [existing.memberName] : (curType === 'expense' ? userProfiles : [activeUserName]))
+      );
+      const defaultSplit = existing?.splitCount || Math.max(1, selectedMembersSet.size);
+
+      openBottomSheet(existing ? '編輯公帳明細' : '新增公帳（公費池收支）', `
+        <form onsubmit="submitPublicLedgerForm(event, '${editId}')" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">公帳類型</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="entryType" value="expense" ${curType === 'expense' ? 'checked' : ''} onchange="togglePublicLedgerExpenseExtras()" class="sr-only peer" />
+                <div class="py-2.5 rounded-xl bg-white hairline text-center text-xs font-extrabold text-muted peer-checked:bg-coral peer-checked:text-white transition">－ 公費共同支出</div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="entryType" value="deposit" ${curType === 'deposit' ? 'checked' : ''} onchange="togglePublicLedgerExpenseExtras()" class="sr-only peer" />
+                <div class="py-2.5 rounded-xl bg-white hairline text-center text-xs font-extrabold text-muted peer-checked:bg-emerald-600 peer-checked:text-white transition">＋ 成員存入公費</div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">項目說明 *</label>
+            <input type="text" name="title" required value="${String(existing?.title || '').replace(/"/g, '&quot;')}" placeholder="例如：繳交週公費 ₱3,000 / 聚餐公費支出..." class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-muted">金額 *</label>
+              <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline">
+                <button type="button" id="ledgerCurPhpBtn" onclick="setLedgerInputCurrency('PHP')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${ledgerInputCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">PHP ₱</button>
+                <button type="button" id="ledgerCurTwdBtn" onclick="setLedgerInputCurrency('TWD')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${ledgerInputCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">TWD NT$</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="number" step="0.01" id="ledgerAmountInput" name="amountInput" required value="${initialAmount}" oninput="updateLedgerLiveConversion()" placeholder="輸入金額..." class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-white hairline text-base font-black text-ink" />
+              <button type="button" onclick="document.getElementById('ledgerCalcPanel').classList.toggle('hidden')" class="px-3 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0">計算機</button>
+            </div>
+            <div id="ledgerLiveFxHint" class="text-[11px] font-bold text-lagoonDark px-1">1 PHP ≈ ${getEffectivePhpToTwdRate().toFixed(4)} TWD</div>
+            <div id="ledgerCalcPanel" class="hidden p-2.5 rounded-2xl bg-white hairline space-y-2">
+              <div id="calcDisplay" class="px-3 py-1.5 rounded-xl bg-canvas text-right font-mono text-sm font-black text-ink">0</div>
+              <div class="grid grid-cols-4 gap-1.5">
+                ${['7','8','9','÷','4','5','6','×','1','2','3','-','0','.','C','='].map(k => `
+                  <button type="button" onclick="pressLedgerCalcKey('${k}')" class="py-2 rounded-xl ${k === '=' ? 'bg-lagoonDark text-white' : k === 'C' ? 'bg-coralSoft text-coralDark' : 'bg-canvas text-ink'} text-xs font-extrabold">${k}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-white hairline space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label id="pubMembersLabel" class="text-xs font-extrabold text-ink">${curType === 'deposit' ? '繳納公費成員（可多選，每人各存入上述金額）*' : '參與分攤成員（可多選，自動平分）*'}</label>
+              <button type="button" onclick="toggleAllPublicMembers()" class="px-2.5 py-1 rounded-lg bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold shrink-0">全選 / 取消</button>
+            </div>
+            <div id="pubMembersChecklist" class="flex flex-wrap gap-1.5">
+              ${allCandidateMembers.map(m => `
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="pubMembers" value="${m.replace(/"/g, '&quot;')}" ${selectedMembersSet.has(m) ? 'checked' : ''} onchange="updatePublicSelectedMembersCount()" class="sr-only peer" />
+                  <div class="px-3 py-1.5 rounded-full bg-canvas hairline text-xs font-extrabold text-muted peer-checked:bg-lagoonDark peer-checked:text-white transition inline-flex items-center gap-1.5">
+                    <span>${m}</span>
+                  </div>
+                </label>
+              `).join('')}
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <input type="text" id="quickPubMemberInput" placeholder="新增其他參與人名字..." class="flex-1 px-3 py-1.5 rounded-xl bg-canvas hairline text-xs font-bold" />
+              <button type="button" onclick="addQuickPublicMemberPill()" class="px-3 py-1.5 rounded-xl bg-canvas hairline text-xs font-extrabold text-ink shrink-0">+ 加入</button>
+            </div>
+            <div id="pubMembersHint" class="text-[11px] text-muted">${curType === 'deposit' ? '勾選幾位成員，就會幫每位成員各建立一筆存入紀錄' : '勾選參與分攤的使用者，儲存後自動算入各自的個人帳'}</div>
+          </div>
+
+          <div id="pubExpenseSplitBox" class="${curType === 'expense' ? '' : 'hidden'} p-3 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-extrabold text-amber-900">分攤人數（自動依勾選人數帶入）</label>
+              <input type="number" id="pubSplitCountInput" name="splitCount" min="1" value="${defaultSplit}" class="w-20 px-3 py-1.5 rounded-xl bg-white hairline text-center text-xs font-black text-ink" />
+            </div>
+            <label class="flex items-start gap-2 cursor-pointer text-xs font-bold text-amber-900">
+              <input type="checkbox" name="syncToPersonal" ${(existing ? existing.syncedToPersonal : true) ? 'checked' : ''} class="mt-0.5 rounded accent-[#D48A6A]" />
+              <span>同步將各成員的分攤額直接帶入各自的「個人帳」（歸類為公費分攤，方便統整總花費且不重複算欠款）</span>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">分類</label>
+            ${renderComboInput({ id: 'pubCatInp', name: 'category', value: existing?.category || (curType === 'deposit' ? '公費繳納' : '飲食'), placeholder: '選擇或輸入分類', options: cats, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">日期</label>
+              <input type="date" name="date" value="${existing?.date || todayStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-muted mb-1">時間</label>
+              <input type="time" name="time" value="${existing?.time || nowTimeStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">備註</label>
+            <input type="text" name="note" value="${String(existing?.note || '').replace(/"/g, '&quot;')}" placeholder="補充說明（選填）..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">收據 / 照片（可多選）</label>
+            <input type="file" accept="image/*" multiple onchange="handleLedgerPhotoUpload(this)" class="w-full text-xs text-muted" />
+            <div id="tempLedgerPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-coral text-white text-sm font-bold">${existing ? '儲存修改' : '儲存公帳紀錄'}</button>
+        </form>
+      `, 'Public Pool');
+      renderTempLedgerPhotoStrip();
+      updateLedgerLiveConversion();
+    }
+
+    async function submitPublicLedgerForm(e, editId = '') {
+      e.preventDefault();
+      if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
+      const fd = new FormData(e.target);
+      const rawAmt = Number(fd.get('amountInput')) || 0;
+      const rate = getEffectivePhpToTwdRate();
+      const amountPhp = ledgerInputCurrency === 'TWD' ? Math.round((rawAmt / rate) * 100) / 100 : rawAmt;
+      const nativeCurrency = ledgerInputCurrency;
+      const amountTwd = ledgerInputCurrency === 'TWD' ? rawAmt : undefined;
+      const entryType = fd.get('entryType') || 'expense';
+      const checkedMembers = Array.from(e.target.querySelectorAll('input[name="pubMembers"]:checked')).map(el => el.value.trim()).filter(Boolean);
+      const participants = checkedMembers.length > 0 ? checkedMembers : [activeUserName];
+      const category = (fd.get('category') || '').trim() || (entryType === 'deposit' ? '公費繳納' : '飲食');
+      const splitCount = Math.max(1, Number(fd.get('splitCount')) || participants.length);
+      const wantSyncPersonal = entryType === 'expense' && !!fd.get('syncToPersonal');
+
+      participants.forEach(m => {
+        if (m && m !== activeUserName && !privateVault.customLists.memorizedFriends.includes(m)) {
+          privateVault.customLists.memorizedFriends.push(m);
+        }
+      });
+
+      const allUsersToBroadcast = Array.from(new Set([...participants, ...userProfiles])).filter(u => u && u !== activeUserName && userProfiles.includes(u));
+
+      if (entryType === 'deposit' && !editId && participants.length > 1) {
+        const baseTs = Date.now();
+        for (let idx = 0; idx < participants.length; idx++) {
+          const m = participants[idx];
+          const depObj = {
+            id: `pub-${baseTs}-${idx}`,
+            entryType: 'deposit',
+            title: fd.get('title').trim(),
+            amountPhp,
+            nativeCurrency,
+            amountTwd,
+            splitCount: 1,
+            syncedToPersonal: false,
+            syncedToMembers: true,
+            memberName: m,
+            participants: [m],
+            category,
+            date: fd.get('date'),
+            time: fd.get('time') || nowTimeStr(),
+            note: (fd.get('note') || '').trim(),
+            photos: [...tempLedgerPhotos],
+            updatedAt: new Date().toISOString()
+          };
+          privateVault.publicLedger.push(depObj);
+          for (const u of allUsersToBroadcast) {
+            await syncPublicItemToTargetUserVault(u, depObj, false);
+          }
+        }
+        await persistPrivateVault();
+        closeBottomSheet();
+        renderMainWorkspace();
+        lucide.createIcons();
+        showToast(`已為 ${participants.join('、')} 各新增一筆存入公費紀錄！`);
+        return;
+      }
+
+      const obj = {
+        id: editId || ('pub-' + Date.now()),
+        entryType,
+        title: fd.get('title').trim(),
+        amountPhp,
+        nativeCurrency,
+        amountTwd,
+        splitCount: entryType === 'deposit' ? 1 : splitCount,
+        syncedToPersonal: wantSyncPersonal,
+        syncedToMembers: true,
+        memberName: participants[0] || activeUserName,
+        participants,
+        category,
+        date: fd.get('date'),
+        time: fd.get('time') || nowTimeStr(),
+        note: (fd.get('note') || '').trim(),
+        photos: [...tempLedgerPhotos],
+        updatedAt: new Date().toISOString()
+      };
+
+      if (wantSyncPersonal) {
+        upsertPersonalShareFromPublicItem(obj);
+      } else if (editId) {
+        privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + editId);
+      }
+
+      if (editId) {
+        const idx = privateVault.publicLedger.findIndex(i => i.id === editId);
+        if (idx >= 0) privateVault.publicLedger[idx] = obj;
+      } else {
+        privateVault.publicLedger.push(obj);
+      }
+
+      for (const u of allUsersToBroadcast) {
+        await syncPublicItemToTargetUserVault(u, obj, wantSyncPersonal);
+      }
+
+      await persistPrivateVault();
+      closeBottomSheet();
+      renderMainWorkspace();
+      lucide.createIcons();
+      const syncedNames = participants.filter(p => p !== activeUserName && userProfiles.includes(p));
+      showToast(
+        wantSyncPersonal
+          ? (syncedNames.length > 0 ? `已儲存並同步帶入 ${activeUserName}、${syncedNames.join('、')} 的個人帳！` : '已儲存公帳並同步分攤至個人帳！')
+          : (editId ? '已更新公帳紀錄' : '已新增一筆公帳紀錄')
+      );
+    }
+
+    async function deletePublicLedgerItem(id) {
+      if (!confirm('確定要刪除這筆公帳紀錄嗎？')) return;
+      privateVault.publicLedger = (privateVault.publicLedger || []).filter(i => i.id !== id);
+      privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
+      privateVault.deletedIds.push(id, 'pubshare-' + id);
+      await persistPrivateVault();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast('已刪除該筆公帳');
     }
 
     function setLedgerDisplayCurrency(cur) {
@@ -2993,9 +3756,9 @@
         return;
       }
       if (ledgerInputCurrency === 'TWD') {
-        box.textContent = `約 ₱${Math.round(val / rate).toLocaleString()} PHP`;
+        box.textContent = `鎖定台幣原價 NT$${Math.round(val).toLocaleString()}（約 ₱${Math.round(val / rate).toLocaleString()} PHP）`;
       } else {
-        box.textContent = `約 NT$${Math.round(val * rate).toLocaleString()} TWD`;
+        box.textContent = `鎖定披索原價 ₱${Math.round(val).toLocaleString()}（約 NT$${Math.round(val * rate).toLocaleString()} TWD）`;
       }
     }
 
@@ -3031,7 +3794,7 @@
       const friendWrap = document.getElementById('ledgerFriendWrap');
       const selfSplitWrap = document.getElementById('ledgerSelfSplitWrap');
       const otherSplitWrap = document.getElementById('ledgerOtherSplitWrap');
-      if (friendWrap) friendWrap.classList.toggle('hidden', owner === '自己支付');
+      if (friendWrap) friendWrap.classList.toggle('hidden', ['自己支付', '公費分攤'].includes(owner));
       if (selfSplitWrap) selfSplitWrap.classList.toggle('hidden', owner !== '自己先付');
       if (otherSplitWrap) otherSplitWrap.classList.toggle('hidden', owner !== '別人先付');
     }
@@ -3040,9 +3803,13 @@
       const existing = editId ? (privateVault.ledger || []).find(i => i.id === editId) : null;
       const prefs = getLastLedgerPrefs();
       const rate = getEffectivePhpToTwdRate();
-      ledgerInputCurrency = existing ? (ledgerDisplayCurrency || 'PHP') : (prefs.inputCurrency || ledgerDisplayCurrency || 'PHP');
+      ledgerInputCurrency = existing
+        ? (existing.nativeCurrency || ledgerDisplayCurrency || 'PHP')
+        : (prefs.inputCurrency || ledgerDisplayCurrency || 'PHP');
       const initialAmount = existing
-        ? (ledgerInputCurrency === 'TWD' ? Math.round((Number(existing.amountPhp) || 0) * rate) : existing.amountPhp)
+        ? (ledgerInputCurrency === 'TWD'
+            ? (typeof existing.amountTwd === 'number' ? existing.amountTwd : Math.round((Number(existing.amountPhp) || 0) * rate))
+            : existing.amountPhp)
         : '';
       ledgerCalcExpr = '';
       tempLedgerPhotos = existing?.photos ? [...existing.photos] : [];
@@ -3054,7 +3821,7 @@
       ]));
       const curOwner = existing?.ownerType || prefs.ownerType || '自己支付';
       const curCat = existing?.category || prefs.category || cats[0];
-      const curFriend = existing ? (existing.friendName || '') : (curOwner === '自己支付' ? '' : (prefs.friendName || ''));
+      const curFriend = existing ? (existing.friendName || '') : (['自己支付', '公費分攤'].includes(curOwner) ? '' : (prefs.friendName || ''));
 
       openBottomSheet(existing ? '編輯帳務明細' : '記一筆新消費', `
         <form onsubmit="submitLedgerForm(event, '${editId}')" class="space-y-3.5">
@@ -3065,7 +3832,7 @@
 
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <label class="text-xs font-bold text-muted">金額 *</label>
+              <label class="text-xs font-bold text-muted">金額 *（選 TWD 會永久鎖定台幣原價）</label>
               <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline">
                 <button type="button" id="ledgerCurPhpBtn" onclick="setLedgerInputCurrency('PHP')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${ledgerInputCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">PHP ₱</button>
                 <button type="button" id="ledgerCurTwdBtn" onclick="setLedgerInputCurrency('TWD')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${ledgerInputCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">TWD NT$</button>
@@ -3105,7 +3872,7 @@
           <div class="space-y-2">
             <label class="block text-xs font-bold text-muted">付款歸屬</label>
             <div class="grid grid-cols-3 gap-1.5">
-              ${['自己支付', '自己先付', '別人先付', 'AA平分', '幫朋友代墊', '朋友請客/贈與'].map(o => `
+              ${['自己支付', '公費分攤', '自己先付', '別人先付', 'AA平分', '幫朋友代墊', '朋友請客/贈與'].map(o => `
                 <label class="cursor-pointer">
                   <input type="radio" name="ownerType" value="${o}" ${curOwner === o ? 'checked' : ''} onchange="toggleLedgerOwnerExtras()" class="sr-only peer" />
                   <div class="py-2 px-1 rounded-xl bg-white hairline text-center text-[11px] font-extrabold text-muted peer-checked:bg-lagoonDark peer-checked:text-white transition">${o}</div>
@@ -3123,7 +3890,7 @@
               <label class="flex-1 cursor-pointer"><input type="radio" name="otherPaidSplit" value="full" ${existing?.otherPaidSplit === 'full' ? 'checked' : ''} class="sr-only peer" /><div class="py-2 rounded-xl bg-canvas hairline text-center text-xs font-bold peer-checked:bg-coralDark peer-checked:text-white">全額欠款</div></label>
             </div>
 
-            <div id="ledgerFriendWrap" class="${curOwner === '自己支付' ? 'hidden' : ''}">
+            <div id="ledgerFriendWrap" class="${['自己支付', '公費分攤'].includes(curOwner) ? 'hidden' : ''}">
               <label class="block text-xs font-bold text-muted mb-1">對象（朋友名字）</label>
               ${renderComboInput({ id: 'ledgerFriendInp', name: 'friendName', value: curFriend, placeholder: '輸入或選擇對象...', options: friends, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
@@ -3150,7 +3917,7 @@
     async function syncLinkedLedgerEntryToFriendUser(entry) {
       const friendName = (entry?.friendName || '').trim();
       if (!friendName || friendName === activeUserName || !userProfiles.includes(friendName)) return false;
-      if (['自己支付'].includes(entry.ownerType)) return false;
+      if (['自己支付', '公費分攤'].includes(entry.ownerType)) return false;
       const friendKey = getVaultStorageKeyForUser(friendName);
       const rawFriendVault = await LocalDB.get(friendKey);
       if (!rawFriendVault) return false;
@@ -3174,6 +3941,8 @@
         id: linkedId,
         title: entry.title,
         amountPhp: entry.amountPhp,
+        nativeCurrency: entry.nativeCurrency,
+        amountTwd: entry.amountTwd,
         date: entry.date,
         time: entry.time,
         category: entry.category,
@@ -3247,9 +4016,11 @@
       const rawAmt = Number(fd.get('amountInput')) || 0;
       const rate = getEffectivePhpToTwdRate();
       const amountPhp = ledgerInputCurrency === 'TWD' ? Math.round((rawAmt / rate) * 100) / 100 : rawAmt;
+      const nativeCurrency = ledgerInputCurrency;
+      const amountTwd = ledgerInputCurrency === 'TWD' ? rawAmt : undefined;
       const category = (fd.get('category') || '').trim() || '雜資';
       const ownerType = fd.get('ownerType') || '自己支付';
-      const friendName = ownerType === '自己支付' ? '' : (fd.get('friendName') || '').trim();
+      const friendName = ['自己支付', '公費分攤'].includes(ownerType) ? '' : (fd.get('friendName') || '').trim();
       const selfPaidSplit = ownerType === '自己先付' ? (fd.get('selfPaidSplit') || 'half') : undefined;
       const otherPaidSplit = ownerType === '別人先付' ? (fd.get('otherPaidSplit') || 'half') : undefined;
 
@@ -3257,7 +4028,7 @@
         inputCurrency: ledgerInputCurrency,
         ownerType,
         category,
-        ...(ownerType !== '自己支付' ? { friendName } : {})
+        ...(!['自己支付', '公費分攤'].includes(ownerType) ? { friendName } : {})
       });
 
       if (category && !privateVault.customLists.ledgerCats.includes(category)) {
@@ -3271,6 +4042,8 @@
         id: editId || ('ldg-' + Date.now()),
         title: fd.get('title').trim(),
         amountPhp,
+        nativeCurrency,
+        amountTwd,
         date: fd.get('date'),
         time: fd.get('time') || nowTimeStr(),
         category,
@@ -3301,6 +4074,11 @@
     async function deleteLedgerItem(id) {
       if (!confirm('確定要刪除這筆帳務紀錄嗎？')) return;
       privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== id);
+      if (String(id).startsWith('pubshare-')) {
+        const pubId = String(id).replace('pubshare-', '');
+        const pubItem = (privateVault.publicLedger || []).find(p => p.id === pubId);
+        if (pubItem) pubItem.syncedToPersonal = false;
+      }
       privateVault.deletedIds.push(id);
       await persistPrivateVault();
       renderMainWorkspace();
@@ -3967,7 +4745,6 @@
         const lines = rawInput.split(/\n+/).map(l => l.trim()).filter(l => l && !l.startsWith('http'));
         const bestHintName = resolvedTitle || extractedPlaceFromPath || lines[0] || typedName || '';
 
-        // 路線 1：若有設定免費 Gemini API Key，呼叫 Gemini + Google Search Grounding 精準查出名稱、地區、分類、座標與推薦備註
         if (geminiKey) {
           try {
             const availCats = (privateVault.customLists?.foodCats || []).join('、');
@@ -4020,7 +4797,6 @@
           } catch {}
         }
 
-        // 路線 2：免費免 Key 備援（解析長網址、分享文字 + OpenStreetMap 宿霧/薄荷島地理定位）
         const finalName = bestHintName;
         let reverseAddress = '';
         if (finalName && !parsedMapCoords) {
@@ -5242,16 +6018,16 @@
               🥥×${pet.coconuts || 0} · ${quizScore}分 · ${quizCombo}連勝🔥
             </div>
           </div>
-
-          <div class="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white hairline">
+          <div class="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-white hairline">
             ${[
               { id: 'mcq', label: '四選一' },
               { id: 'spell', label: '拼寫挑戰' },
+              { id: 'sentence', label: '造句AI批改' },
               { id: 'flash', label: '翻卡快記' },
-              { id: 'pet', label: '海島寵養成' }
+              { id: 'pet', label: '海島寵' }
             ].map(m => `
-              <button onclick="quizMode='${m.id}'; quizIndex=0; quizCardFlipped=false; renderMainWorkspace(); lucide.createIcons();"
-                class="py-1.5 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold transition ${quizMode === m.id ? (m.id === 'pet' ? 'bg-coral text-white' : 'bg-lagoonDark text-white') : 'text-muted hover:text-ink'}">
+              <button onclick="quizMode='${m.id}'; quizIndex=0; quizCardFlipped=false; sentenceAiFeedback=null; renderMainWorkspace(); lucide.createIcons();"
+                class="py-1.5 px-1 rounded-xl text-[10.5px] sm:text-xs font-extrabold transition truncate ${quizMode === m.id ? (m.id === 'pet' ? 'bg-coral text-white' : m.id === 'sentence' ? 'bg-indigo-600 text-white' : 'bg-lagoonDark text-white') : 'text-muted hover:text-ink'}">
                 ${m.label}
               </button>
             `).join('')}
@@ -5327,6 +6103,60 @@
       }
 
       const target = pool[quizIndex % pool.length];
+
+      if (quizMode === 'sentence') {
+        const cleanWord = (target.word || '').trim();
+        stage.innerHTML = `
+          <div class="app-card p-5 sm:p-6 space-y-4">
+            <div class="text-center space-y-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">AI 英文老師造句批改 · ${target.topic || '單字'}</span>
+              <div class="flex items-center justify-center gap-2 pt-1">
+                <h3 class="font-serif text-3xl sm:text-4xl font-bold text-ink">${cleanWord}</h3>
+                <button type="button" onclick="speakEnglish('${cleanWord.replace(/'/g, "\\'")}')" class="w-8 h-8 rounded-full bg-canvas flex items-center justify-center text-lagoonDark" title="聽單字發音">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="text-sm font-extrabold text-lagoonDark">${target.meaning} ${target.pos ? `<span class="text-xs font-mono italic text-muted">(${target.pos})</span>` : ''}</div>
+            </div>
+
+            <form onsubmit="submitAiSentenceCheck(event, '${target.id}')" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-muted mb-1">請用「<strong class="text-ink">${cleanWord}</strong>」造一個英文句子：</label>
+                <textarea id="userSentenceInput" rows="2" required placeholder="例如：I want to ${cleanWord}..." class="w-full px-3.5 py-2.5 rounded-2xl bg-canvas hairline text-sm font-medium text-ink">${sentenceAiFeedback?.userSentence || ''}</textarea>
+              </div>
+              <div class="flex gap-2">
+                <button type="submit" id="checkSentenceBtn" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white text-xs sm:text-sm font-extrabold shadow-2xs">✨ AI 批改文法</button>
+                <button type="button" onclick="sentenceAiFeedback=null; quizIndex++; renderMainWorkspace(); lucide.createIcons();" class="px-4 py-3 rounded-2xl bg-canvas hairline text-xs font-bold text-muted">換下一題</button>
+              </div>
+            </form>
+
+            ${sentenceAiFeedback ? `
+              <div class="p-4 rounded-2xl ${sentenceAiFeedback.score >= 70 ? 'bg-emerald-50/90 border border-emerald-200' : 'bg-coralSoft/80 border border-coral/30'} space-y-2.5 fade-in">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-black ${sentenceAiFeedback.score >= 70 ? 'text-emerald-800' : 'text-coralDark'}">
+                    ${sentenceAiFeedback.score >= 70 ? '🎉 批改通過！' : '💡 可以再微調一下喔！'}（得分：${sentenceAiFeedback.score} / 100）
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full bg-white text-[10px] font-extrabold text-muted">${sentenceAiFeedback.engine}</span>
+                </div>
+                <p class="text-xs text-ink leading-relaxed">${sentenceAiFeedback.comment}</p>
+                ${sentenceAiFeedback.corrected ? `
+                  <div class="p-2.5 rounded-xl bg-white/90 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10.5px] font-extrabold text-lagoonDark">✨ 推薦自然寫法：</span>
+                      <button type="button" onclick="speakEnglish('${sentenceAiFeedback.corrected.replace(/'/g, "\\'")}')" class="text-[11px] font-extrabold text-lagoonDark">🔊 朗讀示範</button>
+                    </div>
+                    <div class="text-xs font-bold text-ink">${sentenceAiFeedback.corrected}</div>
+                  </div>
+                ` : ''}
+                ${sentenceAiFeedback.score >= 70 ? `
+                  <button type="button" onclick="sentenceAiFeedback=null; quizIndex++; renderMainWorkspace(); lucide.createIcons();" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">繼續挑戰下一題 →</button>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
 
       if (quizMode === 'spell') {
         const cleanWord = (target.word || '').trim();
@@ -5503,6 +6333,146 @@
       quizIndex += 1;
       renderMainWorkspace();
       lucide.createIcons();
+    }
+
+    let sentenceAiFeedback = null;
+
+    async function submitAiSentenceCheck(e, targetId) {
+      e.preventDefault();
+      const target = (privateVault.vocabList || []).find(v => v.id === targetId);
+      const userSentence = (document.getElementById('userSentenceInput')?.value || '').trim();
+      const btn = document.getElementById('checkSentenceBtn');
+      if (!target || !userSentence) return;
+
+      if (btn) { btn.disabled = true; btn.textContent = 'AI 批改中...'; }
+
+      const word = (target.word || '').trim();
+      const meaning = (target.meaning || '').trim();
+      const geminiKey = (privateVault?.settings?.geminiApiKey || '').trim();
+      const containsTargetWord = userSentence.toLowerCase().includes(word.toLowerCase().slice(0, Math.max(3, word.length - 1)));
+
+      try {
+        if (geminiKey) {
+          const prompt = `你是一位親切專業的菲律賓語言學校一對一英文老師。學生正在練習用指定單字造句，請批改以下句子並只回傳純 JSON（不要 markdown 標記）：
+目標單字：${word}（中文意思：${meaning}）
+學生造句：${userSentence}
+
+請回傳以下 JSON 格式：
+{
+  "score": 0到100的整數分數(若未包含目標單字或單字用法完全錯誤請給60分以下；文法正確且語意通順給85到100分),
+  "comment": "用繁體中文親切指出文法、時態、介系詞或單字搭配的優缺點（約40～70字）",
+  "corrected": "最自然道地的英文完整例句"
+}`;
+          const res = await fetchWithTimeout(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+            8000,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              const score = Math.max(0, Math.min(100, Number(parsed.score) || 75));
+              sentenceAiFeedback = {
+                userSentence,
+                score,
+                comment: parsed.comment || '造句完成！',
+                corrected: parsed.corrected || userSentence,
+                engine: 'Gemini AI 老師'
+              };
+              if (score >= 70) {
+                quizScore += 20;
+                quizCombo += 1;
+                wrongWordIds.delete(targetId);
+                rewardPetCoconut(2);
+                await persistPrivateVault();
+              }
+              renderMainWorkspace();
+              lucide.createIcons();
+              return;
+            }
+          }
+        }
+
+        const params = new URLSearchParams();
+        params.append('text', userSentence);
+        params.append('language', 'en-US');
+        const ltRes = await fetchWithTimeout('https://api.languagetool.org/v2/check', 5500, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params.toString()
+        });
+
+        let matches = [];
+        if (ltRes.ok) {
+          const ltData = await ltRes.json();
+          matches = ltData?.matches || [];
+        }
+
+        let corrected = userSentence;
+        let offsetShift = 0;
+        const issues = [];
+        matches.forEach(m => {
+          const rep = m.replacements?.[0]?.value;
+          if (rep && typeof m.offset === 'number' && typeof m.length === 'number') {
+            const start = m.offset + offsetShift;
+            corrected = corrected.slice(0, start) + rep + corrected.slice(start + m.length);
+            offsetShift += rep.length - m.length;
+          }
+          if (m.message) issues.push(m.message);
+        });
+
+        if (!/^[A-Z]/.test(corrected)) corrected = corrected.charAt(0).toUpperCase() + corrected.slice(1);
+        if (!/[.!?]$/.test(corrected)) corrected += '.';
+
+        let score = 95 - matches.length * 15;
+        if (!containsTargetWord) score = Math.min(score, 55);
+        if (userSentence.split(/\s+/).length < 3) score = Math.min(score, 60);
+        score = Math.max(40, Math.min(100, score));
+
+        let comment = '';
+        if (!containsTargetWord) {
+          comment = `句子裡似乎沒有用到目標單字「${word}」，記得把這個單字放進句子裡再試一次喔！`;
+        } else if (matches.length === 0) {
+          comment = `文法與拼字都很正確，也成功運用了「${word}」！句首大寫與句尾標點都很完整。`;
+        } else {
+          comment = `偵測到 ${matches.length} 處文法或拼字小細節（${issues.slice(0, 2).join('；')}），已幫你整理出修正建議！`;
+        }
+
+        sentenceAiFeedback = {
+          userSentence,
+          score,
+          comment,
+          corrected,
+          engine: '智慧文法引擎'
+        };
+
+        if (score >= 70) {
+          quizScore += 20;
+          quizCombo += 1;
+          wrongWordIds.delete(targetId);
+          rewardPetCoconut(2);
+          await persistPrivateVault();
+        }
+      } catch {
+        sentenceAiFeedback = {
+          userSentence,
+          score: containsTargetWord ? 80 : 50,
+          comment: containsTargetWord ? `已成功使用「${word}」造句！（目前離線中，建議連線或設定 Gemini Key 獲得更詳細文法解析）` : `請確認句子有包含目標單字「${word}」喔！`,
+          corrected: userSentence,
+          engine: '本機檢核'
+        };
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ AI 批改文法'; }
+        renderMainWorkspace();
+        lucide.createIcons();
+      }
     }
 
     // =========================================================================
@@ -6587,6 +7557,7 @@
         id: 'ldg-trip-' + Date.now(),
         title: `[${trip.title}] ${ex.title}`,
         amountPhp: share,
+        nativeCurrency: 'PHP',
         date: ex.date,
         time: ex.time || '12:00',
         category: '旅遊',
@@ -6619,7 +7590,7 @@
           <div class="app-card p-5 space-y-3">
             <div>
               <h3 class="text-base font-extrabold text-ink">跨使用者條件式代入與自動同步</h3>
-              <p class="text-xs text-muted mt-1 leading-relaxed">從其他建立的使用者帳號中，依條件選擇性匯入課表、單字、航班接送、美食地圖、分帳紀錄或旅遊旅程，並設定單向／雙向／多向自動同步。</p>
+              <p class="text-xs text-muted mt-1 leading-relaxed">從其他建立的使用者帳號中，依條件選擇性匯入課表、單字、航班接送、美食地圖、分帳紀錄或公帳。</p>
             </div>
             <button type="button" onclick="openCrossUserImportSheet()" class="w-full py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">
               開啟條件式代入與同步設定
@@ -6629,7 +7600,7 @@
           <div class="app-card p-5 space-y-4">
             <div>
               <h3 class="text-base font-extrabold text-ink">換匯成本與雙幣匯率精算</h3>
-              <p class="text-xs text-muted mt-1 leading-relaxed">輸入你換美金的台幣匯率與當地美金換披索匯率，系統會精算實際 1 PHP 等於多少 TWD。</p>
+              <p class="text-xs text-muted mt-1 leading-relaxed">輸入你換美金的台幣匯率與當地美金換披索匯率，系統會精算實際 1 PHP 等於多少 TWD（以台幣記帳的項目已鎖定台幣原價，不會受此匯率浮動影響）。</p>
             </div>
             <form onsubmit="saveExchangeRates(event)" class="space-y-3">
               <div class="grid grid-cols-2 gap-3">
@@ -7017,6 +7988,10 @@
         const it = privateVault?.ledger?.find(i => i.id === refId);
         photos = it?.photos || [];
         title = it?.title || '帳務收據';
+      } else if (sourceType === 'public_ledger') {
+        const it = privateVault?.publicLedger?.find(i => i.id === refId);
+        photos = it?.photos || [];
+        title = it?.title || '公帳收據';
       } else if (sourceType === 'school_profile') {
         photos = privateVault?.schoolProfile?.photos || [];
         title = privateVault?.schoolProfile?.schoolName || '學校資料';
@@ -7181,6 +8156,16 @@
         const dir = dx < 0 ? 1 : -1;
 
         if (activeBottomTab === 'life' && !isGuestIsolatedSession) {
+          if (activeLifeSub === 'ledger') {
+            if (dir === 1 && ledgerBookMode === 'personal') {
+              switchLedgerBookMode('public');
+              return;
+            }
+            if (dir === -1 && ledgerBookMode === 'public') {
+              switchLedgerBookMode('personal');
+              return;
+            }
+          }
           if (activeLifeSub === 'shopfood') {
             if (dir === 1 && shopFoodTabMode === 'food') {
               shopFoodTabMode = 'shopping';
@@ -7231,6 +8216,7 @@
 
       const storedPrivate = await LocalDB.get(getVaultStorageKey());
       privateVault = storedPrivate ? { ...DEFAULT_PRIVATE_VAULT, ...storedPrivate } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
+      if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
       if (!Array.isArray(privateVault.deletedIds)) privateVault.deletedIds = [];
       const deletedSet = new Set(privateVault.deletedIds);
