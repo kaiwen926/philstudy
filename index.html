@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -834,7 +835,7 @@
     let lightboxTitle = '';
 
     // =========================================================================
-    // 4. NAVIGATION MEMORY & CURRENCY HELPERS (LOCKED NATIVE TWD SUPPORT)
+    // 4. NAVIGATION MEMORY & DUAL-CURRENCY NATIVE DISPLAY HELPERS
     // =========================================================================
     const NAV_MEMORY_KEY = 'philstudy_last_nav_v2';
 
@@ -889,33 +890,85 @@
       return s.phpToTwd || 0.58;
     }
 
-    function getItemNativeAmountInDisplayCurrency(item) {
-      const php = Number(item?.amountPhp) || 0;
-      if (ledgerDisplayCurrency === 'TWD') {
-        if (item && item.nativeCurrency === 'TWD' && typeof item.amountTwd === 'number' && !isNaN(item.amountTwd)) {
-          return item.amountTwd;
-        }
-        return php * getEffectivePhpToTwdRate();
+    function getItemNativeCurrency(item) {
+      return (item && item.nativeCurrency === 'TWD') ? 'TWD' : 'PHP';
+    }
+
+    function getItemNativeAmount(item) {
+      if (!item) return 0;
+      if (item.nativeCurrency === 'TWD' && typeof item.amountTwd === 'number' && !isNaN(item.amountTwd)) {
+        return item.amountTwd;
       }
-      return php;
+      return Number(item.amountPhp) || 0;
+    }
+
+    function getItemAmountInCurrency(item, targetCurrency) {
+      const rate = getEffectivePhpToTwdRate();
+      const natCur = getItemNativeCurrency(item);
+      const natAmt = getItemNativeAmount(item);
+      if (targetCurrency === natCur) return natAmt;
+      if (targetCurrency === 'TWD') return natAmt * rate;
+      return rate > 0 ? natAmt / rate : natAmt;
+    }
+
+    function getItemNativeAmountInDisplayCurrency(item) {
+      return getItemAmountInCurrency(item, ledgerDisplayCurrency);
+    }
+
+    function formatCurrencyValue(val, currency = 'PHP') {
+      const num = Math.round(Number(val) || 0).toLocaleString();
+      return currency === 'TWD' ? `NT$${num}` : `₱${num}`;
     }
 
     function formatDisplayAmount(val) {
-      if (ledgerDisplayCurrency === 'TWD') {
-        return `NT$${Math.round(Number(val) || 0).toLocaleString()}`;
+      return formatCurrencyValue(val, ledgerDisplayCurrency);
+    }
+
+    function formatNativeWithSubConverted(item) {
+      const natCur = getItemNativeCurrency(item);
+      const natAmt = getItemNativeAmount(item);
+      const rate = getEffectivePhpToTwdRate();
+      if (natCur === 'PHP') {
+        const twdVal = Math.round(natAmt * rate);
+        return {
+          primary: `₱${Math.round(natAmt).toLocaleString()}`,
+          secondary: `≈ NT$${twdVal.toLocaleString()}`
+        };
+      } else {
+        const phpVal = Math.round(rate > 0 ? natAmt / rate : (Number(item?.amountPhp) || 0));
+        return {
+          primary: `NT$${Math.round(natAmt).toLocaleString()}`,
+          secondary: `≈ ₱${phpVal.toLocaleString()}`
+        };
       }
-      return `₱${Math.round(Number(val) || 0).toLocaleString()}`;
+    }
+
+    function formatDualCurrencySummary(phpTotal, twdTotal) {
+      const hasPhp = Math.abs(phpTotal) > 0.5;
+      const hasTwd = Math.abs(twdTotal) > 0.5;
+      if (hasPhp && hasTwd) {
+        return {
+          main: `₱${Math.round(phpTotal).toLocaleString()}`,
+          sub: `+ NT$${Math.round(twdTotal).toLocaleString()}`
+        };
+      }
+      if (hasTwd) {
+        return {
+          main: `NT$${Math.round(twdTotal).toLocaleString()}`,
+          sub: ''
+        };
+      }
+      return {
+        main: `₱${Math.round(phpTotal).toLocaleString()}`,
+        sub: ''
+      };
     }
 
     function formatMoney(amountPhp, item = null) {
       if (item && typeof item === 'object') {
-        return formatDisplayAmount(getItemNativeAmountInDisplayCurrency(item));
+        return formatNativeWithSubConverted(item).primary;
       }
       const php = Number(amountPhp) || 0;
-      if (ledgerDisplayCurrency === 'TWD') {
-        const twd = Math.round(php * getEffectivePhpToTwdRate());
-        return `NT$${twd.toLocaleString()}`;
-      }
       return `₱${Math.round(php).toLocaleString()}`;
     }
 
@@ -1020,7 +1073,7 @@
       const otherUsers = userProfiles.filter(u => u !== activeUserName);
       openBottomSheet('選擇、改名或條件代入使用者資料', `
         <div class="space-y-4">
-          <p class="text-xs text-muted leading-relaxed">每位使用者皆擁有獨立的記帳本、課表、單字庫與行李清單；也可透過下方「條件式代入」從其他使用者選擇性複製或同步課表、單字、航班、旅程或分帳！</p>
+          <p class="text-xs text-muted leading-relaxed">每位使用者皆擁有獨立的記帳本、課表、單字庫與行李清單；共同分帳與公帳現在已全自動即時同步給所有參與使用者，無需手動切換！</p>
           <div class="space-y-2">
             ${userProfiles.map((u, idx) => `
               <div class="p-3 rounded-2xl bg-white hairline flex items-center justify-between gap-2">
@@ -1084,16 +1137,21 @@
     }
 
     // =========================================================================
-    // 3B. CONDITIONAL CROSS-USER CONTENT IMPORT & MULTI-MODE SYNC ENGINE
+    // 3B. CONDITIONAL CROSS-USER CONTENT IMPORT & MULTI-USER AUTO CLOUD SYNC
     // =========================================================================
     let crossImportSourceUser = '';
     let crossImportSourceVault = null;
+    let dirtyOtherUsersSet = new Set();
+
+    function getCloudVaultFilenameForUser(userName) {
+      return userName === '我' ? 'philstudy_private.json' : `philstudy_user_${encodeURIComponent(userName)}.json`;
+    }
 
     async function fetchRemoteVaultForUser(userName) {
       const token = privateVault?.settings?.githubToken;
       const gistId = privateVault?.settings?.privateGistId;
       if (!token || !gistId) return null;
-      const cloudFile = userName === '我' ? 'philstudy_private.json' : `philstudy_user_${encodeURIComponent(userName)}.json`;
+      const cloudFile = getCloudVaultFilenameForUser(userName);
       try {
         const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, {
           headers: { 'Authorization': `token ${token}` },
@@ -1108,6 +1166,22 @@
       }
     }
 
+    async function getOrLoadUserVault(userName) {
+      if (userName === activeUserName && privateVault) return privateVault;
+      const key = getVaultStorageKeyForUser(userName);
+      let v = await LocalDB.get(key);
+      if (!v) {
+        const remote = await fetchRemoteVaultForUser(userName);
+        v = remote ? { ...DEFAULT_PRIVATE_VAULT, ...remote } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
+      } else {
+        v = { ...DEFAULT_PRIVATE_VAULT, ...v };
+      }
+      if (!Array.isArray(v.ledger)) v.ledger = [];
+      if (!Array.isArray(v.publicLedger)) v.publicLedger = [];
+      if (!Array.isArray(v.deletedIds)) v.deletedIds = [];
+      return v;
+    }
+
     async function openCrossUserImportSheet(selectedSource = '') {
       const candidates = userProfiles.filter(u => u !== activeUserName);
       if (candidates.length === 0) {
@@ -1115,9 +1189,7 @@
         return;
       }
       crossImportSourceUser = (selectedSource && candidates.includes(selectedSource)) ? selectedSource : candidates[0];
-      let srcVault = await LocalDB.get(getVaultStorageKeyForUser(crossImportSourceUser));
-      if (!srcVault) srcVault = await fetchRemoteVaultForUser(crossImportSourceUser);
-      crossImportSourceVault = srcVault ? { ...DEFAULT_PRIVATE_VAULT, ...srcVault } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
+      crossImportSourceVault = await getOrLoadUserVault(crossImportSourceUser);
       openBottomSheet(`條件式代入與同步 →「${activeUserName}」`, `
         <form onsubmit="executeConditionalCrossUserImport(event)" class="space-y-3.5">
           <div class="p-3 rounded-2xl bg-lagoonSoft/65 text-xs text-lagoonDark space-y-2">
@@ -1300,7 +1372,10 @@
       userProfiles[idx] = newName;
       if (activeUserName === oldName) activeUserName = newName;
       saveUserProfilesState();
-      if (existingData && oldName !== newName) await LocalDB.set(newKey, existingData);
+      if (existingData && oldName !== newName) {
+        await LocalDB.set(newKey, existingData);
+        dirtyOtherUsersSet.add(newName);
+      }
       updateSyncBadge('ready', '本機');
       openUserProfileSwitcherSheet();
       renderAppShell();
@@ -1334,6 +1409,12 @@
       closeBottomSheet();
       renderAppShell();
       lucide.createIcons();
+      if (sharedToken && sharedGist) {
+        smartSyncPrivateVault(true).then(() => {
+          renderMainWorkspace();
+          lucide.createIcons();
+        }).catch(() => {});
+      }
       showToast(`已切換至「${activeUserName}」的專屬空間`);
     }
 
@@ -1362,16 +1443,10 @@
       }
     }
 
-    async function propagateActiveUserSyncRules() {
-      const rules = privateVault?.crossSyncRules || [];
-      if (!Array.isArray(rules) || rules.length === 0) return;
-    }
-
     async function persistPrivateVault() {
       if (!privateVault) return;
       privateVault.updatedAt = new Date().toISOString();
       await LocalDB.set(getVaultStorageKey(), privateVault);
-      if (!isGuestIsolatedSession) propagateActiveUserSyncRules().catch(() => {});
       if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
         smartSyncPrivateVault(true).catch(() => {});
       }
@@ -1425,7 +1500,124 @@
     }
 
     function getCloudVaultFilename() {
-      return activeUserName === '我' ? 'philstudy_private.json' : `philstudy_user_${encodeURIComponent(activeUserName)}.json`;
+      return getCloudVaultFilenameForUser(activeUserName);
+    }
+
+    let syncInFlight = false;
+    let fastSyncPollTimer = null;
+
+    function startFastMultiUserCloudPolling() {
+      clearInterval(fastSyncPollTimer);
+      fastSyncPollTimer = setInterval(async () => {
+        if (isGuestIsolatedSession || syncInFlight || document.hidden) return;
+        if (!privateVault?.settings?.githubToken || !privateVault?.settings?.privateGistId) return;
+        const beforeHash = JSON.stringify({
+          l: (privateVault.ledger || []).map(x => `${x.id}:${x.updatedAt || ''}`),
+          p: (privateVault.publicLedger || []).map(x => `${x.id}:${x.updatedAt || ''}`),
+          u: userProfiles
+        });
+        await smartSyncPrivateVault(true);
+        const afterHash = JSON.stringify({
+          l: (privateVault.ledger || []).map(x => `${x.id}:${x.updatedAt || ''}`),
+          p: (privateVault.publicLedger || []).map(x => `${x.id}:${x.updatedAt || ''}`),
+          u: userProfiles
+        });
+        if (beforeHash !== afterHash) {
+          renderMainWorkspace();
+          lucide.createIcons();
+        }
+      }, 4500);
+    }
+
+    function pullIncomingSharedItemsFromOtherVaults(gistFiles, deletedSet) {
+      let changed = false;
+      const mirrorMap = {
+        'AA平分': '別人先付',
+        '幫朋友代墊': '別人先付',
+        '自己先付': '別人先付',
+        '別人先付': '自己先付',
+        '朋友請客/贈與': '朋友請客/贈與'
+      };
+
+      userProfiles.forEach(otherUser => {
+        if (!otherUser || otherUser === activeUserName) return;
+        const otherFile = getCloudVaultFilenameForUser(otherUser);
+        const rawOther = gistFiles?.[otherFile]?.content;
+        if (!rawOther) return;
+        try {
+          const otherVault = JSON.parse(rawOther);
+          const otherDeleted = new Set(otherVault.deletedIds || []);
+
+          if (Array.isArray(otherVault.ledger)) {
+            otherVault.ledger.forEach(entry => {
+              if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-')) return;
+              if (['自己支付', '公費分攤'].includes(entry.ownerType)) return;
+              const fn = (entry.friendName || '').trim();
+              if (fn !== activeUserName) return;
+
+              const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
+              const linkedId = 'link-' + baseOriginId;
+              if (deletedSet.has(linkedId) || deletedSet.has(baseOriginId) || otherDeleted.has(entry.id)) return;
+
+              const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full'
+                ? '幫朋友代墊'
+                : (mirrorMap[entry.ownerType] || entry.ownerType);
+              const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
+              const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
+
+              const expectedEntry = {
+                id: linkedId,
+                title: entry.title,
+                amountPhp: entry.amountPhp,
+                nativeCurrency: entry.nativeCurrency,
+                amountTwd: entry.amountTwd,
+                date: entry.date,
+                time: entry.time,
+                category: entry.category,
+                ownerType: mirrorOwnerType,
+                selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
+                otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
+                friendName: otherUser,
+                note: `由 ${otherUser} 帳務自動連動`,
+                photos: entry.photos ? [...entry.photos] : [],
+                updatedAt: entry.updatedAt || new Date().toISOString()
+              };
+
+              const existingIdx = (privateVault.ledger || []).findIndex(l => l.id === linkedId);
+              if (existingIdx < 0) {
+                privateVault.ledger.push(expectedEntry);
+                changed = true;
+              } else {
+                const cur = privateVault.ledger[existingIdx];
+                if (new Date(expectedEntry.updatedAt || 0).getTime() > new Date(cur.updatedAt || 0).getTime()) {
+                  privateVault.ledger[existingIdx] = expectedEntry;
+                  changed = true;
+                }
+              }
+            });
+          }
+
+          if (Array.isArray(otherVault.publicLedger)) {
+            const beforePubLen = (privateVault.publicLedger || []).length;
+            privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger || [], otherVault.publicLedger, deletedSet);
+            if ((privateVault.publicLedger || []).length !== beforePubLen) changed = true;
+
+            (privateVault.publicLedger || []).forEach(pubItem => {
+              if ((pubItem.entryType || 'expense') === 'expense' && pubItem.syncedToPersonal) {
+                const participants = Array.isArray(pubItem.participants) ? pubItem.participants : [];
+                if (participants.includes(activeUserName)) {
+                  const shareId = 'pubshare-' + pubItem.id;
+                  if (!deletedSet.has(shareId) && !(privateVault.ledger || []).some(l => l.id === shareId)) {
+                    upsertPersonalShareFromPublicItem(pubItem);
+                    changed = true;
+                  }
+                }
+              }
+            });
+          }
+        } catch {}
+      });
+      return changed;
     }
 
     async function smartSyncPrivateVault(silent = false) {
@@ -1435,9 +1627,11 @@
         if (!silent) showToast('請先至「雲端設定」填入 GitHub Token 與 Gist ID');
         return;
       }
+      if (syncInFlight) return;
+      syncInFlight = true;
       const cloudFile = getCloudVaultFilename();
       try {
-        updateSyncBadge('syncing', '同步中');
+        if (!silent) updateSyncBadge('syncing', '同步中');
         const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, {
           headers: { 'Authorization': `token ${token}` },
           cache: 'no-store'
@@ -1462,15 +1656,17 @@
         }
 
         const raw = gist?.files?.[cloudFile]?.content;
+        const deletedSet = new Set([...(privateVault.deletedIds || [])]);
 
         if (raw) {
           const remote = JSON.parse(raw);
+          (remote.deletedIds || []).forEach(id => deletedSet.add(id));
+          privateVault.deletedIds = Array.from(deletedSet);
+
           const remoteHasData = (remote.ledger?.length || 0) + (remote.publicLedger?.length || 0) + (remote.vocabList?.length || 0) + Object.keys(remote.scheduleGrid || {}).length > 0;
           const localHasData = (privateVault.ledger?.length || 0) + (privateVault.publicLedger?.length || 0) + (privateVault.vocabList?.length || 0) + Object.keys(privateVault.scheduleGrid || {}).length > 0;
 
           if (remoteHasData || !localHasData) {
-            const deletedSet = new Set([...(privateVault.deletedIds || []), ...(remote.deletedIds || [])]);
-            privateVault.deletedIds = Array.from(deletedSet);
             privateVault.ledger = mergeByIdWithTombstones(privateVault.ledger, remote.ledger, deletedSet);
             privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, remote.publicLedger, deletedSet);
             privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remote.vocabList, deletedSet);
@@ -1535,6 +1731,7 @@
           }
         }
 
+        pullIncomingSharedItemsFromOtherVaults(gist?.files || {}, deletedSet);
         cleanupDuplicateLinkedLedgerEntries();
         await LocalDB.set(getVaultStorageKey(), privateVault);
 
@@ -1544,26 +1741,40 @@
           userAvatarsMap: userAvatarsMap,
           updatedAt: new Date().toISOString()
         };
+        const filesToPatch = {
+          [cloudFile]: { content: JSON.stringify(safeCloudPayload) },
+          'philstudy_profiles.json': { content: JSON.stringify(profilesPayload) }
+        };
+
+        for (const dirtyUser of Array.from(dirtyOtherUsersSet)) {
+          if (dirtyUser && dirtyUser !== activeUserName && userProfiles.includes(dirtyUser)) {
+            const dirtyVault = await LocalDB.get(getVaultStorageKeyForUser(dirtyUser));
+            if (dirtyVault) {
+              filesToPatch[getCloudVaultFilenameForUser(dirtyUser)] = {
+                content: JSON.stringify(sanitizeVaultForCloudSync(dirtyVault))
+              };
+            }
+          }
+        }
+
         await fetch(`https://api.github.com/gists/${gistId}`, {
           method: 'PATCH',
-          headers: { 'Authorization': `token ${token}` },
-          body: JSON.stringify({
-            files: {
-              [cloudFile]: { content: JSON.stringify(safeCloudPayload) },
-              'philstudy_profiles.json': { content: JSON.stringify(profilesPayload) }
-            }
-          })
+          headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ files: filesToPatch })
         });
+        dirtyOtherUsersSet.clear();
 
         updateSyncBadge('ready', '已同步');
         if (!silent) {
           renderMainWorkspace();
           lucide.createIcons();
-          showToast(`已完成「${activeUserName}」雙向同步`);
+          showToast(`已完成「${activeUserName}」與所有成員即時雙向同步`);
         }
       } catch (err) {
         updateSyncBadge('error', '本機');
-        if (!silent) showToast('雲端同步失敗，已保存於本機');
+        if (!silent) showToast('雲端同步失敗，資料已安全保存於本機');
+      } finally {
+        syncInFlight = false;
       }
     }
 
@@ -2689,7 +2900,7 @@
     }
 
     // =========================================================================
-    // 8. SUBVIEW B: 記帳本（個人帳 ＋ 公帳公費池，雙幣原生鎖定台幣原價）
+    // 8. SUBVIEW B: 記帳本（原幣別顯示＋換算台幣小字＋分幣別欠款待收款）
     // =========================================================================
     function switchLedgerBookMode(mode) {
       ledgerBookMode = mode;
@@ -2756,57 +2967,115 @@
         return ledgerSortOrder === 'asc' ? ka.localeCompare(kb) : kb.localeCompare(ka);
       });
 
-      let myNetAmt = 0;
-      let receivableAmt = 0;
-      let myDebtAmt = 0;
-      let giftedAmt = 0;
-      let publicPoolShareAmt = 0;
-      const friendReceivables = {};
-      const friendPayables = {};
+      // 按當時記帳幣別（PHP / TWD）分開統計實際花費、待收款與欠款
+      let myNetPhp = 0, myNetTwd = 0;
+      let recPhp = 0, recTwd = 0;
+      let debtPhp = 0, debtTwd = 0;
+      let giftPhp = 0, giftTwd = 0;
+      let pubPhp = 0, pubTwd = 0;
+
+      // friendCurrencyBalances[fname] = { PHP: { rec, debt }, TWD: { rec, debt } }
+      const friendCurMap = {};
       const catTotals = {};
 
-      filtered.forEach(item => {
-        const amt = getItemNativeAmountInDisplayCurrency(item);
-        const fname = (item.friendName || '').trim() || '未指定對象';
-        let myShare = amt;
-        if (item.ownerType === '幫朋友代墊') {
-          myShare = 0;
-          receivableAmt += amt;
-          friendReceivables[fname] = (friendReceivables[fname] || 0) + amt;
-        } else if (item.ownerType === 'AA平分') {
-          myShare = amt / 2;
-          receivableAmt += amt / 2;
-          friendReceivables[fname] = (friendReceivables[fname] || 0) + (amt / 2);
-        } else if (item.ownerType === '自己先付') {
-          const recPart = item.selfPaidSplit === 'full' ? amt : (amt / 2);
-          myShare = amt - recPart;
-          receivableAmt += recPart;
-          friendReceivables[fname] = (friendReceivables[fname] || 0) + recPart;
-        } else if (item.ownerType === '別人先付') {
-          const debtPart = item.otherPaidSplit === 'full' ? amt : (amt / 2);
-          myShare = debtPart;
-          myDebtAmt += debtPart;
-          friendPayables[fname] = (friendPayables[fname] || 0) + debtPart;
-        } else if (item.ownerType === '朋友請客/贈與') {
-          myShare = 0;
-          giftedAmt += amt;
-        } else if (item.ownerType === '公費分攤') {
-          myShare = amt;
-          publicPoolShareAmt += amt;
+      const addFriendBal = (fn, cur, kind, val) => {
+        if (!friendCurMap[fn]) {
+          friendCurMap[fn] = { PHP: { rec: 0, debt: 0 }, TWD: { rec: 0, debt: 0 } };
         }
-        myNetAmt += myShare;
+        friendCurMap[fn][cur][kind] += val;
+      };
+
+      filtered.forEach(item => {
+        const natCur = getItemNativeCurrency(item);
+        const natAmt = getItemNativeAmount(item);
+        const dispAmt = getItemNativeAmountInDisplayCurrency(item);
+        const fname = (item.friendName || '').trim() || '未指定對象';
+
+        let myShareNat = natAmt;
+        let myShareDisp = dispAmt;
+
+        if (item.ownerType === '幫朋友代墊') {
+          myShareNat = 0;
+          myShareDisp = 0;
+          if (natCur === 'PHP') recPhp += natAmt; else recTwd += natAmt;
+          addFriendBal(fname, natCur, 'rec', natAmt);
+        } else if (item.ownerType === 'AA平分') {
+          myShareNat = natAmt / 2;
+          myShareDisp = dispAmt / 2;
+          if (natCur === 'PHP') recPhp += natAmt / 2; else recTwd += natAmt / 2;
+          addFriendBal(fname, natCur, 'rec', natAmt / 2);
+        } else if (item.ownerType === '自己先付') {
+          const recPartNat = item.selfPaidSplit === 'full' ? natAmt : (natAmt / 2);
+          const recPartDisp = item.selfPaidSplit === 'full' ? dispAmt : (dispAmt / 2);
+          myShareNat = natAmt - recPartNat;
+          myShareDisp = dispAmt - recPartDisp;
+          if (natCur === 'PHP') recPhp += recPartNat; else recTwd += recPartNat;
+          addFriendBal(fname, natCur, 'rec', recPartNat);
+        } else if (item.ownerType === '別人先付') {
+          const debtPartNat = item.otherPaidSplit === 'full' ? natAmt : (natAmt / 2);
+          const debtPartDisp = item.otherPaidSplit === 'full' ? dispAmt : (dispAmt / 2);
+          myShareNat = debtPartNat;
+          myShareDisp = debtPartDisp;
+          if (natCur === 'PHP') debtPhp += debtPartNat; else debtTwd += debtPartNat;
+          addFriendBal(fname, natCur, 'debt', debtPartNat);
+        } else if (item.ownerType === '朋友請客/贈與') {
+          myShareNat = 0;
+          myShareDisp = 0;
+          if (natCur === 'PHP') giftPhp += natAmt; else giftTwd += natAmt;
+        } else if (item.ownerType === '公費分攤') {
+          myShareNat = natAmt;
+          myShareDisp = dispAmt;
+          if (natCur === 'PHP') pubPhp += natAmt; else pubTwd += natAmt;
+        }
+
+        if (natCur === 'PHP') myNetPhp += myShareNat; else myNetTwd += myShareNat;
+
         const cat = item.category || '雜資';
-        catTotals[cat] = (catTotals[cat] || 0) + (myShare > 0 ? myShare : amt);
+        catTotals[cat] = (catTotals[cat] || 0) + (myShareDisp > 0 ? myShareDisp : dispAmt);
       });
 
-      const receivableEntries = Object.entries(friendReceivables).filter(([, v]) => Math.abs(v) > 0.5);
-      const payableEntries = Object.entries(friendPayables).filter(([, v]) => Math.abs(v) > 0.5);
+      const netSummary = formatDualCurrencySummary(myNetPhp, myNetTwd);
+      const recSummary = formatDualCurrencySummary(recPhp, recTwd);
+      const debtSummary = formatDualCurrencySummary(debtPhp, debtTwd);
 
-      const allNetFriends = Array.from(new Set([...Object.keys(friendReceivables), ...Object.keys(friendPayables)])).filter(fn => fn !== '未指定對象');
-      const netSettlementEntries = allNetFriends.map(fn => {
-        const net = (friendReceivables[fn] || 0) - (friendPayables[fn] || 0);
-        return [fn, net];
-      }).filter(([, net]) => Math.abs(net) > 0.5);
+      // 分幣別建立「欠我 / 我欠 / 淨額」膠囊
+      const currencyPills = [];
+      if (pubPhp > 0.5) currencyPills.push({ type: 'pub', html: `含公費分攤 ₱${Math.round(pubPhp).toLocaleString()}` });
+      if (pubTwd > 0.5) currencyPills.push({ type: 'pub', html: `含公費分攤 NT$${Math.round(pubTwd).toLocaleString()}` });
+
+      Object.entries(friendCurMap).forEach(([fn, byCur]) => {
+        const targetFilter = fn === '未指定對象' ? '__UNSPECIFIED__' : fn;
+        ['PHP', 'TWD'].forEach(cur => {
+          const r = byCur[cur].rec;
+          const d = byCur[cur].debt;
+          if (r > 0.5) {
+            currencyPills.push({
+              type: 'rec',
+              filter: targetFilter,
+              html: `${fn}欠我 ${formatCurrencyValue(r, cur)}${fn === '未指定對象' ? ' (點此查看)' : ''}`
+            });
+          }
+          if (d > 0.5) {
+            currencyPills.push({
+              type: 'debt',
+              filter: targetFilter,
+              html: `我欠${fn} ${formatCurrencyValue(d, cur)}${fn === '未指定對象' ? ' (點此查看)' : ''}`
+            });
+          }
+          if (fn !== '未指定對象' && r > 0.5 && d > 0.5) {
+            const net = r - d;
+            if (Math.abs(net) > 0.5) {
+              currencyPills.push({
+                type: 'net',
+                html: `${cur === 'PHP' ? '披索' : '台幣'}淨額：${net > 0 ? `${fn}給我 ${formatCurrencyValue(net, cur)}` : `我給${fn} ${formatCurrencyValue(Math.abs(net), cur)}`}`
+              });
+            }
+          }
+        });
+      });
+
+      if (giftPhp > 0.5) currencyPills.push({ type: 'gift', html: `請客/贈與 ₱${Math.round(giftPhp).toLocaleString()}` });
+      if (giftTwd > 0.5) currencyPills.push({ type: 'gift', html: `請客/贈與 NT$${Math.round(giftTwd).toLocaleString()}` });
 
       const totalCategoryAmt = Object.values(catTotals).reduce((s, v) => s + v, 0);
       const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
@@ -2815,46 +3084,46 @@
       const activeSliceAmt = selectedPieCategory ? (catTotals[selectedPieCategory] || 0) : totalCategoryAmt;
       const activeSlicePct = totalCategoryAmt > 0 ? Math.round((activeSliceAmt / totalCategoryAmt) * 100) : 0;
       const visibleEntries = selectedPieCategory ? sorted.filter(i => (i.category || '雜資') === selectedPieCategory) : sorted;
-      const hasCapsules = receivableEntries.length > 0 || payableEntries.length > 0 || netSettlementEntries.length > 0 || giftedAmt > 0 || publicPoolShareAmt > 0;
 
       container.innerHTML = `
         <div class="space-y-3.5 pb-6">
           ${renderLedgerBookSwitcherBar()}
 
           <div class="sticky top-[94px] z-20 rounded-2xl bg-gradient-to-r from-[#EBF2F5] via-[#F9FAFB] to-[#F9EFEA] border border-[#D4DFDD] px-4 py-3 shadow-sm space-y-2">
-            <div class="grid grid-cols-3 gap-2 items-center">
+            <div class="grid grid-cols-3 gap-2 items-start">
               <div>
                 <div class="text-[10.5px] font-extrabold text-lagoonDark whitespace-nowrap">實際花費</div>
-                <div class="text-base sm:text-xl font-black tracking-tight text-ink mt-0.5">${formatDisplayAmount(myNetAmt)}</div>
+                <div class="text-sm sm:text-lg font-black tracking-tight text-ink mt-0.5 leading-tight">${netSummary.main}</div>
+                ${netSummary.sub ? `<div class="text-[10.5px] font-extrabold text-lagoonDark mt-0.5">${netSummary.sub}</div>` : ''}
               </div>
               <div class="text-center border-x border-black/5 px-1">
                 <div class="text-[10.5px] font-extrabold text-emerald-700 whitespace-nowrap">待收款</div>
-                <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">${formatDisplayAmount(receivableAmt)}</div>
+                <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5 leading-tight">${recSummary.main}</div>
+                ${recSummary.sub ? `<div class="text-[10.5px] font-extrabold text-emerald-700/85 mt-0.5">${recSummary.sub}</div>` : ''}
               </div>
               <div class="text-right">
                 <div class="text-[10.5px] font-extrabold text-coralDark whitespace-nowrap">我的欠款</div>
-                <div class="text-sm sm:text-base font-black text-coralDark mt-0.5">${formatDisplayAmount(myDebtAmt)}</div>
+                <div class="text-sm sm:text-base font-black text-coralDark mt-0.5 leading-tight">${debtSummary.main}</div>
+                ${debtSummary.sub ? `<div class="text-[10.5px] font-extrabold text-coralDark/85 mt-0.5">${debtSummary.sub}</div>` : ''}
               </div>
             </div>
-            ${hasCapsules ? `
+            ${currencyPills.length > 0 ? `
               <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
-                ${publicPoolShareAmt > 0 ? `
-                  <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">含公費分攤 ${formatDisplayAmount(publicPoolShareAmt)}</span>
-                ` : ''}
-                ${receivableEntries.map(([fn, v]) => {
-                  const targetFilter = fn === '未指定對象' ? '__UNSPECIFIED__' : fn;
-                  return `<button type="button" onclick="ledgerFriendFilter = ledgerFriendFilter === '${targetFilter.replace(/'/g, "\\'")}' ? 'ALL' : '${targetFilter.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${fn}欠我 ${formatDisplayAmount(v)}${fn === '未指定對象' ? ' (點此查看)' : ''}</button>`;
+                ${currencyPills.map(p => {
+                  if (p.type === 'rec') {
+                    return `<button type="button" onclick="ledgerFriendFilter = ledgerFriendFilter === '${p.filter.replace(/'/g, "\\'")}' ? 'ALL' : '${p.filter.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${p.html}</button>`;
+                  }
+                  if (p.type === 'debt') {
+                    return `<button type="button" onclick="ledgerFriendFilter = ledgerFriendFilter === '${p.filter.replace(/'/g, "\\'")}' ? 'ALL' : '${p.filter.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-full bg-coralSoft border border-coral/30 text-coralDark text-[11px] font-extrabold whitespace-nowrap shrink-0">${p.html}</button>`;
+                  }
+                  if (p.type === 'net') {
+                    return `<span class="px-2.5 py-1 rounded-full bg-ink text-white text-[11px] font-extrabold whitespace-nowrap shrink-0">${p.html}</span>`;
+                  }
+                  if (p.type === 'pub') {
+                    return `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${p.html}</span>`;
+                  }
+                  return `<span class="px-2.5 py-1 rounded-full bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold whitespace-nowrap shrink-0">${p.html}</span>`;
                 }).join('')}
-                ${payableEntries.map(([fn, v]) => {
-                  const targetFilter = fn === '未指定對象' ? '__UNSPECIFIED__' : fn;
-                  return `<button type="button" onclick="ledgerFriendFilter = ledgerFriendFilter === '${targetFilter.replace(/'/g, "\\'")}' ? 'ALL' : '${targetFilter.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-full bg-coralSoft border border-coral/30 text-coralDark text-[11px] font-extrabold whitespace-nowrap shrink-0">我欠${fn} ${formatDisplayAmount(v)}${fn === '未指定對象' ? ' (點此查看)' : ''}</button>`;
-                }).join('')}
-                ${netSettlementEntries.map(([fn, net]) => `
-                  <span class="px-2.5 py-1 rounded-full bg-ink text-white text-[11px] font-extrabold whitespace-nowrap shrink-0">淨額：${net > 0 ? `${fn}給我 ${formatDisplayAmount(net)}` : `我給${fn} ${formatDisplayAmount(Math.abs(net))}`}</span>
-                `).join('')}
-                ${giftedAmt > 0 ? `
-                  <span class="px-2.5 py-1 rounded-full bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold whitespace-nowrap shrink-0">請客/贈與 ${formatDisplayAmount(giftedAmt)}</span>
-                ` : ''}
               </div>
             ` : ''}
           </div>
@@ -2900,8 +3169,8 @@
                 ${selectedPieCategory ? `<button onclick="selectedPieCategory=null; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold shrink-0">清除篩選 (${selectedPieCategory})</button>` : ''}
               </div>
               <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline shrink-0">
-                <button onclick="setLedgerDisplayCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
-                <button onclick="setLedgerDisplayCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
+                <button onclick="setLedgerDisplayCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">折合披索</button>
+                <button onclick="setLedgerDisplayCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">折合台幣</button>
               </div>
             </div>
 
@@ -2911,7 +3180,7 @@
               <div class="relative w-48 h-48 sm:w-52 sm:h-52 mx-auto">
                 <canvas id="ledgerCategoryChart"></canvas>
                 <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-                  <div class="text-[10.5px] font-bold text-muted">${selectedPieCategory || '篩選總支出'}</div>
+                  <div class="text-[10.5px] font-bold text-muted">${selectedPieCategory || '折合總支出'}</div>
                   <div class="text-base sm:text-lg font-black text-ink leading-tight mt-0.5">${formatDisplayAmount(activeSliceAmt)}</div>
                   <div class="text-[11px] font-extrabold text-lagoonDark mt-0.5">${activeSlicePct}%</div>
                 </div>
@@ -2943,6 +3212,7 @@
               const ownerType = item.ownerType || '自己支付';
               const showFriendTag = !['自己支付', '公費分攤'].includes(ownerType) && (item.friendName || '').trim();
               const isLockedTwd = item.nativeCurrency === 'TWD' && typeof item.amountTwd === 'number';
+              const priceFmt = formatNativeWithSubConverted(item);
               const ownerBadgeClass =
                 ownerType === '幫朋友代墊' || ownerType === '自己先付' || ownerType === 'AA平分'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -2960,15 +3230,16 @@
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${ownerBadgeClass}">${ownerType}${showFriendTag ? ` · ${item.friendName.trim()}` : ''}</span>
                         <span class="px-2 py-0.5 rounded-md bg-canvas text-[10px] font-bold text-muted">${item.category || '雜資'}</span>
-                        ${isLockedTwd ? `<span class="px-1.5 py-0.5 rounded-md bg-lagoonSoft/70 text-[9.5px] font-extrabold text-lagoonDark">台幣原價</span>` : ''}
+                        ${isLockedTwd ? `<span class="px-1.5 py-0.5 rounded-md bg-lagoonSoft/70 text-[9.5px] font-extrabold text-lagoonDark">台幣</span>` : `<span class="px-1.5 py-0.5 rounded-md bg-coralSoft/70 text-[9.5px] font-extrabold text-coralDark">披索</span>`}
                       </div>
                       <div class="text-[11px] font-mono text-muted">${item.date || ''} ${item.time || ''}</div>
                       <h4 class="text-sm font-extrabold text-ink leading-snug">${item.title || '未命名消費'}</h4>
                       ${item.note ? `<p class="text-xs text-muted leading-relaxed">${item.note}</p>` : ''}
                     </div>
-                    <div class="text-right shrink-0 space-y-1.5">
-                      <div class="text-sm sm:text-base font-black text-ink">${formatMoney(item.amountPhp, item)}</div>
-                      <div class="flex items-center justify-end gap-1">
+                    <div class="text-right shrink-0 space-y-1">
+                      <div class="text-sm sm:text-base font-black text-ink leading-tight">${priceFmt.primary}</div>
+                      <div class="text-[10.5px] font-bold text-muted leading-none">${priceFmt.secondary}</div>
+                      <div class="flex items-center justify-end gap-1 pt-0.5">
                         <button type="button" onclick="openLedgerFormSheet('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-ink hover:text-lagoonDark" title="編輯">
                           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                         </button>
@@ -3062,26 +3333,39 @@
         return ledgerSortOrder === 'asc' ? ka.localeCompare(kb) : kb.localeCompare(ka);
       });
 
-      let totalDepositAmt = 0;
-      let totalExpenseAmt = 0;
+      let depPhp = 0, depTwd = 0;
+      let expPhp = 0, expTwd = 0;
       const memberContribMap = {};
       const catTotals = {};
 
       filtered.forEach(item => {
-        const amt = getItemNativeAmountInDisplayCurrency(item);
+        const natCur = getItemNativeCurrency(item);
+        const natAmt = getItemNativeAmount(item);
+        const dispAmt = getItemNativeAmountInDisplayCurrency(item);
         const mName = (item.memberName || '').trim() || '未指定成員';
         if ((item.entryType || 'expense') === 'deposit') {
-          totalDepositAmt += amt;
-          memberContribMap[mName] = (memberContribMap[mName] || 0) + amt;
+          if (natCur === 'PHP') depPhp += natAmt; else depTwd += natAmt;
+          if (!memberContribMap[mName]) memberContribMap[mName] = { PHP: 0, TWD: 0 };
+          memberContribMap[mName][natCur] += natAmt;
         } else {
-          totalExpenseAmt += amt;
+          if (natCur === 'PHP') expPhp += natAmt; else expTwd += natAmt;
           const cat = item.category || '公費支出';
-          catTotals[cat] = (catTotals[cat] || 0) + amt;
+          catTotals[cat] = (catTotals[cat] || 0) + dispAmt;
         }
       });
 
-      const balanceAmt = totalDepositAmt - totalExpenseAmt;
-      const contribEntries = Object.entries(memberContribMap).filter(([, v]) => Math.abs(v) > 0.5);
+      const balPhp = depPhp - expPhp;
+      const balTwd = depTwd - expTwd;
+      const depSummary = formatDualCurrencySummary(depPhp, depTwd);
+      const expSummary = formatDualCurrencySummary(expPhp, expTwd);
+      const balSummary = formatDualCurrencySummary(balPhp, balTwd);
+
+      const contribPills = [];
+      Object.entries(memberContribMap).forEach(([mn, byCur]) => {
+        if (byCur.PHP > 0.5) contribPills.push(`${mn} 繳 ₱${Math.round(byCur.PHP).toLocaleString()}`);
+        if (byCur.TWD > 0.5) contribPills.push(`${mn} 繳 NT$${Math.round(byCur.TWD).toLocaleString()}`);
+      });
+
       const totalCatAmt = Object.values(catTotals).reduce((s, v) => s + v, 0);
       const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
       if (selectedPublicPieCategory && !catTotals[selectedPublicPieCategory]) selectedPublicPieCategory = null;
@@ -3093,31 +3377,33 @@
         : sorted;
       const months = Array.from(new Set(all.map(i => (i.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
       const unsyncedExpenseCount = all.filter(i => (i.entryType || 'expense') === 'expense' && !i.syncedToPersonal).length;
-      const totalUnsyncedItems = all.filter(i => !i.syncedToMembers).length;
 
       container.innerHTML = `
         <div class="space-y-3.5 pb-6">
           ${renderLedgerBookSwitcherBar()}
 
           <div class="sticky top-[94px] z-20 rounded-2xl bg-gradient-to-r from-[#F9EFEA] via-[#FFFFFF] to-[#EBF2F5] border border-[#E2D3C8] px-4 py-3 shadow-sm space-y-2">
-            <div class="grid grid-cols-3 gap-2 items-center">
+            <div class="grid grid-cols-3 gap-2 items-start">
               <div>
                 <div class="text-[10.5px] font-extrabold text-emerald-700 whitespace-nowrap">公費總存入</div>
-                <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">${formatDisplayAmount(totalDepositAmt)}</div>
+                <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5 leading-tight">${depSummary.main}</div>
+                ${depSummary.sub ? `<div class="text-[10.5px] font-extrabold text-emerald-700/85 mt-0.5">${depSummary.sub}</div>` : ''}
               </div>
               <div class="text-center border-x border-black/5 px-1">
                 <div class="text-[10.5px] font-extrabold text-coralDark whitespace-nowrap">公費已花費</div>
-                <div class="text-sm sm:text-base font-black text-coralDark mt-0.5">${formatDisplayAmount(totalExpenseAmt)}</div>
+                <div class="text-sm sm:text-base font-black text-coralDark mt-0.5 leading-tight">${expSummary.main}</div>
+                ${expSummary.sub ? `<div class="text-[10.5px] font-extrabold text-coralDark/85 mt-0.5">${expSummary.sub}</div>` : ''}
               </div>
               <div class="text-right">
                 <div class="text-[10.5px] font-extrabold text-lagoonDark whitespace-nowrap">剩餘餘額</div>
-                <div class="text-base sm:text-xl font-black tracking-tight ${balanceAmt < 0 ? 'text-red-600' : 'text-ink'} mt-0.5">${formatDisplayAmount(balanceAmt)}</div>
+                <div class="text-sm sm:text-lg font-black tracking-tight ${(balPhp < 0 || balTwd < 0) ? 'text-red-600' : 'text-ink'} mt-0.5 leading-tight">${balSummary.main}</div>
+                ${balSummary.sub ? `<div class="text-[10.5px] font-extrabold text-lagoonDark mt-0.5">${balSummary.sub}</div>` : ''}
               </div>
             </div>
-            ${contribEntries.length > 0 ? `
+            ${contribPills.length > 0 ? `
               <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
-                ${contribEntries.map(([mn, v]) => `
-                  <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${mn} 繳 ${formatDisplayAmount(v)}</span>
+                ${contribPills.map(txt => `
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold whitespace-nowrap shrink-0">${txt}</span>
                 `).join('')}
               </div>
             ` : ''}
@@ -3141,15 +3427,12 @@
 
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="inline-flex p-0.5 rounded-xl bg-white hairline">
-              <button onclick="setLedgerDisplayCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">披索 PHP</button>
-              <button onclick="setLedgerDisplayCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">台幣 TWD</button>
+              <button onclick="setLedgerDisplayCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">折合披索</button>
+              <button onclick="setLedgerDisplayCurrency('TWD')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">折合台幣</button>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               ${unsyncedExpenseCount > 0 ? `
                 <button onclick="syncAllPublicExpensesToPersonal()" class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold shrink-0">一鍵分攤計入個人帳 (${unsyncedExpenseCount})</button>
-              ` : ''}
-              ${totalUnsyncedItems > 0 && userProfiles.length > 1 ? `
-                <button onclick="syncAllPublicItemsToOtherUsers()" class="px-3 py-1.5 rounded-full bg-lagoonSoft text-lagoonDark border border-lagoon/30 text-xs font-extrabold shrink-0">同步公帳給所有成員</button>
               ` : ''}
               <button onclick="openPublicLedgerFormSheet('', 'deposit')" class="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold shrink-0">+ 存入公費</button>
               <button onclick="ledgerSortOrder = ledgerSortOrder === 'asc' ? 'desc' : 'asc'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full bg-white hairline text-xs font-extrabold text-ink shrink-0">
@@ -3167,7 +3450,7 @@
               <div class="relative w-44 h-44 mx-auto">
                 <canvas id="publicLedgerCategoryChart"></canvas>
                 <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-                  <div class="text-[10px] font-bold text-muted">${selectedPublicPieCategory || '公費總支出'}</div>
+                  <div class="text-[10px] font-bold text-muted">${selectedPublicPieCategory || '折合公費支出'}</div>
                   <div class="text-base font-black text-ink leading-tight mt-0.5">${formatDisplayAmount(activeSliceAmt)}</div>
                   <div class="text-[11px] font-extrabold text-coralDark mt-0.5">${activeSlicePct}%</div>
                 </div>
@@ -3202,7 +3485,9 @@
                 ? item.participants
                 : [item.memberName || activeUserName];
               const splitCount = Math.max(1, Number(item.splitCount) || participants.length || 2);
-              const myShareDisp = Math.round((getItemNativeAmountInDisplayCurrency(item) / splitCount) * 100) / 100;
+              const natCur = getItemNativeCurrency(item);
+              const myShareNat = Math.round((getItemNativeAmount(item) / splitCount) * 100) / 100;
+              const priceFmt = formatNativeWithSubConverted(item);
               return `
                 <div class="app-card p-3.5 space-y-2">
                   <div class="flex items-start justify-between gap-2">
@@ -3218,20 +3503,21 @@
                       ${item.note ? `<p class="text-xs text-muted leading-relaxed">${item.note}</p>` : ''}
                       ${!isDeposit ? `
                         <div class="pt-1 flex flex-wrap items-center gap-2">
-                          <span class="text-[11px] font-extrabold text-lagoonDark">每人分攤 ${formatDisplayAmount(myShareDisp)}（共 ${splitCount} 人）</span>
+                          <span class="text-[11px] font-extrabold text-lagoonDark">每人分攤 ${formatCurrencyValue(myShareNat, natCur)}（共 ${splitCount} 人）</span>
                           ${item.syncedToPersonal ? `
                             <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-extrabold">✓ 已計入個人帳</span>
                           ` : `
                             <button type="button" onclick="syncSinglePublicExpenseToPersonal('${item.id}')" class="px-2.5 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10.5px] font-extrabold hover:bg-lagoonDark hover:text-white transition">
-                              + 計入各自分攤個人帳 (${formatDisplayAmount(myShareDisp)})
+                              + 計入各自分攤個人帳 (${formatCurrencyValue(myShareNat, natCur)})
                             </button>
                           `}
                         </div>
                       ` : ''}
                     </div>
-                    <div class="text-right shrink-0 space-y-1.5">
-                      <div class="text-sm sm:text-base font-black ${isDeposit ? 'text-emerald-700' : 'text-ink'}">${isDeposit ? '+' : '-'}${formatMoney(item.amountPhp, item)}</div>
-                      <div class="flex items-center justify-end gap-1">
+                    <div class="text-right shrink-0 space-y-1">
+                      <div class="text-sm sm:text-base font-black ${isDeposit ? 'text-emerald-700' : 'text-ink'} leading-tight">${isDeposit ? '+' : '-'}${priceFmt.primary}</div>
+                      <div class="text-[10.5px] font-bold text-muted leading-none">${priceFmt.secondary}</div>
+                      <div class="flex items-center justify-end gap-1 pt-0.5">
                         <button type="button" onclick="openPublicLedgerFormSheet('${item.id}')" class="p-1.5 rounded-lg bg-canvas text-ink hover:text-lagoonDark" title="編輯">
                           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                         </button>
@@ -3347,10 +3633,7 @@
     async function syncPublicItemToTargetUserVault(targetUser, pubItem, wantPersonalShare = false) {
       if (!targetUser || targetUser === activeUserName || !userProfiles.includes(targetUser)) return false;
       const targetKey = getVaultStorageKeyForUser(targetUser);
-      const rawVault = await LocalDB.get(targetKey);
-      const targetVault = rawVault ? { ...DEFAULT_PRIVATE_VAULT, ...rawVault } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
-      if (!Array.isArray(targetVault.publicLedger)) targetVault.publicLedger = [];
-      if (!Array.isArray(targetVault.ledger)) targetVault.ledger = [];
+      const targetVault = await getOrLoadUserVault(targetUser);
 
       const clonedPub = { ...JSON.parse(JSON.stringify(pubItem)), syncedToPersonal: wantPersonalShare, syncedToMembers: true };
       const pIdx = targetVault.publicLedger.findIndex(p => p.id === pubItem.id);
@@ -3387,6 +3670,7 @@
 
       targetVault.updatedAt = new Date().toISOString();
       await LocalDB.set(targetKey, targetVault);
+      dirtyOtherUsersSet.add(targetUser);
       return true;
     }
 
@@ -3497,7 +3781,7 @@
       if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       const existing = editId ? privateVault.publicLedger.find(i => i.id === editId) : null;
       const rate = getEffectivePhpToTwdRate();
-      ledgerInputCurrency = existing ? (existing.nativeCurrency || ledgerDisplayCurrency || 'PHP') : (ledgerDisplayCurrency || 'PHP');
+      ledgerInputCurrency = existing ? (existing.nativeCurrency || 'PHP') : 'PHP';
       const initialAmount = existing
         ? (ledgerInputCurrency === 'TWD'
             ? (typeof existing.amountTwd === 'number' ? existing.amountTwd : Math.round((Number(existing.amountPhp) || 0) * rate))
@@ -3730,7 +4014,7 @@
       const syncedNames = participants.filter(p => p !== activeUserName && userProfiles.includes(p));
       showToast(
         wantSyncPersonal
-          ? (syncedNames.length > 0 ? `已儲存並同步帶入 ${activeUserName}、${syncedNames.join('、')} 的個人帳！` : '已儲存公帳並同步分攤至個人帳！')
+          ? (syncedNames.length > 0 ? `已儲存並自動同步給 ${activeUserName}、${syncedNames.join('、')}！` : '已儲存公帳並同步分攤至個人帳！')
           : (editId ? '已更新公帳紀錄' : '已新增一筆公帳紀錄')
       );
     }
@@ -3740,6 +4024,15 @@
       privateVault.publicLedger = (privateVault.publicLedger || []).filter(i => i.id !== id);
       privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
       privateVault.deletedIds.push(id, 'pubshare-' + id);
+      for (const u of userProfiles) {
+        if (u === activeUserName) continue;
+        const uVault = await getOrLoadUserVault(u);
+        uVault.publicLedger = (uVault.publicLedger || []).filter(i => i.id !== id);
+        uVault.ledger = (uVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
+        uVault.deletedIds.push(id, 'pubshare-' + id);
+        await LocalDB.set(getVaultStorageKeyForUser(u), uVault);
+        dirtyOtherUsersSet.add(u);
+      }
       await persistPrivateVault();
       renderMainWorkspace();
       lucide.createIcons();
@@ -3767,9 +4060,9 @@
         return;
       }
       if (ledgerInputCurrency === 'TWD') {
-        box.textContent = `鎖定台幣原價 NT$${Math.round(val).toLocaleString()}（約 ₱${Math.round(val / rate).toLocaleString()} PHP）`;
+        box.textContent = `以台幣 NT$${Math.round(val).toLocaleString()} 記帳（約 ₱${Math.round(val / rate).toLocaleString()} PHP）`;
       } else {
-        box.textContent = `鎖定披索原價 ₱${Math.round(val).toLocaleString()}（約 NT$${Math.round(val * rate).toLocaleString()} TWD）`;
+        box.textContent = `以披索 ₱${Math.round(val).toLocaleString()} 記帳（約 NT$${Math.round(val * rate).toLocaleString()} TWD）`;
       }
     }
 
@@ -3815,8 +4108,8 @@
       const prefs = getLastLedgerPrefs();
       const rate = getEffectivePhpToTwdRate();
       ledgerInputCurrency = existing
-        ? (existing.nativeCurrency || ledgerDisplayCurrency || 'PHP')
-        : (prefs.inputCurrency || ledgerDisplayCurrency || 'PHP');
+        ? (existing.nativeCurrency || 'PHP')
+        : (prefs.inputCurrency || 'PHP');
       const initialAmount = existing
         ? (ledgerInputCurrency === 'TWD'
             ? (typeof existing.amountTwd === 'number' ? existing.amountTwd : Math.round((Number(existing.amountPhp) || 0) * rate))
@@ -3843,7 +4136,7 @@
 
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <label class="text-xs font-bold text-muted">金額 *（選 TWD 會永久鎖定台幣原價）</label>
+              <label class="text-xs font-bold text-muted">金額 *（依選擇幣別顯示與計算欠款）</label>
               <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline">
                 <button type="button" id="ledgerCurPhpBtn" onclick="setLedgerInputCurrency('PHP')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${ledgerInputCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">PHP ₱</button>
                 <button type="button" id="ledgerCurTwdBtn" onclick="setLedgerInputCurrency('TWD')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${ledgerInputCurrency === 'TWD' ? 'bg-lagoonDark text-white' : 'text-muted'}">TWD NT$</button>
@@ -3902,7 +4195,7 @@
             </div>
 
             <div id="ledgerFriendWrap" class="${['自己支付', '公費分攤'].includes(curOwner) ? 'hidden' : ''}">
-              <label class="block text-xs font-bold text-muted mb-1">對象（有填寫共同對象才會自動連動到對方帳本）</label>
+              <label class="block text-xs font-bold text-muted mb-1">對象（有填寫共同對象會自動即時同步到對方帳本）</label>
               ${renderComboInput({ id: 'ledgerFriendInp', name: 'friendName', value: curFriend, placeholder: '輸入或選擇對象（選填）...', options: friends, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
@@ -3932,10 +4225,7 @@
       if (['自己支付', '公費分攤'].includes(entry.ownerType)) return false;
 
       const friendKey = getVaultStorageKeyForUser(friendName);
-      const rawFriendVault = await LocalDB.get(friendKey);
-      if (!rawFriendVault) return false;
-      const friendVault = { ...DEFAULT_PRIVATE_VAULT, ...rawFriendVault };
-      if (!Array.isArray(friendVault.ledger)) friendVault.ledger = [];
+      const friendVault = await getOrLoadUserVault(friendName);
 
       const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
       const linkedId = 'link-' + baseOriginId;
@@ -3975,7 +4265,9 @@
         return i.id !== linkedId && !(String(i.id).startsWith('link-') && iBase === baseOriginId);
       });
       friendVault.ledger.push(linkedEntry);
+      friendVault.updatedAt = new Date().toISOString();
       await LocalDB.set(friendKey, friendVault);
+      dirtyOtherUsersSet.add(friendName);
       return true;
     }
 
@@ -4136,7 +4428,7 @@
       closeBottomSheet();
       renderMainWorkspace();
       lucide.createIcons();
-      showToast(syncedToFriend ? `已儲存並自動代入「${friendName}」帳本！` : (editId ? '已更新帳務明細' : '已新增一筆帳務'));
+      showToast(syncedToFriend ? `已儲存並即時同步至「${friendName}」帳本！` : (editId ? '已更新帳務明細' : '已新增一筆帳務'));
     }
 
     async function deleteLedgerItem(id) {
@@ -4148,6 +4440,20 @@
         if (pubItem) pubItem.syncedToPersonal = false;
       }
       privateVault.deletedIds.push(id);
+      if (!String(id).startsWith('link-')) {
+        const linkedId = 'link-' + id;
+        for (const u of userProfiles) {
+          if (u === activeUserName) continue;
+          const uVault = await getOrLoadUserVault(u);
+          const before = (uVault.ledger || []).length;
+          uVault.ledger = (uVault.ledger || []).filter(i => i.id !== linkedId);
+          if (uVault.ledger.length !== before) {
+            uVault.deletedIds.push(linkedId);
+            await LocalDB.set(getVaultStorageKeyForUser(u), uVault);
+            dirtyOtherUsersSet.add(u);
+          }
+        }
+      }
       await persistPrivateVault();
       renderMainWorkspace();
       lucide.createIcons();
@@ -7658,7 +7964,7 @@
           <div class="app-card p-5 space-y-3">
             <div>
               <h3 class="text-base font-extrabold text-ink">跨使用者條件式代入與自動同步</h3>
-              <p class="text-xs text-muted mt-1 leading-relaxed">從其他建立的使用者帳號中，依條件選擇性匯入課表、單字、航班接送、美食地圖、分帳紀錄或公帳。</p>
+              <p class="text-xs text-muted mt-1 leading-relaxed">所有共同分帳與公帳已自動即時同步給所有使用者；若需要手動複製對方的課表、單字、航班或美食地圖，可由此一鍵代入。</p>
             </div>
             <button type="button" onclick="openCrossUserImportSheet()" class="w-full py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">
               開啟條件式代入與同步設定
@@ -7707,7 +8013,7 @@
           <div class="app-card p-5 space-y-4">
             <div>
               <h3 class="text-base font-extrabold text-ink">GitHub Gist 雲端同步</h3>
-              <p class="text-xs text-muted mt-1 leading-relaxed">填入 Token 與 Gist ID 即可跨裝置同步，金鑰僅存於本機。</p>
+              <p class="text-xs text-muted mt-1 leading-relaxed">填入 Token 與 Gist ID 即可跨裝置同步，金鑰僅存於本機（離線時自動讀取本機快取，連線後秒速同步）。</p>
             </div>
             <form onsubmit="saveSyncSettings(event)" class="space-y-3.5">
               <div>
@@ -7799,20 +8105,19 @@
       privateVault.settings.usdToTwd = usdToTwd;
       privateVault.settings.usdToPhp = usdToPhp;
       privateVault.settings.phpToTwd = phpToTwd;
-      await persistPrivateVault();
 
       for (const u of userProfiles) {
         if (u === activeUserName) continue;
         const uKey = getVaultStorageKeyForUser(u);
-        const rawU = await LocalDB.get(uKey);
-        if (rawU) {
-          if (!rawU.settings) rawU.settings = {};
-          rawU.settings.usdToTwd = usdToTwd;
-          rawU.settings.usdToPhp = usdToPhp;
-          rawU.settings.phpToTwd = phpToTwd;
-          await LocalDB.set(uKey, rawU);
-        }
+        const uVault = await getOrLoadUserVault(u);
+        if (!uVault.settings) uVault.settings = {};
+        uVault.settings.usdToTwd = usdToTwd;
+        uVault.settings.usdToPhp = usdToPhp;
+        uVault.settings.phpToTwd = phpToTwd;
+        await LocalDB.set(uKey, uVault);
+        dirtyOtherUsersSet.add(u);
       }
+      await persistPrivateVault();
       showToast('已更新並同步所有使用者的換匯成本與雙幣匯率');
     }
 
@@ -7859,6 +8164,7 @@
       lucide.createIcons();
       if (token && gistId) {
         await smartSyncPrivateVault(false);
+        startFastMultiUserCloudPolling();
       } else {
         showToast('已儲存設定');
       }
@@ -8374,6 +8680,7 @@
           renderAppShell();
           lucide.createIcons();
         }).catch(() => {});
+        startFastMultiUserCloudPolling();
       }
     }
 
