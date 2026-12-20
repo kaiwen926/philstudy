@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -2726,10 +2727,14 @@
         return;
       }
 
+      if (cleanupDuplicateLinkedLedgerEntries()) {
+        persistPrivateVault().catch(() => {});
+      }
+
       const all = privateVault.ledger || [];
       const schoolStart = privateVault.schoolProfile?.startDate || '2026-07-05';
       const months = Array.from(new Set(all.map(i => (i.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
-      const friends = Array.from(new Set([...(privateVault.customLists.memorizedFriends || []), ...all.map(i => i.friendName).filter(Boolean)]));
+      const friends = Array.from(new Set([...(privateVault.customLists.memorizedFriends || []), ...all.map(i => i.friendName).filter(Boolean)])).filter(f => f !== activeUserName);
 
       const filtered = all.filter(item => {
         if (ledgerMonthFilter !== 'ALL' && !(item.date || '').startsWith(ledgerMonthFilter)) return false;
@@ -3914,6 +3919,7 @@
     }
 
     async function syncLinkedLedgerEntryToFriendUser(entry) {
+      if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-')) return false;
       const friendName = (entry?.friendName || '').trim();
       if (!friendName || friendName === activeUserName || !userProfiles.includes(friendName)) return false;
       if (['自己支付', '公費分攤'].includes(entry.ownerType)) return false;
@@ -3923,7 +3929,8 @@
       const friendVault = { ...DEFAULT_PRIVATE_VAULT, ...rawFriendVault };
       if (!Array.isArray(friendVault.ledger)) friendVault.ledger = [];
 
-      const linkedId = 'link-' + entry.id;
+      const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
+      const linkedId = 'link-' + baseOriginId;
       const mirrorMap = {
         'AA平分': '別人先付',
         '幫朋友代墊': '別人先付',
@@ -3952,11 +3959,57 @@
         photos: entry.photos ? [...entry.photos] : [],
         updatedAt: new Date().toISOString()
       };
-      const idx = friendVault.ledger.findIndex(i => i.id === linkedId);
-      if (idx >= 0) friendVault.ledger[idx] = linkedEntry;
-      else friendVault.ledger.push(linkedEntry);
+      friendVault.ledger = friendVault.ledger.filter(i => {
+        if (!i || !i.id) return false;
+        const iBase = String(i.id).replace(/^(link-)+/, '');
+        return i.id !== linkedId && !(String(i.id).startsWith('link-') && iBase === baseOriginId);
+      });
+      friendVault.ledger.push(linkedEntry);
       await LocalDB.set(friendKey, friendVault);
       return true;
+    }
+
+    function cleanupDuplicateLinkedLedgerEntries() {
+      if (!privateVault || !Array.isArray(privateVault.ledger)) return false;
+      const beforeLen = privateVault.ledger.length;
+      const seenOriginIds = new Set();
+      const seenFingerprints = new Set();
+      const cleaned = [];
+
+      privateVault.ledger.forEach(item => {
+        if (!item || !item.id) return;
+        const idStr = String(item.id);
+        if (idStr.startsWith('link-link-')) {
+          item.id = 'link-' + idStr.replace(/^(link-)+/, '');
+        }
+        if ((item.friendName || '').trim() === activeUserName) {
+          item.friendName = '';
+          if (item.ownerType === '朋友請客/贈與' && idStr.startsWith('link-')) {
+            const matchFrom = (item.note || '').match(/由\s+(.+?)\s+帳務自動連動/);
+            if (matchFrom && matchFrom[1] && matchFrom[1] !== activeUserName) {
+              item.friendName = matchFrom[1];
+            }
+          }
+        }
+        if (String(item.id).startsWith('link-')) {
+          const baseOrigin = String(item.id).replace(/^(link-)+/, '');
+          const fp = `${(item.title || '').trim()}|${item.amountPhp}|${item.date || ''}|${item.time || ''}`;
+          if (seenOriginIds.has(baseOrigin) || seenFingerprints.has(fp)) {
+            return;
+          }
+          seenOriginIds.add(baseOrigin);
+          seenFingerprints.add(fp);
+        } else {
+          seenOriginIds.add(String(item.id));
+        }
+        cleaned.push(item);
+      });
+
+      if (cleaned.length !== beforeLen) {
+        privateVault.ledger = cleaned;
+        return true;
+      }
+      return false;
     }
 
     function pressLedgerCalcKey(key) {
@@ -8241,7 +8294,7 @@
       if (!privateVault.timetablePeriods) privateVault.timetablePeriods = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.timetablePeriods));
       if (!privateVault.scheduleGrid) privateVault.scheduleGrid = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.scheduleGrid));
       ensureMultiWeekSchedule();
-
+      cleanupDuplicateLinkedLedgerEntries();
       const storedTrips = await LocalDB.get('trips_map');
       tripsMap = storedTrips && typeof storedTrips === 'object' ? storedTrips : {};
 
