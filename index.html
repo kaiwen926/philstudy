@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -24,122 +25,20 @@
   <!-- Leaflet for Multi-Pin Google Map Tiles -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Tesseract.js for Local Schedule OCR -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <!-- Luxury Architectural Island Crest Icon Setup -->
   <script>
     (function setupLuxuryIslandCrest() {
       try {
-        function renderCrestPng(size) {
-          const c = document.createElement('canvas');
-          c.width = size;
-          c.height = size;
-          const ctx = c.getContext('2d');
-          const s = size / 512;
-          ctx.scale(s, s);
-
-          const bg = ctx.createLinearGradient(0, 0, 512, 512);
-          bg.addColorStop(0, '#09151E');
-          bg.addColorStop(0.5, '#11293A');
-          bg.addColorStop(1, '#1E465C');
-          ctx.fillStyle = bg;
-          ctx.fillRect(0, 0, 512, 512);
-
-          const glow = ctx.createRadialGradient(256, 195, 10, 256, 195, 220);
-          glow.addColorStop(0, 'rgba(247, 212, 181, 0.34)');
-          glow.addColorStop(0.55, 'rgba(212, 138, 106, 0.12)');
-          glow.addColorStop(1, 'rgba(9, 21, 30, 0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, 512, 512);
-
-          ctx.strokeStyle = 'rgba(243, 214, 189, 0.42)';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.roundRect(24, 24, 464, 464, 98);
-          ctx.stroke();
-
-          ctx.strokeStyle = 'rgba(243, 214, 189, 0.18)';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.roundRect(36, 36, 440, 440, 88);
-          ctx.stroke();
-
-          ctx.strokeStyle = 'rgba(243, 214, 189, 0.32)';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(256, 232, 138, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.fillStyle = '#F7D4B5';
-          ctx.beginPath();
-          ctx.moveTo(256, 76);
-          ctx.lineTo(262, 90);
-          ctx.lineTo(276, 94);
-          ctx.lineTo(262, 98);
-          ctx.lineTo(256, 112);
-          ctx.lineTo(250, 98);
-          ctx.lineTo(236, 94);
-          ctx.lineTo(250, 90);
-          ctx.closePath();
-          ctx.fill();
-
-          const sun = ctx.createLinearGradient(220, 145, 292, 215);
-          sun.addColorStop(0, '#FBE2C8');
-          sun.addColorStop(1, '#D48A6A');
-          ctx.fillStyle = sun;
-          ctx.beginPath();
-          ctx.arc(256, 182, 36, 0, Math.PI * 2);
-          ctx.fill();
-
-          const peak = ctx.createLinearGradient(135, 200, 375, 285);
-          peak.addColorStop(0, '#4E7B91');
-          peak.addColorStop(1, '#7CA6B8');
-          ctx.fillStyle = peak;
-          ctx.beginPath();
-          ctx.moveTo(132, 278);
-          ctx.quadraticCurveTo(204, 192, 258, 252);
-          ctx.quadraticCurveTo(312, 206, 380, 278);
-          ctx.closePath();
-          ctx.fill();
-
-          const wave = ctx.createLinearGradient(125, 268, 388, 336);
-          wave.addColorStop(0, '#FAF6F0');
-          wave.addColorStop(1, '#E6DDD0');
-          ctx.fillStyle = wave;
-          ctx.beginPath();
-          ctx.moveTo(124, 276);
-          ctx.quadraticCurveTo(196, 254, 258, 278);
-          ctx.quadraticCurveTo(320, 300, 388, 274);
-          ctx.quadraticCurveTo(344, 332, 256, 332);
-          ctx.quadraticCurveTo(168, 332, 124, 276);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.textAlign = 'center';
-          ctx.fillStyle = '#F7D4B5';
-          ctx.font = '700 34px "Instrument Serif", Georgia, serif';
-          ctx.fillText('PHILSTUDY', 256, 418);
-
-          ctx.fillStyle = 'rgba(243, 214, 189, 0.65)';
-          ctx.font = '700 13px "Inter", sans-serif';
-          ctx.fillText('I S L A N D   E D I T I O N', 256, 444);
-
-          return c.toDataURL('image/png');
-        }
-
-        const icon192 = renderCrestPng(192);
-        const icon512 = renderCrestPng(512);
-
         const linkIcon = document.createElement('link');
         linkIcon.rel = 'icon';
         linkIcon.type = 'image/png';
-        linkIcon.href = icon192;
+        linkIcon.href = './icon.png';
         document.head.appendChild(linkIcon);
 
         const appleIcon = document.createElement('link');
         appleIcon.rel = 'apple-touch-icon';
-        appleIcon.href = icon512;
+        appleIcon.href = './icon.png';
         document.head.appendChild(appleIcon);
 
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
@@ -6479,13 +6378,22 @@ ${targetHint}
       const file = input.files?.[0];
       const box = document.getElementById('ocrOutputBox');
       if (!file || !box) return;
-      box.textContent = '正在本機辨識文字中，請稍候...';
+      box.textContent = '正在載入 OCR 引擎並辨識文字，請稍候...';
       try {
+        if (typeof Tesseract === 'undefined') {
+          await new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+          });
+        }
         if (typeof Tesseract !== 'undefined') {
           const res = await Tesseract.recognize(file, 'eng');
           box.textContent = res?.data?.text || '未偵測到清晰文字';
         } else {
-          box.textContent = 'OCR 引擎載入中，請稍後再試。';
+          box.textContent = 'OCR 引擎載入失敗，請確認網路連線。';
         }
       } catch {
         box.textContent = '辨識失敗，請確認照片清晰度。';
