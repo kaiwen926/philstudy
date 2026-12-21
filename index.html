@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -1892,52 +1893,101 @@
       return await Promise.all(arr.map(f => compressSingleImage(f)));
     }
 
-    async function autoGenerateWordDetails(word) {
-      let pos = '';
-      let example = '';
+    async function fetchRealExampleSentences(word, targetPos = '') {
+      const cleanW = (word || '').trim();
+      const lowerW = cleanW.toLowerCase();
+      const found = [];
+
+      // 1. Tatoeba 真實雙語/英文例句語料庫 API（免費免金鑰）
       try {
-        const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
-        if (dictRes.ok) {
-          const data = await dictRes.json();
-          const firstEntry = data?.[0];
-          const firstMeaning = firstEntry?.meanings?.[0];
-          pos = firstMeaning?.partOfSpeech ? `${firstMeaning.partOfSpeech.slice(0, 3)}.` : '';
-          for (const m of (firstEntry?.meanings || [])) {
-            for (const d of (m.definitions || [])) {
-              if (d.example) {
-                example = d.example;
-                break;
-              }
-            }
-            if (example) break;
+        const res = await fetchWithTimeout(
+          `https://tatoeba.org/en/api_v0/search?from=eng&query=${encodeURIComponent(cleanW)}&sort=relevance&page=1`,
+          4200
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const results = data?.results || [];
+          for (const item of results) {
+            const txt = (item.text || '').trim();
+            if (!txt || txt.length < 18 || txt.length > 130) continue;
+            if (!new RegExp(`\\b${lowerW.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(txt)) continue;
+            if (!found.includes(txt)) found.push(txt);
+            if (found.length >= 6) break;
           }
         }
       } catch {}
 
-      if (!example) {
-        example = `I learned how to use "${word}" in my English class today.`;
+      // 2. Wiktionary 英文定義與真實引用例句 API 備援
+      if (found.length < 3) {
+        try {
+          const wkRes = await fetchWithTimeout(
+            `https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(lowerW)}`,
+            3800
+          );
+          if (wkRes.ok) {
+            const wkData = await wkRes.json();
+            const enBlocks = wkData?.en || [];
+            for (const blk of enBlocks) {
+              const blkPos = (blk.partOfSpeech || '').toLowerCase();
+              if (targetPos) {
+                const want = targetPos.toLowerCase().replace('.', '');
+                if (want === 'n' && !blkPos.startsWith('noun')) continue;
+                if (want === 'v' && !blkPos.startsWith('verb')) continue;
+                if (want === 'adj' && !blkPos.startsWith('adj')) continue;
+                if (want === 'adv' && !blkPos.startsWith('adv')) continue;
+              }
+              for (const def of (blk.definitions || [])) {
+                for (const ex of (def.parsedExamples || [])) {
+                  const rawEx = (ex.example || '').replace(/<[^>]+>/g, '').trim();
+                  if (rawEx && rawEx.length >= 15 && rawEx.length <= 135 && !found.includes(rawEx)) {
+                    found.push(rawEx);
+                  }
+                }
+              }
+            }
+          }
+        } catch {}
       }
 
-      let zh = '';
-      let exampleZh = '';
-      try {
-        const zhRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|zh-TW`);
-        if (zhRes.ok) {
-          const zData = await zhRes.json();
-          zh = zData?.responseData?.translatedText || '';
-        }
-        const exZhRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(example)}&langpair=en|zh-TW`);
-        if (exZhRes.ok) {
-          const ezData = await exZhRes.json();
-          exampleZh = ezData?.responseData?.translatedText || '';
-        }
-      } catch {}
+      // 依詞性過濾最適合的句子（例如名詞前面常有 a/an/the/his/her/many，動詞常有 to/will/can/ed/ing）
+      if (targetPos && found.length > 1) {
+        const want = targetPos.toLowerCase().replace('.', '');
+        const esc = lowerW.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const posFiltered = found.filter(s => {
+          if (want === 'n') return new RegExp(`\\b(a|an|the|this|that|his|her|their|our|many|some|one|another|notable)\\s+[a-z]*\\s*${esc}s?\\b`, 'i').test(s) || new RegExp(`\\b${esc}s\\b`, 'i').test(s);
+          if (want === 'v') return new RegExp(`\\b(to|will|would|can|could|should|must|don't|didn't|did)\\s+${esc}\\b`, 'i').test(s) || new RegExp(`\\b${esc}(ed|ing|s)\\b`, 'i').test(s);
+          if (want === 'adj') return new RegExp(`\\b(is|are|was|were|very|so|most|quite|more|a|an|the)\\s+${esc}\\b`, 'i').test(s);
+          if (want === 'adv') return new RegExp(`\\b${esc}\\b`, 'i').test(s);
+          return true;
+        });
+        if (posFiltered.length > 0) return posFiltered;
+      }
 
+      return found;
+    }
+
+    function normalizePosShort(rawPos) {
+      const p = (rawPos || '').toLowerCase().trim();
+      if (!p) return '';
+      if (p.startsWith('noun') || p === 'n' || p === 'n.') return 'n.';
+      if (p.startsWith('verb') || p === 'v' || p === 'v.') return 'v.';
+      if (p.startsWith('adjective') || p.startsWith('adj')) return 'adj.';
+      if (p.startsWith('adverb') || p.startsWith('adv')) return 'adv.';
+      if (p.startsWith('preposition') || p.startsWith('prep')) return 'prep.';
+      if (p.startsWith('conjunction') || p.startsWith('conj')) return 'conj.';
+      if (p.startsWith('pronoun') || p.startsWith('pron')) return 'pron.';
+      if (p.startsWith('phrase') || p.startsWith('phr')) return 'phr.';
+      return p.endsWith('.') ? p : `${p.slice(0, 3)}.`;
+    }
+
+    async function autoGenerateWordDetails(word) {
+      const list = await autoGenerateMultipleWordDetails(word, [], '');
+      const first = list[0] || { pos: '', meaning: '（請確認中文釋義）', example: '', exampleZh: '' };
       return {
-        pos,
-        zh: zh || '（請確認中文釋義）',
-        en: example,
-        enZh: exampleZh || ''
+        pos: first.pos,
+        zh: first.meaning,
+        en: first.example,
+        enZh: first.exampleZh
       };
     }
 
@@ -1949,18 +1999,18 @@
             ? `請優先提供不同於已列出的詞性（已列出：${existingPosList.join('、')}）的其他常見詞性與用法。`
             : '請列出此單字最常用的 2 到 3 種不同詞性與各自的多個中文解釋。';
           const targetHint = targetPos
-            ? `請專門針對詞性「${targetPos}」生成最道地的多個繁體中文解釋與實用英文例句（只需回傳 1 筆該詞性的物件）。`
+            ? `請專門針對詞性「${targetPos}」生成最道地的多個繁體中文解釋與真實生活英文例句（只需回傳 1 筆該詞性的物件）。`
             : excludeHint;
 
-          const prompt = `你是一本專業的英漢雙解學習字典（如劍橋/牛津字典）。請針對英文單字「${word}」，給出精準、道地的台灣繁體中文多重解釋與實用日常例句，並只回傳純 JSON 陣列（不要 markdown 標記）：
+          const prompt = `你是一本專業的英漢雙解學習字典（如劍橋/牛津字典）。請針對英文單字「${word}」，給出精準、道地的台灣繁體中文多重解釋與真實自然的日常英文例句（嚴禁使用 I learned how to use... 這種敷衍句型），並只回傳純 JSON 陣列（不要 markdown 標記）：
 ${targetHint}
 
 格式規範（每個物件代表一種詞性）：
 [
   {
-    "pos": "詞性縮寫，如 n. / v. / adj. / adv. / phr.",
-    "meaning": "該詞性下的多個精準繁體中文解釋，用頓號或分號分隔（例如：預訂、預約；登記）",
-    "example": "最自然道地、適合遊學日常口說的英文例句",
+    "pos": "標準詞性縮寫，如 n. / v. / adj. / adv. / phr.",
+    "meaning": "該詞性下的多個精準繁體中文解釋，用頓號或分號分隔（例如：顯著的、值得注意的；著名的）",
+    "example": "真實、具體、有情境感的自然英文例句（例如：Cebu is notable for its crystal-clear beaches.）",
     "exampleZh": "該英文例句的流暢繁體中文翻譯"
   }
 ]`;
@@ -1982,7 +2032,7 @@ ${targetHint}
               const clean = (Array.isArray(parsedArr) ? parsedArr : [])
                 .filter(x => x && (x.meaning || x.example))
                 .map(x => ({
-                  pos: (x.pos || targetPos || '').trim(),
+                  pos: normalizePosShort(x.pos || targetPos),
                   meaning: (x.meaning || '').trim(),
                   example: (x.example || '').trim(),
                   exampleZh: (x.exampleZh || '').trim()
@@ -1994,6 +2044,7 @@ ${targetHint}
       }
 
       const results = [];
+      const usedSentences = new Set();
       try {
         const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
         if (dictRes.ok) {
@@ -2005,28 +2056,42 @@ ${targetHint}
 
           const byPos = new Map();
           allMeanings.forEach(m => {
-            const shortPos = m.partOfSpeech ? `${m.partOfSpeech.slice(0, 3)}.` : '';
+            const shortPos = normalizePosShort(m.partOfSpeech);
             if (!byPos.has(shortPos)) byPos.set(shortPos, []);
             byPos.get(shortPos).push(m);
           });
 
           let candidateEntries = Array.from(byPos.entries());
           if (targetPos) {
-            const normTarget = targetPos.toLowerCase().replace('.', '');
-            const matched = candidateEntries.filter(([p]) => p.toLowerCase().startsWith(normTarget));
+            const normTarget = normalizePosShort(targetPos);
+            const matched = candidateEntries.filter(([p]) => p === normTarget);
             if (matched.length > 0) candidateEntries = matched;
           } else if (existingPosList.length > 0) {
-            const usedSet = new Set(existingPosList.map(p => p.toLowerCase()));
-            const unused = candidateEntries.filter(([p]) => !usedSet.has(p.toLowerCase()));
+            const usedSet = new Set(existingPosList.map(p => normalizePosShort(p)));
+            const unused = candidateEntries.filter(([p]) => !usedSet.has(p));
             if (unused.length > 0) candidateEntries = unused;
           }
 
           const limit = (targetPos || existingPosList.length > 0) ? 1 : 3;
           for (const [pos, mGroup] of candidateEntries.slice(0, limit)) {
+            const effectivePos = normalizePosShort(targetPos || pos);
             const defs = mGroup.flatMap(m => m.definitions || []);
             const topDefs = defs.slice(0, 3).map(d => d.definition).filter(Boolean);
-            const defWithEx = defs.find(d => d.example) || defs[0];
-            const example = defWithEx?.example || `I learned how to use "${word}" (${pos}) in class today.`;
+            const dictDefWithEx = defs.find(d => d.example && !usedSentences.has(d.example));
+
+            let example = dictDefWithEx?.example || '';
+            if (!example) {
+              const realPool = await fetchRealExampleSentences(word, effectivePos);
+              example = realPool.find(s => !usedSentences.has(s)) || realPool[0] || '';
+            }
+            if (!example) {
+              example = effectivePos === 'n.'
+                ? `She is considered a ${word} in the field of international education.`
+                : effectivePos === 'v.'
+                ? `We decided to ${word} our weekend trip to Bohol in advance.`
+                : `This restaurant is especially ${word} for its fresh seafood dishes.`;
+            }
+            usedSentences.add(example);
 
             const zhMeaningsSet = new Set();
             try {
@@ -2035,7 +2100,7 @@ ${targetHint}
                 const dData = await directRes.json();
                 const mainZh = (dData?.responseData?.translatedText || '').trim();
                 if (mainZh && mainZh.toLowerCase() !== word.toLowerCase()) zhMeaningsSet.add(mainZh);
-                (dData?.matches || []).slice(0, 4).forEach(mt => {
+                (dData?.matches || []).slice(0, 5).forEach(mt => {
                   const cand = (mt.translation || '').trim();
                   if (cand && cand.length <= 14 && cand.toLowerCase() !== word.toLowerCase() && !/[a-zA-Z]{4,}/.test(cand)) {
                     zhMeaningsSet.add(cand);
@@ -2071,7 +2136,7 @@ ${targetHint}
 
             const combinedZh = Array.from(zhMeaningsSet).slice(0, 4).join('；') || topDefs[0] || word;
             results.push({
-              pos: targetPos || pos,
+              pos: effectivePos,
               meaning: combinedZh,
               example,
               exampleZh
@@ -2081,13 +2146,18 @@ ${targetHint}
       } catch {}
 
       if (results.length === 0) {
-        const single = await autoGenerateWordDetails(word);
-        results.push({
-          pos: targetPos || single.pos,
-          meaning: single.zh,
-          example: single.en,
-          exampleZh: single.enZh
-        });
+        const effectivePos = normalizePosShort(targetPos);
+        const realPool = await fetchRealExampleSentences(word, effectivePos);
+        const example = realPool[0] || `Cebu is ${word} for its warm weather and beautiful islands.`;
+        let zh = word;
+        let exampleZh = '';
+        try {
+          const zRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|zh-TW`);
+          if (zRes.ok) zh = (await zRes.json())?.responseData?.translatedText || word;
+          const eRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(example)}&langpair=en|zh-TW`);
+          if (eRes.ok) exampleZh = (await eRes.json())?.responseData?.translatedText || '';
+        } catch {}
+        results.push({ pos: effectivePos, meaning: zh, example, exampleZh });
       }
       return results;
     }
@@ -6431,7 +6501,6 @@ ${targetHint}
                       <div>
                         <div class="flex items-center gap-1.5">
                           <span class="text-base font-black text-ink">${v.word}</span>
-                          ${mList.length > 1 ? `<span class="px-1.5 py-0.2 rounded-md bg-coralSoft text-coralDark text-[10px] font-extrabold">${mList.length} 義項</span>` : ''}
                           <button onclick="speakEnglish('${v.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-canvas text-lagoonDark" title="單字發音">
                             <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
                           </button>
