@@ -1,3 +1,5 @@
+
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -982,6 +984,13 @@
       if (len >= 9) return 'font-size: clamp(12.5px, 3.6vw, 17px);';
       if (len >= 7) return 'font-size: clamp(14px, 4.1vw, 19px);';
       return 'font-size: clamp(15px, 4.5vw, 20px);';
+    }
+
+    function getResponsiveLegendFontStyle(text) {
+      const len = String(text || '').length;
+      if (len >= 10) return 'font-size: clamp(9px, 2.3vw, 11px);';
+      if (len >= 8) return 'font-size: clamp(9.5px, 2.5vw, 11px);';
+      return 'font-size: clamp(10px, 2.7vw, 11.5px);';
     }
 
     function formatMoney(amountPhp, item = null) {
@@ -3227,11 +3236,11 @@
             </div>
           </div>
 
-          <div class="app-card p-4 space-y-3">
+          <div class="app-card p-3.5 sm:p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <h3 class="text-sm font-extrabold text-ink whitespace-nowrap">支出類別佔比</h3>
-                ${selectedPieCategory ? `<button onclick="selectedPieCategory=null; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold shrink-0">清除篩選 (${selectedPieCategory})</button>` : ''}
+                ${selectedPieCategory ? `<button onclick="selectedPieCategory=null; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold shrink-0">清除 (${selectedPieCategory})</button>` : ''}
               </div>
               <div class="inline-flex p-0.5 rounded-xl bg-canvas hairline shrink-0">
                 <button onclick="setLedgerDisplayCurrency('PHP')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${ledgerDisplayCurrency === 'PHP' ? 'bg-lagoonDark text-white' : 'text-muted'}">折合披索</button>
@@ -3242,25 +3251,28 @@
             ${catEntries.length === 0 ? `
               <div class="py-8 text-center text-xs text-muted">目前篩選條件下尚無支出紀錄</div>
             ` : `
-              <div class="relative w-48 h-48 sm:w-52 sm:h-52 mx-auto">
+              <div class="relative w-36 h-36 sm:w-44 sm:h-44 mx-auto">
                 <canvas id="ledgerCategoryChart"></canvas>
-                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-                  <div class="text-[10.5px] font-bold text-muted">${selectedPieCategory || '折合總支出'}</div>
-                  <div class="text-base sm:text-lg font-black text-ink leading-tight mt-0.5">${formatDisplayAmount(activeSliceAmt)}</div>
-                  <div class="text-[11px] font-extrabold text-lagoonDark mt-0.5">${activeSlicePct}%</div>
+                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-2.5">
+                  <div class="text-[9.5px] font-bold text-muted leading-none">${selectedPieCategory || '折合總支出'}</div>
+                  <div class="text-sm sm:text-base font-black text-ink leading-tight mt-1">${formatDisplayAmount(activeSliceAmt)}</div>
+                  <div class="text-[10px] font-extrabold text-lagoonDark leading-none mt-0.5">${activeSlicePct}%</div>
                 </div>
               </div>
-              <div class="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+              <div class="grid grid-cols-3 gap-1.5 pt-1">
                 ${catEntries.map(([cat, val], idx) => {
                   const pct = totalCategoryAmt > 0 ? Math.round((val / totalCategoryAmt) * 100) : 0;
                   const color = CHART_COLORS[idx % CHART_COLORS.length];
                   const isSel = selectedPieCategory === cat;
+                  const isZero = pct === 0;
+                  const labelText = `${cat} ${pct}%`;
                   return `
                     <button onclick="selectedPieCategory = selectedPieCategory === '${cat.replace(/'/g, "\\'")}' ? null : '${cat.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();"
-                      class="px-2.5 py-1 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 transition ${isSel ? 'bg-ink text-white border-ink' : 'bg-white hairline text-ink hover:border-lagoon'}">
-                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${color}"></span>
-                      <span>${cat}</span>
-                      <span class="${isSel ? 'text-white/80' : 'text-muted'}">${pct}%</span>
+                      style="${getResponsiveLegendFontStyle(labelText)}"
+                      class="w-full px-2 py-1.5 rounded-xl border font-bold inline-flex items-center justify-center gap-1 transition overflow-hidden whitespace-nowrap ${isSel ? 'bg-ink text-white border-ink shadow-2xs' : isZero ? 'bg-canvas/70 hairline text-muted/75 hover:text-ink' : 'bg-white hairline text-ink hover:border-lagoon'}">
+                      <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${color}"></span>
+                      <span class="truncate">${cat}</span>
+                      <span class="${isSel ? 'text-white/85' : 'text-muted'} shrink-0">${pct}%</span>
                     </button>
                   `;
                 }).join('')}
@@ -3356,7 +3368,7 @@
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              cutout: '70%',
+              cutout: '72%',
               plugins: {
                 legend: { display: false },
                 tooltip: {
@@ -3516,30 +3528,33 @@
           </div>
 
           ${catEntries.length > 0 ? `
-            <div class="app-card p-4 space-y-3">
+            <div class="app-card p-3.5 sm:p-4 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <h3 class="text-sm font-extrabold text-ink">公費支出類別佔比</h3>
-                ${selectedPublicPieCategory ? `<button onclick="selectedPublicPieCategory=null; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">清除篩選 (${selectedPublicPieCategory})</button>` : ''}
+                ${selectedPublicPieCategory ? `<button onclick="selectedPublicPieCategory=null; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">清除 (${selectedPublicPieCategory})</button>` : ''}
               </div>
-              <div class="relative w-44 h-44 mx-auto">
+              <div class="relative w-36 h-36 sm:w-44 sm:h-44 mx-auto">
                 <canvas id="publicLedgerCategoryChart"></canvas>
-                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-                  <div class="text-[10px] font-bold text-muted">${selectedPublicPieCategory || '折合公費支出'}</div>
-                  <div class="text-base font-black text-ink leading-tight mt-0.5">${formatDisplayAmount(activeSliceAmt)}</div>
-                  <div class="text-[11px] font-extrabold text-coralDark mt-0.5">${activeSlicePct}%</div>
+                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-2.5">
+                  <div class="text-[9.5px] font-bold text-muted leading-none">${selectedPublicPieCategory || '折合公費支出'}</div>
+                  <div class="text-sm sm:text-base font-black text-ink leading-tight mt-1">${formatDisplayAmount(activeSliceAmt)}</div>
+                  <div class="text-[10px] font-extrabold text-coralDark leading-none mt-0.5">${activeSlicePct}%</div>
                 </div>
               </div>
-              <div class="flex flex-wrap items-center justify-center gap-1.5">
+              <div class="grid grid-cols-3 gap-1.5 pt-1">
                 ${catEntries.map(([cat, val], idx) => {
                   const pct = totalCatAmt > 0 ? Math.round((val / totalCatAmt) * 100) : 0;
                   const color = CHART_COLORS[idx % CHART_COLORS.length];
                   const isSel = selectedPublicPieCategory === cat;
+                  const isZero = pct === 0;
+                  const labelText = `${cat} ${pct}%`;
                   return `
                     <button onclick="selectedPublicPieCategory = selectedPublicPieCategory === '${cat.replace(/'/g, "\\'")}' ? null : '${cat.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();"
-                      class="px-2.5 py-1 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 transition ${isSel ? 'bg-ink text-white border-ink' : 'bg-white hairline text-ink'}">
-                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${color}"></span>
-                      <span>${cat}</span>
-                      <span class="${isSel ? 'text-white/80' : 'text-muted'}">${pct}%</span>
+                      style="${getResponsiveLegendFontStyle(labelText)}"
+                      class="w-full px-2 py-1.5 rounded-xl border font-bold inline-flex items-center justify-center gap-1 transition overflow-hidden whitespace-nowrap ${isSel ? 'bg-ink text-white border-ink shadow-2xs' : isZero ? 'bg-canvas/70 hairline text-muted/75 hover:text-ink' : 'bg-white hairline text-ink'}">
+                      <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${color}"></span>
+                      <span class="truncate">${cat}</span>
+                      <span class="${isSel ? 'text-white/85' : 'text-muted'} shrink-0">${pct}%</span>
                     </button>
                   `;
                 }).join('')}
@@ -3643,7 +3658,7 @@
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              cutout: '70%',
+              cutout: '72%',
               plugins: {
                 legend: { display: false },
                 tooltip: {
