@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -1939,6 +1940,170 @@
         en: example,
         enZh: exampleZh || ''
       };
+    }
+
+    async function autoGenerateMultipleWordDetails(word, existingPosList = [], targetPos = '') {
+      const geminiKey = (privateVault?.settings?.geminiApiKey || '').trim();
+      if (geminiKey) {
+        try {
+          const excludeHint = existingPosList.length > 0
+            ? `請優先提供不同於已列出的詞性（已列出：${existingPosList.join('、')}）的其他常見詞性與用法。`
+            : '請列出此單字最常用的 2 到 3 種不同詞性與各自的多個中文解釋。';
+          const targetHint = targetPos
+            ? `請專門針對詞性「${targetPos}」生成最道地的多個繁體中文解釋與實用英文例句（只需回傳 1 筆該詞性的物件）。`
+            : excludeHint;
+
+          const prompt = `你是一本專業的英漢雙解學習字典（如劍橋/牛津字典）。請針對英文單字「${word}」，給出精準、道地的台灣繁體中文多重解釋與實用日常例句，並只回傳純 JSON 陣列（不要 markdown 標記）：
+${targetHint}
+
+格式規範（每個物件代表一種詞性）：
+[
+  {
+    "pos": "詞性縮寫，如 n. / v. / adj. / adv. / phr.",
+    "meaning": "該詞性下的多個精準繁體中文解釋，用頓號或分號分隔（例如：預訂、預約；登記）",
+    "example": "最自然道地、適合遊學日常口說的英文例句",
+    "exampleZh": "該英文例句的流暢繁體中文翻譯"
+  }
+]`;
+          const gemRes = await fetchWithTimeout(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+            8000,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            }
+          );
+          if (gemRes.ok) {
+            const gData = await gemRes.json();
+            const rawText = gData?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+            const arrMatch = rawText.match(/\[[\s\S]*\]/);
+            if (arrMatch) {
+              const parsedArr = JSON.parse(arrMatch[0]);
+              const clean = (Array.isArray(parsedArr) ? parsedArr : [])
+                .filter(x => x && (x.meaning || x.example))
+                .map(x => ({
+                  pos: (x.pos || targetPos || '').trim(),
+                  meaning: (x.meaning || '').trim(),
+                  example: (x.example || '').trim(),
+                  exampleZh: (x.exampleZh || '').trim()
+                }));
+              if (clean.length > 0) return clean;
+            }
+          }
+        } catch {}
+      }
+
+      const results = [];
+      try {
+        const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+        if (dictRes.ok) {
+          const data = await dictRes.json();
+          const allMeanings = [];
+          (data || []).forEach(entry => {
+            (entry.meanings || []).forEach(m => allMeanings.push(m));
+          });
+
+          const byPos = new Map();
+          allMeanings.forEach(m => {
+            const shortPos = m.partOfSpeech ? `${m.partOfSpeech.slice(0, 3)}.` : '';
+            if (!byPos.has(shortPos)) byPos.set(shortPos, []);
+            byPos.get(shortPos).push(m);
+          });
+
+          let candidateEntries = Array.from(byPos.entries());
+          if (targetPos) {
+            const normTarget = targetPos.toLowerCase().replace('.', '');
+            const matched = candidateEntries.filter(([p]) => p.toLowerCase().startsWith(normTarget));
+            if (matched.length > 0) candidateEntries = matched;
+          } else if (existingPosList.length > 0) {
+            const usedSet = new Set(existingPosList.map(p => p.toLowerCase()));
+            const unused = candidateEntries.filter(([p]) => !usedSet.has(p.toLowerCase()));
+            if (unused.length > 0) candidateEntries = unused;
+          }
+
+          const limit = (targetPos || existingPosList.length > 0) ? 1 : 3;
+          for (const [pos, mGroup] of candidateEntries.slice(0, limit)) {
+            const defs = mGroup.flatMap(m => m.definitions || []);
+            const topDefs = defs.slice(0, 3).map(d => d.definition).filter(Boolean);
+            const defWithEx = defs.find(d => d.example) || defs[0];
+            const example = defWithEx?.example || `I learned how to use "${word}" (${pos}) in class today.`;
+
+            const zhMeaningsSet = new Set();
+            try {
+              const directRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|zh-TW`);
+              if (directRes.ok) {
+                const dData = await directRes.json();
+                const mainZh = (dData?.responseData?.translatedText || '').trim();
+                if (mainZh && mainZh.toLowerCase() !== word.toLowerCase()) zhMeaningsSet.add(mainZh);
+                (dData?.matches || []).slice(0, 4).forEach(mt => {
+                  const cand = (mt.translation || '').trim();
+                  if (cand && cand.length <= 14 && cand.toLowerCase() !== word.toLowerCase() && !/[a-zA-Z]{4,}/.test(cand)) {
+                    zhMeaningsSet.add(cand);
+                  }
+                });
+              }
+            } catch {}
+
+            for (const shortDef of topDefs.slice(0, 2)) {
+              const concise = shortDef.split(/[.;(]/)[0].trim();
+              if (concise && concise.length <= 45) {
+                try {
+                  const defZhRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(concise)}&langpair=en|zh-TW`);
+                  if (defZhRes.ok) {
+                    const dzData = await defZhRes.json();
+                    const dzTxt = (dzData?.responseData?.translatedText || '').trim();
+                    if (dzTxt && dzTxt.length <= 18 && !/[a-zA-Z]{4,}/.test(dzTxt)) {
+                      zhMeaningsSet.add(dzTxt);
+                    }
+                  }
+                } catch {}
+              }
+            }
+
+            let exampleZh = '';
+            try {
+              const exZhRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(example.slice(0, 180))}&langpair=en|zh-TW`);
+              if (exZhRes.ok) {
+                const ezData = await exZhRes.json();
+                exampleZh = ezData?.responseData?.translatedText || '';
+              }
+            } catch {}
+
+            const combinedZh = Array.from(zhMeaningsSet).slice(0, 4).join('；') || topDefs[0] || word;
+            results.push({
+              pos: targetPos || pos,
+              meaning: combinedZh,
+              example,
+              exampleZh
+            });
+          }
+        }
+      } catch {}
+
+      if (results.length === 0) {
+        const single = await autoGenerateWordDetails(word);
+        results.push({
+          pos: targetPos || single.pos,
+          meaning: single.zh,
+          example: single.en,
+          exampleZh: single.enZh
+        });
+      }
+      return results;
+    }
+
+    function getVocabMeaningsList(v) {
+      if (!v) return [];
+      if (Array.isArray(v.meaningsList) && v.meaningsList.length > 0) {
+        return v.meaningsList;
+      }
+      return [{
+        pos: v.pos || '',
+        meaning: v.meaning || '',
+        example: v.example || '',
+        exampleZh: v.exampleZh || ''
+      }];
     }
 
     function renderAppShell() {
@@ -5374,8 +5539,12 @@
 
       openBottomSheet(existing ? '編輯地圖地點' : '新增地圖地點（名稱 / 連結二選一自動抓攻略）', `
         <form onsubmit="submitFoodForm(event, '${editId}')" class="space-y-3.5">
-          <div class="p-3 rounded-2xl bg-lagoonSoft/55 border border-lagoon/25 text-[11.5px] text-lagoonDark leading-relaxed">
-            💡 <strong>二選一自動帶入</strong>：輸入<strong>店家名稱</strong>或貼上 <strong>Google Maps 連結</strong>（亦可從 Google Maps 按「分享 → 更多 → PhilStudy」直接帶入），系統會自動辨識分類、區域、座標與行前攻略！
+          <div class="p-3 rounded-2xl bg-lagoonSoft/55 border border-lagoon/25 text-[11.5px] text-lagoonDark leading-relaxed space-y-2">
+            <div>💡 <strong>二選一自動帶入</strong>：在 Google Maps 點「複製連結」後點下方一鍵貼上，或直接輸入店家名稱按「✨ AI 解析」即可自動抓取攻略！</div>
+            <button type="button" onclick="pasteClipboardToFoodMapAndParse()" class="w-full py-2 px-3 rounded-xl bg-white hairline text-xs font-extrabold text-lagoonDark hover:bg-lagoonDark hover:text-white transition flex items-center justify-center gap-1.5 shadow-2xs">
+              <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+              <span>📋 一鍵貼上剪貼簿連結並自動解析</span>
+            </button>
           </div>
           <div class="space-y-1">
             <label class="block text-xs font-bold text-muted">1. Google Maps 連結或分享文字（選填，可自動反查店名）</label>
@@ -5413,6 +5582,27 @@
       renderTempFoodPhotoStrip();
       if (prefillData && (prefillData.mapUrl || prefillData.name)) {
         setTimeout(() => autoParseGoogleMapUrl(false), 120);
+      }
+    }
+
+    async function pasteClipboardToFoodMapAndParse() {
+      const urlInp = document.getElementById('foodMapUrlInp');
+      const nameInp = document.getElementById('foodNameInp');
+      try {
+        const clipText = (await navigator.clipboard.readText() || '').trim();
+        if (!clipText) {
+          showToast('剪貼簿目前是空的，請先在 Google Maps 點複製連結');
+          return;
+        }
+        if (/https?:\/\//i.test(clipText)) {
+          if (urlInp) urlInp.value = clipText;
+        } else if (nameInp) {
+          nameInp.value = clipText;
+        }
+        await autoParseGoogleMapUrl(true);
+      } catch {
+        showToast('請長按上方輸入框貼上 Google Maps 連結後按「✨ AI 解析」');
+        if (urlInp) urlInp.focus();
       }
     }
 
@@ -6230,52 +6420,75 @@
           ${filtered.length === 0 ? `
             <div class="app-card p-8 text-center space-y-2">
               <div class="text-sm font-extrabold text-ink">目前尚無單字紀錄</div>
-              <p class="text-xs text-muted">點擊右上角「+ 單字」即可開始記錄今日單字與例句！</p>
+              <p class="text-xs text-muted">點擊右上角「+ 單字」即可開始記錄今日單字與多組解釋造句！</p>
             </div>
           ` : `
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              ${filtered.map(v => `
-                <div class="app-card p-3.5 space-y-2 ${v.mastered ? 'bg-lagoonSoft/30' : ''}">
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-base font-black text-ink">${v.word}</span>
-                        ${v.pos ? `<span class="text-[11px] font-mono italic text-muted">${v.pos}</span>` : ''}
-                        <button onclick="speakEnglish('${v.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-canvas text-lagoonDark" title="發音">
-                          <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+              ${filtered.map(v => {
+                const mList = getVocabMeaningsList(v);
+                return `
+                  <div class="app-card p-3.5 space-y-2.5 ${v.mastered ? 'bg-lagoonSoft/30' : ''}">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-base font-black text-ink">${v.word}</span>
+                          ${mList.length > 1 ? `<span class="px-1.5 py-0.2 rounded-md bg-coralSoft text-coralDark text-[10px] font-extrabold">${mList.length} 義項</span>` : ''}
+                          <button onclick="speakEnglish('${v.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-canvas text-lagoonDark" title="單字發音">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="toggleVocabMastered('${v.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${v.mastered ? 'bg-lagoonDark text-white' : 'bg-canvas hairline text-muted'}">
+                          ${v.mastered ? '✓ 已熟記' : '標記熟記'}
+                        </button>
+                        <button onclick="openVocabFormSheet('${v.id}')" class="p-1.5 rounded-lg text-ink hover:text-lagoonDark" title="編輯或新增解釋與例句">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteVocab('${v.id}')" class="p-1.5 rounded-lg text-muted hover:text-red-500" title="刪除">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                       </div>
-                      <div class="text-xs sm:text-sm font-extrabold text-lagoonDark mt-0.5">${v.meaning}</div>
                     </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button onclick="toggleVocabMastered('${v.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${v.mastered ? 'bg-lagoonDark text-white' : 'bg-canvas hairline text-muted'}">
-                        ${v.mastered ? '✓ 已熟記' : '標記熟記'}
-                      </button>
-                      <button onclick="deleteVocab('${v.id}')" class="p-1.5 rounded-lg text-muted hover:text-red-500">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      </button>
-                    </div>
-                  </div>
-                  ${v.example ? `
-                    <div class="p-2.5 rounded-xl bg-canvas/80 text-xs space-y-0.5">
-                      <div class="font-medium text-ink">${v.example}</div>
-                      ${v.exampleZh ? `<div class="text-muted">${v.exampleZh}</div>` : ''}
-                    </div>
-                  ` : ''}
-                  ${v.note ? `<div class="text-xs text-muted">📝 ${v.note}</div>` : ''}
-                  ${(v.photos && v.photos.length > 0) ? `
-                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                      ${v.photos.map((src, idx) => `
-                        <img src="${src}" onclick="openImageLightbox('vocab', '${v.id}', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />
+
+                    <div class="space-y-2">
+                      ${mList.map((mItem, mIdx) => `
+                        <div class="p-2.5 rounded-xl bg-canvas/85 space-y-1">
+                          <div class="flex items-baseline gap-1.5">
+                            ${mList.length > 1 ? `<span class="px-1.5 py-0.2 rounded bg-lagoonDark text-white text-[9.5px] font-black shrink-0">${mIdx + 1}</span>` : ''}
+                            ${mItem.pos ? `<span class="text-[11px] font-mono italic text-muted shrink-0">${mItem.pos}</span>` : ''}
+                            <span class="text-xs sm:text-sm font-extrabold text-lagoonDark">${mItem.meaning}</span>
+                          </div>
+                          ${mItem.example ? `
+                            <div class="pt-0.5 pl-1 border-l-2 border-lagoon/40 space-y-0.5">
+                              <div class="flex items-start justify-between gap-1.5">
+                                <span class="text-xs font-medium text-ink leading-relaxed">${mItem.example}</span>
+                                <button type="button" onclick="speakEnglish('${mItem.example.replace(/'/g, "\\'")}')" class="p-0.5 text-lagoonDark shrink-0" title="朗讀例句">
+                                  <i data-lucide="volume-2" class="w-3 h-3"></i>
+                                </button>
+                              </div>
+                              ${mItem.exampleZh ? `<div class="text-[11px] text-muted">${mItem.exampleZh}</div>` : ''}
+                            </div>
+                          ` : ''}
+                        </div>
                       `).join('')}
                     </div>
-                  ` : ''}
-                  <div class="flex items-center justify-between text-[10px] font-bold text-muted">
-                    <span>#${v.topic || '生活會話'}</span>
-                    <span class="font-mono">${v.studyDate || ''}</span>
+
+                    ${v.note ? `<div class="text-xs text-muted">📝 ${v.note}</div>` : ''}
+                    ${(v.photos && v.photos.length > 0) ? `
+                      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                        ${v.photos.map((src, idx) => `
+                          <img src="${src}" onclick="openImageLightbox('vocab', '${v.id}', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                    <div class="flex items-center justify-between text-[10px] font-bold text-muted">
+                      <span>#${v.topic || '生活會話'}</span>
+                      <span class="font-mono">${v.studyDate || ''}</span>
+                    </div>
                   </div>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
           `}
         </div>
@@ -6309,59 +6522,180 @@
       lucide.createIcons();
     }
 
-    function openVocabFormSheet() {
-      const topics = privateVault.customLists.wordTopics || ['生活會話'];
+    let tempVocabMeanings = [];
+
+    function syncTempVocabMeaningsFromDom() {
+      const rows = Array.from(document.querySelectorAll('.vocab-meaning-block'));
+      if (rows.length === 0) return;
+      tempVocabMeanings = rows.map(row => ({
+        pos: (row.querySelector('.vm-pos')?.value || '').trim(),
+        meaning: (row.querySelector('.vm-meaning')?.value || '').trim(),
+        example: (row.querySelector('.vm-example')?.value || '').trim(),
+        exampleZh: (row.querySelector('.vm-exampleZh')?.value || '').trim()
+      }));
+    }
+
+    function renderTempVocabMeaningsEditor() {
+      const container = document.getElementById('vocabMeaningsEditorList');
+      if (!container) return;
       const commonPos = ['n.', 'v.', 'adj.', 'adv.', 'phr.', 'prep.'];
-      tempGenericPhotos = [];
-      openBottomSheet('新增今日單字（字典聯想 ＋ AI 自動補全）', `
-        <form onsubmit="submitSingleVocab(event)" class="space-y-3.5">
-          <div class="space-y-1.5">
-            <div class="flex gap-2 w-full">
-              <input type="text" id="newVocabWordInput" name="word" required autocomplete="off" autocapitalize="none" oninput="handleVocabTypingSuggest(this.value)" placeholder="輸入英文單字或前幾個字母..." class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
-              <button type="button" id="aiFillVocabBtn" onclick="triggerAiVocabAutofill()" class="px-3.5 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0 whitespace-nowrap">✨ AI 生成</button>
+      container.innerHTML = tempVocabMeanings.map((item, idx) => `
+        <div class="vocab-meaning-block p-3 rounded-2xl bg-white hairline space-y-2 relative">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-lagoonDark">釋義與造句 #${idx + 1}</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="aiBlockBtn_${idx}" onclick="triggerAiForSingleMeaningBlock(${idx})" class="px-2 py-0.5 rounded-lg bg-lagoonSoft text-lagoonDark text-[10.5px] font-extrabold hover:bg-lagoonDark hover:text-white transition">
+                ✨ AI 生成此組
+              </button>
+              ${tempVocabMeanings.length > 1 ? `
+                <button type="button" onclick="removeVocabMeaningBlock(${idx})" class="text-[11px] font-bold text-red-500 hover:underline">移除</button>
+              ` : ''}
             </div>
-            <div id="vocabAutocompleteChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[26px]"></div>
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">詞性</label>
-              ${renderComboInput({ id: 'newVocabPos', name: 'pos', value: '', placeholder: 'n. / v.', options: commonPos, inputClass: 'w-full pl-2.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+              <label class="block text-[10.5px] font-bold text-muted mb-0.5">詞性</label>
+              ${renderComboInput({ id: `vmPos_${idx}`, name: `vmPos_${idx}`, value: item.pos || '', placeholder: 'n. / v.', options: commonPos, inputClass: 'vm-pos w-full pl-2.5 pr-11 py-2 rounded-xl bg-canvas hairline text-xs font-bold' })}
             </div>
             <div class="col-span-2">
-              <label class="block text-xs font-bold text-muted mb-1">中文釋義 *</label>
-              <input type="text" id="newVocabMeaning" name="meaning" required placeholder="中文解釋..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+              <label class="block text-[10.5px] font-bold text-muted mb-0.5">中文多重釋義 *</label>
+              <input type="text" required value="${String(item.meaning || '').replace(/"/g, '&quot;')}" placeholder="例如：預訂、預約；書本..." class="vm-meaning w-full px-3 py-2 rounded-xl bg-canvas hairline text-xs font-bold" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">英文例句</label>
-            <input type="text" id="newVocabExample" name="example" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+            <label class="block text-[10.5px] font-bold text-muted mb-0.5">英文例句</label>
+            <input type="text" value="${String(item.example || '').replace(/"/g, '&quot;')}" placeholder="輸入此解釋的英文造句..." class="vm-example w-full px-3 py-2 rounded-xl bg-canvas hairline text-xs" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">例句中文翻譯</label>
-            <input type="text" id="newVocabExampleZh" name="exampleZh" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+            <label class="block text-[10.5px] font-bold text-muted mb-0.5">例句中文翻譯</label>
+            <input type="text" value="${String(item.exampleZh || '').replace(/"/g, '&quot;')}" placeholder="例句中文翻譯（選填）..." class="vm-exampleZh w-full px-3 py-2 rounded-xl bg-canvas hairline text-xs" />
           </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function triggerAiForSingleMeaningBlock(idx) {
+      const word = (document.getElementById('newVocabWordInput')?.value || '').trim();
+      if (!word) {
+        showToast('請先輸入英文單字');
+        return;
+      }
+      syncTempVocabMeaningsFromDom();
+      const targetPos = (tempVocabMeanings[idx]?.pos || '').trim();
+      const otherPos = tempVocabMeanings
+        .filter((_, i) => i !== idx)
+        .map(m => m.pos)
+        .filter(Boolean);
+      const btn = document.getElementById(`aiBlockBtn_${idx}`);
+      if (btn) { btn.disabled = true; btn.textContent = '生成中...'; }
+      try {
+        const res = await autoGenerateMultipleWordDetails(word, otherPos, targetPos);
+        if (res && res[0]) {
+          tempVocabMeanings[idx] = {
+            pos: targetPos || res[0].pos,
+            meaning: res[0].meaning,
+            example: res[0].example,
+            exampleZh: res[0].exampleZh
+          };
+          renderTempVocabMeaningsEditor();
+          showToast(`已生成第 ${idx + 1} 組精準解釋與造句！`);
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ AI 生成此組'; }
+      }
+    }
+
+    async function addVocabMeaningBlockWithAi() {
+      const word = (document.getElementById('newVocabWordInput')?.value || '').trim();
+      syncTempVocabMeaningsFromDom();
+      if (!word) {
+        tempVocabMeanings.push({ pos: '', meaning: '', example: '', exampleZh: '' });
+        renderTempVocabMeaningsEditor();
+        return;
+      }
+      const btn = document.getElementById('addAiMeaningBlockBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '✨ AI 正在生成另一種詞性與造句...'; }
+      try {
+        const existingPos = tempVocabMeanings.map(m => m.pos).filter(Boolean);
+        const generated = await autoGenerateMultipleWordDetails(word, existingPos, '');
+        if (generated && generated[0]) {
+          tempVocabMeanings.push(generated[0]);
+          showToast('已自動新增另一種詞性解釋與造句！');
+        } else {
+          tempVocabMeanings.push({ pos: '', meaning: '', example: '', exampleZh: '' });
+        }
+        renderTempVocabMeaningsEditor();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✨ AI 自動新增另一種詞性解釋與造句'; }
+      }
+    }
+
+    function addVocabMeaningBlock() {
+      syncTempVocabMeaningsFromDom();
+      tempVocabMeanings.push({ pos: '', meaning: '', example: '', exampleZh: '' });
+      renderTempVocabMeaningsEditor();
+    }
+
+    function removeVocabMeaningBlock(idx) {
+      syncTempVocabMeaningsFromDom();
+      if (tempVocabMeanings.length <= 1) return;
+      tempVocabMeanings.splice(idx, 1);
+      renderTempVocabMeaningsEditor();
+    }
+
+    function openVocabFormSheet(editId = '') {
+      const existing = editId ? (privateVault.vocabList || []).find(v => v.id === editId) : null;
+      const topics = privateVault.customLists.wordTopics || ['生活會話'];
+      tempGenericPhotos = existing?.photos ? [...existing.photos] : [];
+      tempVocabMeanings = existing
+        ? JSON.parse(JSON.stringify(getVocabMeaningsList(existing)))
+        : [{ pos: '', meaning: '', example: '', exampleZh: '' }];
+
+      openBottomSheet(existing ? '編輯單字與多義造句' : '新增今日單字（AI 多義項 ＋ 多組造句）', `
+        <form onsubmit="submitSingleVocab(event, '${editId}')" class="space-y-3.5">
+          <div class="space-y-1.5">
+            <div class="flex gap-2 w-full">
+              <input type="text" id="newVocabWordInput" name="word" required value="${String(existing?.word || '').replace(/"/g, '&quot;')}" autocomplete="off" autocapitalize="none" oninput="handleVocabTypingSuggest(this.value)" placeholder="輸入英文單字或前幾個字母..." class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+              <button type="button" id="aiFillVocabBtn" onclick="triggerAiVocabAutofill()" class="px-3.5 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0 whitespace-nowrap">✨ AI 多義生成</button>
+            </div>
+            <div id="vocabAutocompleteChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-h-[26px]"></div>
+          </div>
+
+          <div id="vocabMeaningsEditorList" class="space-y-2.5"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="addAiMeaningBlockBtn" onclick="addVocabMeaningBlockWithAi()" class="py-2.5 px-3 rounded-2xl bg-lagoonDark text-white text-xs font-extrabold hover:bg-ink transition shadow-2xs">
+              ✨ AI 自動新增另一種詞性解釋與造句
+            </button>
+            <button type="button" onclick="addVocabMeaningBlock()" class="py-2.5 px-3 rounded-2xl bg-lagoonSoft/70 border border-dashed border-lagoon text-lagoonDark text-xs font-extrabold hover:bg-lagoonSoft transition">
+              + 手動新增空白欄位
+            </button>
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-xs font-bold text-muted mb-1">主題分類（點右側 ⌄ 選擇）</label>
-              ${renderComboInput({ id: 'newVocabTopicInp', name: 'topic', value: topics[0], placeholder: '主題分類', options: topics, inputClass: 'w-full pl-3 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
+              ${renderComboInput({ id: 'newVocabTopicInp', name: 'topic', value: existing?.topic || topics[0], placeholder: '主題分類', options: topics, inputClass: 'w-full pl-3 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">學習日期</label>
-              <input type="date" name="studyDate" value="${todayStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+              <input type="date" name="studyDate" value="${existing?.studyDate || todayStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
             </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-muted mb-1">記憶口訣 / 同義字備註</label>
-            <input type="text" name="note" placeholder="例如：同義字 schedule / plan..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+            <input type="text" name="note" value="${String(existing?.note || '').replace(/"/g, '&quot;')}" placeholder="例如：同義字 schedule / plan..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
           </div>
           <div>
             <label class="block text-xs font-bold text-muted mb-1">單字筆記 / 課本截圖（可多選）</label>
             <input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" />
             <div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div>
           </div>
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">加入單字庫</button>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">${existing ? '儲存修改' : '加入單字庫'}</button>
         </form>
       `, 'Daily Vocabulary');
+      renderTempVocabMeaningsEditor();
       renderTempGenericPhotoStrip();
     }
 
@@ -6411,37 +6745,57 @@
         return;
       }
       if (btn) { btn.disabled = true; btn.textContent = '生成中...'; }
-      const info = await autoGenerateWordDetails(word);
-      document.getElementById('newVocabPos').value = info.pos;
-      document.getElementById('newVocabMeaning').value = info.zh;
-      document.getElementById('newVocabExample').value = info.en;
-      document.getElementById('newVocabExampleZh').value = info.enZh;
-      if (btn) { btn.disabled = false; btn.textContent = '✨ AI 生成'; }
+      const list = await autoGenerateMultipleWordDetails(word);
+      tempVocabMeanings = list;
+      renderTempVocabMeaningsEditor();
+      if (btn) { btn.disabled = false; btn.textContent = '✨ AI 多義生成'; }
+      showToast(`已生成 ${list.length} 組詞性釋義與例句！`);
     }
 
-    async function submitSingleVocab(e) {
+    async function submitSingleVocab(e, editId = '') {
       e.preventDefault();
+      syncTempVocabMeaningsFromDom();
+      const validMeanings = tempVocabMeanings.filter(m => m.meaning);
+      if (validMeanings.length === 0) {
+        showToast('請至少填寫一組中文釋義');
+        return;
+      }
       const fd = new FormData(e.target);
       const topic = fd.get('topic').trim() || '生活會話';
       if (!privateVault.customLists.wordTopics.includes(topic)) privateVault.customLists.wordTopics.push(topic);
-      privateVault.vocabList.unshift({
-        id: 'v-' + Date.now(),
+
+      const primary = validMeanings[0];
+      const combinedMeaningSummary = validMeanings.map(m => (m.pos ? `${m.pos} ${m.meaning}` : m.meaning)).join('；');
+      const existing = editId ? (privateVault.vocabList || []).find(v => v.id === editId) : null;
+
+      const obj = {
+        id: editId || ('v-' + Date.now()),
         word: fd.get('word').trim(),
-        pos: fd.get('pos').trim(),
-        meaning: fd.get('meaning').trim(),
-        example: fd.get('example').trim(),
-        exampleZh: fd.get('exampleZh').trim(),
+        pos: primary.pos,
+        meaning: combinedMeaningSummary,
+        example: primary.example,
+        exampleZh: primary.exampleZh,
+        meaningsList: validMeanings,
         topic,
         studyDate: fd.get('studyDate') || todayStr(),
         note: (fd.get('note') || '').trim(),
         photos: [...tempGenericPhotos],
-        mastered: false,
+        mastered: existing?.mastered || false,
         updatedAt: new Date().toISOString()
-      });
+      };
+
+      if (editId) {
+        const idx = privateVault.vocabList.findIndex(v => v.id === editId);
+        if (idx >= 0) privateVault.vocabList[idx] = obj;
+      } else {
+        privateVault.vocabList.unshift(obj);
+      }
+
       await persistPrivateVault();
       closeBottomSheet();
       renderMainWorkspace();
       lucide.createIcons();
+      showToast(editId ? '已更新單字與多義造句' : '已加入單字庫');
     }
 
     let quizMode = 'mcq';
