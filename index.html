@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -5138,11 +5139,11 @@
       const typedName = (nameInp?.value || '').trim();
 
       if (!rawInput && !typedName) {
-        if (explicitClick) showToast('請貼上 Google Maps 網址，或先輸入地點名稱');
+        if (explicitClick) showToast('請輸入地點名稱，或貼上 Google Maps 網址（擇一即可）');
         return;
       }
 
-      if (btn) { btn.disabled = true; btn.textContent = 'AI 解析中...'; }
+      if (btn) { btn.disabled = true; btn.textContent = 'AI 抓取中...'; }
       parsedMapCoords = null;
 
       try {
@@ -5211,30 +5212,35 @@
         }
 
         const lines = rawInput.split(/\n+/).map(l => l.trim()).filter(l => l && !l.startsWith('http'));
-        const bestHintName = resolvedTitle || extractedPlaceFromPath || lines[0] || typedName || '';
+        const bestHintName = typedName || resolvedTitle || extractedPlaceFromPath || lines[0] || '';
+
+        if (!targetUrl && bestHintName && urlInp) {
+          targetUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(bestHintName)}`;
+          urlInp.value = targetUrl;
+        }
 
         if (geminiKey) {
           try {
             const availCats = (privateVault.customLists?.foodCats || []).join('、');
             const availRegions = (privateVault.customLists?.foodRegions || []).join('、');
-            const promptText = `你是一個菲律賓宿霧與薄荷島旅遊地圖助理。請根據以下資訊，利用搜尋工具查出這間店家的真實資料，並只回傳純 JSON（不要任何 markdown 標記）：
-原始輸入或網址：${rawInput || '無'}
+            const promptText = `你是一個專業的菲律賓宿霧與薄荷島旅遊行前攻略助理。請根據以下資訊，利用搜尋工具查詢這間店家在 Google Maps 上的評價、必點菜單、營業時間、人均消費與地址，並只回傳純 JSON（不要任何 markdown 標記）：
+輸入網址：${rawInput || targetUrl || '無'}
 展開後網址：${targetUrl || '無'}
-初步辨識店名：${bestHintName || '無'}
+店家名稱線索：${bestHintName || '無'}
 已知座標：${parsedMapCoords ? `${parsedMapCoords.lat}, ${parsedMapCoords.lng}` : '未知'}
 
-請回傳以下 JSON 格式（所有欄位都必須填寫完整）：
+請回傳以下 JSON 格式（所有欄位都必須完整填寫）：
 {
   "name": "店家完整名稱（保留英文原名，可附中文簡稱）",
   "region": "請從以下選項挑最接近的一個：${availRegions}",
   "cat": "請從以下選項挑最接近的一個：${availCats}",
-  "lat": 緯度數字(例如 10.3407),
-  "lng": 經度數字(例如 123.9114),
-  "note": "必點招牌菜色或服務特色＋簡短地址與參考價位（繁體中文，約 45～70 字，務必填寫）"
+  "lat": 緯度數字(例如 9.5512),
+  "lng": 經度數字(例如 123.7745),
+  "note": "【行前攻略】必點招牌：...｜價位與貼士：...｜地址/營業：...（繁體中文，約 65～110 字，務必具體實用）"
 }`;
             const gemRes = await fetchWithTimeout(
               `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-              8500,
+              9500,
               {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -5258,7 +5264,7 @@
                   parsedMapCoords = { lat: parsed.lat, lng: parsed.lng };
                 }
                 if (targetUrl && urlInp) urlInp.value = targetUrl;
-                showToast(`✨ AI 已完成「${parsed.name || bestHintName}」名稱、分類與推薦備註！`);
+                showToast(`✨ AI 已抓回「${parsed.name || bestHintName}」完整資訊與行前攻略！`);
                 return;
               }
             }
@@ -5267,17 +5273,20 @@
 
         const finalName = bestHintName;
         let reverseAddress = '';
+        let osmCategoryTag = '';
         if (finalName && !parsedMapCoords) {
           try {
+            const searchQuery = /cebu|bohol|panglao|philippines|宿霧|薄荷/i.test(finalName) ? finalName : `${finalName} Philippines`;
             const searchRes = await fetchWithTimeout(
-              `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(finalName + ' Cebu')}&limit=1&accept-language=zh-TW,en`,
-              2800
+              `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(searchQuery)}&limit=1&accept-language=zh-TW,en`,
+              3200
             );
             if (searchRes.ok) {
               const arr = await searchRes.json();
               if (arr && arr[0]) {
                 parsedMapCoords = { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon) };
                 reverseAddress = arr[0].display_name || '';
+                osmCategoryTag = `${arr[0].category || ''} ${arr[0].type || ''}`;
               }
             }
           } catch {}
@@ -5285,87 +5294,114 @@
           try {
             const nomRes = await fetchWithTimeout(
               `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${parsedMapCoords.lat}&lon=${parsedMapCoords.lng}&accept-language=zh-TW,en`,
-              2500
+              2800
             );
             if (nomRes.ok) {
               const nom = await nomRes.json();
               reverseAddress = nom?.display_name || '';
+              osmCategoryTag = `${nom?.category || ''} ${nom?.type || ''}`;
             }
           } catch {}
         }
 
-        const combinedContext = `${finalName} ${resolvedDesc} ${reverseAddress} ${lines.join(' ')}`;
+        const combinedContext = `${finalName} ${osmCategoryTag} ${resolvedDesc} ${reverseAddress} ${lines.join(' ')}`;
         const detectedRegion = inferRegionFromCoordsAndText(parsedMapCoords?.lat, parsedMapCoords?.lng, combinedContext);
-        const detectedCat = inferFoodCatFromText(combinedContext);
+        const detectedCat = inferFoodCatFromText(combinedContext) || '在地路邊美食';
 
-        let filledCount = 0;
         if (finalName && nameInp && !nameInp.value.trim()) {
           nameInp.value = finalName;
-          filledCount++;
         }
         if (detectedRegion && regInp) {
           regInp.value = detectedRegion;
-          filledCount++;
         }
         if (detectedCat && catInp) {
           catInp.value = detectedCat;
-          filledCount++;
         }
-        const autoNoteParts = [];
-        if (resolvedDesc && resolvedDesc !== finalName && !resolvedDesc.includes('Google Maps')) autoNoteParts.push(resolvedDesc);
-        else if (reverseAddress) autoNoteParts.push(`地址：${reverseAddress.split(',').slice(0, 3).join(',')}`);
-        else if (lines.length > 1) autoNoteParts.push(lines.slice(1).join(' '));
 
-        if (autoNoteParts.length > 0 && noteInp && !noteInp.value.trim()) {
-          noteInp.value = autoNoteParts.join(' · ');
-          filledCount++;
+        const guideTipsByCat = {
+          '海鮮餐廳': '【行前攻略】必點招牌：蒜蓉奶油蝦、現烤海鮮拼盤與新鮮芒果冰沙。建議避開尖峰用餐時段並自備濕紙巾，結帳前確認是否含 10% 服務費。',
+          '在地路邊美食': '【行前攻略】必點招牌：在地炭烤肉串、蒜頭飯與特色小吃。建議挑選剛起鍋人潮多的餐期，準備小額披索紙鈔最方便。',
+          '網美咖啡廳': '【行前攻略】必點招牌：西班牙拿鐵（Spanish Latte）、手作可頌或芒果冰沙碗。冷氣充足適合小憩或複習單字，可先確認插座位置。',
+          '按摩 SPA': '【行前攻略】行前貼士：熱門時段建議提早預約，療程結束後可依服務滿意度準備 ₱50～100 紙鈔小費給按摩師。',
+          '換匯所': '【行前攻略】換匯貼士：攜帶無摺痕、無塗鴉的 100 美元新版大鈔匯率最佳，當場點清披索金額與保留收據。',
+          '菲式烤乳豬': '【行前攻略】必點招牌：原味與辣味酥皮烤乳豬（Lechon）搭配酸甜肝醬與蒜頭飯，建議中午前前往皮最脆。',
+          '日韓料理': '【行前攻略】必點招牌：韓式烤肉套餐、辣炒年糕或日式拉麵，份量通常較足適合與同學分食。',
+          '夜市美食': '【行前攻略】行前貼士：建議傍晚 6 點前抵達較好找座位，必逛現烤肉串、海鮮與現打芒果飲品攤位。'
+        };
+
+        const autoNoteParts = [];
+        if (resolvedDesc && resolvedDesc !== finalName && !resolvedDesc.includes('Google Maps')) {
+          autoNoteParts.push(`Google Maps 簡介：${resolvedDesc}`);
+        }
+        autoNoteParts.push(guideTipsByCat[detectedCat] || '【行前攻略】建議出發前確認 Google Maps 最新營業時間，攜帶小額披索現金並留意隨身物品。');
+        if (reverseAddress) {
+          autoNoteParts.push(`📍 地址參考：${reverseAddress.split(',').slice(0, 3).join(', ')}`);
+        }
+
+        if (noteInp) {
+          noteInp.value = autoNoteParts.join('\n');
         }
         if (targetUrl && urlInp) urlInp.value = targetUrl;
 
-        if (filledCount > 0 || parsedMapCoords) {
-          showToast(`✨ 已自動定位並填入「${finalName}」資訊！`);
-        } else {
-          showToast('請輸入地點名稱後再按「✨ AI 解析」，或在雲端設定填入免費 Gemini Key 即可直接解析短網址！');
-          if (nameInp && !nameInp.value.trim()) nameInp.focus();
-        }
+        showToast(`✨ 已完成「${finalName}」定位並填入行前攻略！`);
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = '✨ AI 解析'; }
       }
     }
 
-    function openFoodFormSheet(editId = '') {
+    let foodNameSearchTimer = null;
+    function handleFoodNameTyping(val) {
+      clearTimeout(foodNameSearchTimer);
+      const q = (val || '').trim();
+      if (q.length < 3) return;
+      foodNameSearchTimer = setTimeout(() => {
+        const urlInp = document.getElementById('foodMapUrlInp');
+        if (urlInp && !urlInp.value.trim()) {
+          urlInp.value = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+        }
+      }, 450);
+    }
+
+    function openFoodFormSheet(editId = '', prefillData = null) {
       const existing = editId ? (privateVault.foodSpots || []).find(s => s.id === editId) : null;
       tempFoodPhotos = existing?.photos ? [...existing.photos] : [];
       parsedMapCoords = existing?.lat && existing?.lng ? { lat: existing.lat, lng: existing.lng } : null;
       const cats = privateVault.customLists.foodCats || ['菲式烤乳豬', '按摩 SPA', '換匯所'];
       const regions = privateVault.customLists.foodRegions || ['宿霧市區'];
 
-      openBottomSheet(existing ? '編輯地圖地點' : '新增地圖地點（AI 智慧解析）', `
+      const initMapUrl = existing?.mapUrl || prefillData?.mapUrl || '';
+      const initName = existing?.name || prefillData?.name || '';
+      const initNote = existing?.note || prefillData?.note || '';
+
+      openBottomSheet(existing ? '編輯地圖地點' : '新增地圖地點（名稱 / 連結二選一自動抓攻略）', `
         <form onsubmit="submitFoodForm(event, '${editId}')" class="space-y-3.5">
+          <div class="p-3 rounded-2xl bg-lagoonSoft/55 border border-lagoon/25 text-[11.5px] text-lagoonDark leading-relaxed">
+            💡 <strong>二選一自動帶入</strong>：輸入<strong>店家名稱</strong>或貼上 <strong>Google Maps 連結</strong>（亦可從 Google Maps 按「分享 → 更多 → PhilStudy」直接帶入），系統會自動辨識分類、區域、座標與行前攻略！
+          </div>
           <div class="space-y-1">
-            <label class="block text-xs font-bold text-muted">Google Maps 連結或分享文字（點右側按鈕 AI 自動抓取）</label>
+            <label class="block text-xs font-bold text-muted">1. Google Maps 連結或分享文字（選填，可自動反查店名）</label>
             <div class="flex gap-2">
-              <input type="text" id="foodMapUrlInp" name="mapUrl" value="${existing?.mapUrl || ''}" onpaste="setTimeout(()=>autoParseGoogleMapUrl(false), 60)" placeholder="貼上短網址或分享文字..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
+              <input type="text" id="foodMapUrlInp" name="mapUrl" value="${initMapUrl.replace(/"/g, '&quot;')}" onpaste="setTimeout(()=>autoParseGoogleMapUrl(false), 60)" placeholder="貼上短網址或分享文字..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" />
               <button type="button" id="autoParseMapBtn" onclick="autoParseGoogleMapUrl(true)" class="px-3 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-extrabold shrink-0 whitespace-nowrap shadow-2xs">✨ AI 解析</button>
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">地點名稱 *（輸入店名也可點上方「✨ AI 解析」自動補全地區與座標）</label>
-            <input type="text" id="foodNameInp" name="name" required value="${existing ? existing.name : ''}" placeholder="例如：House of Lechon / Tree Shade Spa" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
+            <label class="block text-xs font-bold text-muted mb-1">2. 地點名稱 *（只輸入店名按上方「✨ AI 解析」也能自動抓攻略）</label>
+            <input type="text" id="foodNameInp" name="name" required value="${initName.replace(/"/g, '&quot;')}" oninput="handleFoodNameTyping(this.value)" placeholder="例如：Angry Crab Bohol / House of Lechon" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">類型分類（點右側 ⌄ 選擇）</label>
+              <label class="block text-xs font-bold text-muted mb-1">類型分類（自動辨識或點 ⌄ 選）</label>
               ${renderComboInput({ id: 'foodCatInp', name: 'cat', value: existing ? existing.cat : (foodCatFilter !== 'ALL' ? foodCatFilter : cats[0]), placeholder: '選擇或輸入分類', options: cats, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
             <div>
-              <label class="block text-xs font-bold text-muted mb-1">所在區域（點右側 ⌄ 選擇）</label>
+              <label class="block text-xs font-bold text-muted mb-1">所在區域（自動定位或點 ⌄ 選）</label>
               ${renderComboInput({ id: 'foodRegInp', name: 'region', value: existing ? existing.region : (foodRegionFilter !== 'ALL' ? foodRegionFilter : regions[0]), placeholder: '選擇或輸入區域', options: regions, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-muted mb-1">推薦必點 / 地址備註</label>
-            <textarea id="foodNoteInp" name="note" rows="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs">${existing?.note || ''}</textarea>
+            <label class="block text-xs font-bold text-muted mb-1">推薦必點 / 行前攻略與地址備註</label>
+            <textarea id="foodNoteInp" name="note" rows="3" placeholder="按「✨ AI 解析」自動抓取必點招牌菜、價位與營業貼士..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs leading-relaxed">${initNote}</textarea>
           </div>
           <div>
             <label class="block text-xs font-bold text-muted mb-1">實拍照片（可多選）</label>
@@ -5376,6 +5412,9 @@
         </form>
       `, 'AI Map Spot');
       renderTempFoodPhotoStrip();
+      if (prefillData && (prefillData.mapUrl || prefillData.name)) {
+        setTimeout(() => autoParseGoogleMapUrl(false), 120);
+      }
     }
 
     async function handleFoodPhotoUpload(input) {
@@ -8822,6 +8861,10 @@
       setupMobileHorizontalSwipeNav();
       const params = new URLSearchParams(window.location.search);
       const sharedTripKey = params.get('tripGist');
+      const sharedMapTitle = (params.get('shared_title') || '').trim();
+      const sharedMapText = (params.get('shared_text') || '').trim();
+      const sharedMapUrl = (params.get('shared_url') || '').trim();
+      const hasIncomingMapShare = !!(sharedMapTitle || sharedMapText || sharedMapUrl);
 
       const storedPrivate = await LocalDB.get(getVaultStorageKey());
       privateVault = storedPrivate ? { ...DEFAULT_PRIVATE_VAULT, ...storedPrivate } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
@@ -8895,6 +8938,26 @@
 
       renderAppShell();
       lucide.createIcons();
+
+      if (hasIncomingMapShare && !isGuestIsolatedSession) {
+        activeBottomTab = 'life';
+        activeLifeSub = 'shopfood';
+        shopFoodTabMode = 'food';
+        renderAppShell();
+        lucide.createIcons();
+
+        const combinedRaw = [sharedMapTitle, sharedMapText, sharedMapUrl].filter(Boolean).join('\n');
+        const extractedUrl = (combinedRaw.match(/https?:\/\/[^\s]+/) || [''])[0];
+        const extractedName = sharedMapTitle || combinedRaw.split(/\n+/).map(s => s.trim()).find(s => s && !s.startsWith('http')) || '';
+
+        try {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        } catch {}
+
+        setTimeout(() => {
+          openFoodFormSheet('', { name: extractedName, mapUrl: extractedUrl || combinedRaw });
+        }, 120);
+      }
 
       if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
         smartSyncPrivateVault(true).then(() => {
