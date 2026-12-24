@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -545,23 +546,39 @@
     let removedUsersSet = new Set();
     let tempCustomAvatarDataUrl = '';
 
+    function sanitizeUserProfilesList(rawList) {
+      const cleaned = Array.from(new Set((rawList || []).map(x => String(x || '').trim()).filter(Boolean)))
+        .filter(u => !removedUsersSet.has(u));
+      const namedOnly = cleaned.filter(u => u !== '我');
+      if (namedOnly.length > 0) {
+        removedUsersSet.add('我');
+        delete userAvatarsMap['我'];
+        return namedOnly;
+      }
+      return cleaned.length > 0 ? cleaned : ['我'];
+    }
+
     function loadUserProfilesState() {
       try {
         const removedArr = JSON.parse(localStorage.getItem(REMOVED_USERS_KEY) || '[]');
         if (Array.isArray(removedArr)) removedUsersSet = new Set(removedArr);
         const list = JSON.parse(localStorage.getItem(USER_LIST_KEY) || '["我"]');
-        if (Array.isArray(list) && list.length > 0) userProfiles = list.filter(u => !removedUsersSet.has(u));
-        if (userProfiles.length === 0) userProfiles = ['我'];
+        const savedAvatars = JSON.parse(localStorage.getItem(USER_AVATARS_KEY) || '{}');
+        if (savedAvatars && typeof savedAvatars === 'object') userAvatarsMap = { ...savedAvatars };
+        userProfiles = sanitizeUserProfilesList(Array.isArray(list) ? list : ['我']);
         const savedActive = localStorage.getItem(ACTIVE_USER_KEY);
         if (savedActive && userProfiles.includes(savedActive)) activeUserName = savedActive;
         else activeUserName = userProfiles[0];
-        const savedAvatars = JSON.parse(localStorage.getItem(USER_AVATARS_KEY) || '{}');
-        if (savedAvatars && typeof savedAvatars === 'object') userAvatarsMap = { ...savedAvatars };
+        localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
+        localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
+        localStorage.setItem(REMOVED_USERS_KEY, JSON.stringify(Array.from(removedUsersSet)));
       } catch {}
     }
 
     function saveUserProfilesState() {
       try {
+        userProfiles = sanitizeUserProfilesList(userProfiles);
+        if (!userProfiles.includes(activeUserName)) activeUserName = userProfiles[0];
         localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
         localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
         localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
@@ -577,7 +594,8 @@
       const gistId = privateVault?.settings?.privateGistId;
       if (!token || !gistId) return;
       try {
-        const payload = { userProfiles, userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() };
+        const cleanList = sanitizeUserProfilesList(userProfiles);
+        const payload = { userProfiles: cleanList, userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() };
         await fetch(`https://api.github.com/gists/${gistId}`, {
           method: 'PATCH',
           headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
@@ -817,7 +835,7 @@
       const otherUsers = userProfiles.filter(u => u !== activeUserName);
       openBottomSheet('選擇、改名或條件代入使用者資料', `
         <div class="space-y-4">
-          <p class="text-xs text-muted leading-relaxed">每位使用者皆擁有獨立的記帳本、課表、單字庫與行李清單；共同分帳與公帳現在已全自動即時同步給所有參與使用者！</p>
+          <p class="text-xs text-muted leading-relaxed">每位使用者皆擁有獨立的記帳本、課表、單字庫與行李清單；只有指定給該使用者的分帳／代墊／請客，或有參與的公帳才會同步給該使用者。</p>
           <div class="space-y-2">
             ${userProfiles.map((u, idx) => `
               <div class="p-3 rounded-2xl bg-white hairline flex items-center justify-between gap-2">
@@ -942,7 +960,7 @@
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impSchedule" class="rounded accent-[#6A8FA3]" /><span>2. 每週課表</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impVocab" class="rounded accent-[#6A8FA3]" /><span>3. 每日單字庫</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impLedger" class="rounded accent-[#6A8FA3]" /><span>4. 記帳本（僅代入與我有關的分帳、代墊與請客）</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPublicLedger" class="rounded accent-[#6A8FA3]" /><span>5. 公帳（共同公費池收支）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPublicLedger" class="rounded accent-[#6A8FA3]" /><span>5. 公帳（與我有關的共同公費池收支）</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impFood" class="rounded accent-[#6A8FA3]" /><span>6. 美食地圖</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impShop" class="rounded accent-[#6A8FA3]" /><span>7. 必買伴手禮</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPack" class="rounded accent-[#6A8FA3]" /><span>8. 行李清單（不含照片）</span></label>
@@ -972,7 +990,7 @@
         const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
         crossImportSourceVault.ledger.forEach(entry => {
           if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
-          if (['自己支付', '公費分攤'].includes(entry.ownerType)) return;
+          if (['自己支付', '公費分攤'].includes(entry.ownerType || '自己支付')) return;
           const fn = (entry.friendName || '').trim();
           if (!fn || fn !== activeUserName) return;
           const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
@@ -998,7 +1016,8 @@
       }
       if (fd.get('impPublicLedger') && Array.isArray(crossImportSourceVault.publicLedger)) {
         if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
-        privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, crossImportSourceVault.publicLedger, new Set(privateVault.deletedIds || []));
+        const relevantPub = crossImportSourceVault.publicLedger.filter(pubItem => isPublicLedgerRelevantToUser(pubItem, activeUserName));
+        privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, relevantPub, new Set(privateVault.deletedIds || []));
       }
       if (fd.get('impFood') && Array.isArray(crossImportSourceVault.foodSpots)) {
         const exist = new Set((privateVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
@@ -1012,7 +1031,6 @@
         const exist = new Set((privateVault.packingItems || []).map(p => (p.name || '').trim().toLowerCase()));
         crossImportSourceVault.packingItems.forEach(p => { const nl = (p.name || '').trim().toLowerCase(); if (nl && !exist.has(nl)) { privateVault.packingItems.push({ ...JSON.parse(JSON.stringify(p)), photos: [] }); exist.add(nl); } });
       }
-      await cleanupDuplicateLinkedLedgerEntries(true);
       await persistPrivateVault();
       closeBottomSheet();
       renderAppShell();
@@ -1105,7 +1123,6 @@
       privateVault.settings.usdToPhp = sharedUsdPhp;
       privateVault.settings.phpToTwd = sharedUsdTwd / sharedUsdPhp;
       ensureMultiWeekSchedule();
-      await cleanupDuplicateLinkedLedgerEntries(false);
       await LocalDB.set(getVaultStorageKey(), privateVault);
       updateSyncBadge('ready', '本機');
       closeBottomSheet();
@@ -1235,6 +1252,15 @@
       return `${cleanTitle}|${natCur}:${natAmtRounded}|${datePart}|${timePart}`;
     }
 
+    function isPublicLedgerRelevantToUser(pubItem, userName) {
+      if (!pubItem || !userName) return false;
+      const isDeposit = (pubItem.entryType || 'expense') === 'deposit';
+      const participants = Array.isArray(pubItem.participants) ? pubItem.participants : [];
+      return isDeposit
+        ? (pubItem.memberName === userName || participants.includes(userName))
+        : (participants.includes(userName) || pubItem.memberName === userName);
+    }
+
     function pullIncomingSharedItemsFromOtherVaults(gistFiles, deletedSet) {
       let changed = false;
       const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
@@ -1247,16 +1273,15 @@
         try {
           const otherVault = JSON.parse(rawOther);
           const otherDeleted = new Set(otherVault.deletedIds || []);
-          otherDeleted.forEach(did => deletedSet.add(did));
           if (Array.isArray(otherVault.ledger)) {
             otherVault.ledger.forEach(entry => {
               if (!entry || !entry.id) return;
               const idStr = String(entry.id);
-              // 嚴格只抓對方「原始主動建立」的紀錄，絕不把對方帳本裡的任何自動連動鏡像再次反向鏡像回來
+              // 只拉取對方主動登記且 friendName 明確指定為目前使用者的分帳／代墊／先付／請客，絕不拉取對方的「自己支付」
               if (idStr.startsWith('link-') || idStr.startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
-              if (['自己支付', '公費分攤'].includes(entry.ownerType)) return;
+              if (['自己支付', '公費分攤'].includes(entry.ownerType || '自己支付')) return;
               const fn = (entry.friendName || '').trim();
-              if (fn !== activeUserName) return;
+              if (!fn || fn !== activeUserName) return;
               const baseOriginId = idStr.replace(/^(link-)+/, '');
               const myTargetId = 'link-' + baseOriginId;
               const entryFp = getLedgerEntryFingerprint(entry);
@@ -1289,7 +1314,8 @@
           }
           if (Array.isArray(otherVault.publicLedger)) {
             const beforePubLen = (privateVault.publicLedger || []).length;
-            privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger || [], otherVault.publicLedger, deletedSet);
+            const relevantRemotePub = otherVault.publicLedger.filter(pubItem => isPublicLedgerRelevantToUser(pubItem, activeUserName));
+            privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger || [], relevantRemotePub, deletedSet);
             if ((privateVault.publicLedger || []).length !== beforePubLen) changed = true;
             (privateVault.publicLedger || []).forEach(pubItem => {
               if ((pubItem.entryType || 'expense') === 'expense' && pubItem.syncedToPersonal) {
@@ -1305,7 +1331,6 @@
           }
         } catch {}
       });
-      privateVault.deletedIds = Array.from(deletedSet);
       return changed;
     }
 
@@ -1328,20 +1353,15 @@
             if (Array.isArray(remoteProf.removedUsers)) {
               remoteProf.removedUsers.forEach(ru => removedUsersSet.add(ru));
             }
-            if (Array.isArray(remoteProf.userProfiles) && remoteProf.userProfiles.length > 0) {
-              const remoteClean = remoteProf.userProfiles.filter(u => !removedUsersSet.has(u));
-              if (remoteClean.length > 0) {
-                const localHasNamed = userProfiles.some(u => u !== '我');
-                const remoteHasNamed = remoteClean.some(u => u !== '我');
-                const combined = (remoteHasNamed && !localHasNamed)
-                  ? remoteClean
-                  : Array.from(new Set([...userProfiles.filter(u => u !== '我' || !remoteHasNamed), ...remoteClean]));
-                userProfiles = combined.length > 0 ? combined : remoteClean;
-              }
-            }
+            const mergedCandidates = [
+              ...userProfiles,
+              ...(Array.isArray(remoteProf.userProfiles) ? remoteProf.userProfiles : [])
+            ];
+            userProfiles = sanitizeUserProfilesList(mergedCandidates);
             if (remoteProf.userAvatarsMap && typeof remoteProf.userAvatarsMap === 'object') {
               userAvatarsMap = { ...remoteProf.userAvatarsMap, ...userAvatarsMap };
             }
+            delete userAvatarsMap['我'];
             if (!userProfiles.includes(activeUserName)) {
               const prevActive = activeUserName;
               activeUserName = userProfiles[0] || '我';
@@ -1368,7 +1388,12 @@
           const localHasData = (privateVault.ledger?.length || 0) + (privateVault.publicLedger?.length || 0) + (privateVault.vocabList?.length || 0) + Object.keys(privateVault.scheduleGrid || {}).length + (privateVault.scheduleWeeks?.length || 0) > 0;
           if (remoteHasData || !localHasData) {
             privateVault.ledger = mergeByIdWithTombstones(privateVault.ledger, remote.ledger, deletedSet);
-            privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, remote.publicLedger, deletedSet);
+            const relevantSelfPub = (remote.publicLedger || []).filter(p => isPublicLedgerRelevantToUser(p, activeUserName));
+            privateVault.publicLedger = mergeByIdWithTombstones(
+              (privateVault.publicLedger || []).filter(p => isPublicLedgerRelevantToUser(p, activeUserName)),
+              relevantSelfPub,
+              deletedSet
+            );
             privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remote.vocabList, deletedSet);
             const mergedFood = mergeByIdWithTombstones(privateVault.foodSpots, remote.foodSpots, deletedSet);
             const foodIds = new Set(mergedFood.map(s => s.id));
@@ -1429,10 +1454,10 @@
           }
         }
         pullIncomingSharedItemsFromOtherVaults(gist?.files || {}, deletedSet);
-        await cleanupDuplicateLinkedLedgerEntries(false);
         await LocalDB.set(getVaultStorageKey(), privateVault);
         const safeCloudPayload = sanitizeVaultForCloudSync(privateVault);
-        const profilesPayload = { userProfiles, userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() };
+        const cleanSyncProfiles = sanitizeUserProfilesList(userProfiles);
+        const profilesPayload = { userProfiles: cleanSyncProfiles, userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() };
         const filesToPatch = { [cloudFile]: { content: JSON.stringify(safeCloudPayload) }, 'philstudy_profiles.json': { content: JSON.stringify(profilesPayload) } };
         for (const dirtyUser of Array.from(dirtyOtherUsersSet)) {
           if (dirtyUser && dirtyUser !== activeUserName && userProfiles.includes(dirtyUser)) {
@@ -1447,7 +1472,7 @@
         });
         dirtyOtherUsersSet.clear();
         updateSyncBadge('ready', '已同步');
-        if (!silent) { renderMainWorkspace(); lucide.createIcons(); showToast(`已完成「${activeUserName}」與所有成員即時雙向同步`); }
+        if (!silent) { renderMainWorkspace(); lucide.createIcons(); showToast(`已完成「${activeUserName}」雲端同步`); }
       } catch (err) {
         updateSyncBadge('error', '本機');
         if (!silent) showToast('雲端同步失敗，資料已安全保存於本機');
@@ -2337,13 +2362,6 @@ ${targetHint}
 
     function renderLedgerSubView(container) {
       if (ledgerBookMode === 'public') { renderPublicLedgerSubView(container); return; }
-      cleanupDuplicateLinkedLedgerEntries(false).then(hadDup => {
-        if (hadDup) {
-          persistPrivateVault().catch(() => {});
-          renderMainWorkspace();
-          lucide.createIcons();
-        }
-      });
 
       const all = privateVault.ledger || [];
       const schoolStart = privateVault.schoolProfile?.startDate || '2026-07-05';
@@ -2527,7 +2545,6 @@ ${targetHint}
               `).join('')}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="manualDeduplicateLedgerEntries()" class="px-2.5 py-1.5 rounded-full bg-coralSoft text-coralDark text-xs font-extrabold shrink-0 whitespace-nowrap">清理重複</button>
               <button onclick="openCategoryMemoryManagerSheet('ledgerCats')" class="px-3 py-1.5 rounded-full bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0 whitespace-nowrap">管理分類</button>
               <button onclick="ledgerSortOrder = ledgerSortOrder === 'asc' ? 'desc' : 'asc'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full bg-white hairline text-xs font-extrabold text-ink shrink-0 whitespace-nowrap">${ledgerSortOrder === 'asc' ? '舊 → 新' : '新 → 舊'}</button>
             </div>
@@ -3045,7 +3062,7 @@ ${targetHint}
       const splitCount = Math.max(1, Number(fd.get('splitCount')) || participants.length);
       const wantSyncPersonal = entryType === 'expense' && !!fd.get('syncToPersonal');
       participants.forEach(m => { if (m && m !== activeUserName && !privateVault.customLists.memorizedFriends.includes(m)) privateVault.customLists.memorizedFriends.push(m); });
-      const allUsersToBroadcast = Array.from(new Set([...participants, ...userProfiles])).filter(u => u && u !== activeUserName && userProfiles.includes(u));
+      const relevantOtherUsers = Array.from(new Set(participants)).filter(u => u && u !== activeUserName && userProfiles.includes(u));
 
       if (entryType === 'deposit' && !editId && participants.length > 1) {
         const baseTs = Date.now();
@@ -3056,8 +3073,11 @@ ${targetHint}
             splitCount: 1, syncedToPersonal: false, syncedToMembers: true, memberName: m, participants: [m], category,
             date: fd.get('date'), time: fd.get('time') || nowTimeStr(), note: (fd.get('note') || '').trim(), photos: [...tempLedgerPhotos], updatedAt: new Date().toISOString()
           };
-          privateVault.publicLedger.push(depObj);
-          for (const u of allUsersToBroadcast) await syncPublicItemToTargetUserVault(u, depObj, false);
+          if (m === activeUserName) {
+            privateVault.publicLedger.push(depObj);
+          } else if (userProfiles.includes(m)) {
+            await syncPublicItemToTargetUserVault(m, depObj, false);
+          }
         }
         await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
         showToast(`已為 ${participants.join('、')} 各新增一筆存入公費紀錄！`); return;
@@ -3069,11 +3089,20 @@ ${targetHint}
         memberName: participants[0] || activeUserName, participants, category, date: fd.get('date'), time: fd.get('time') || nowTimeStr(),
         note: (fd.get('note') || '').trim(), photos: [...tempLedgerPhotos], updatedAt: new Date().toISOString()
       };
-      if (wantSyncPersonal) upsertPersonalShareFromPublicItem(obj);
-      else if (editId) privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + editId);
-      if (editId) { const idx = privateVault.publicLedger.findIndex(i => i.id === editId); if (idx >= 0) privateVault.publicLedger[idx] = obj; }
-      else privateVault.publicLedger.push(obj);
-      for (const u of allUsersToBroadcast) await syncPublicItemToTargetUserVault(u, obj, wantSyncPersonal);
+      const isCurrentUserInvolved = participants.includes(activeUserName) || obj.memberName === activeUserName;
+      if (wantSyncPersonal && isCurrentUserInvolved) upsertPersonalShareFromPublicItem(obj);
+      else if (editId || !isCurrentUserInvolved) privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + (editId || obj.id));
+      if (editId) {
+        if (isCurrentUserInvolved) {
+          const idx = privateVault.publicLedger.findIndex(i => i.id === editId);
+          if (idx >= 0) privateVault.publicLedger[idx] = obj;
+        } else {
+          privateVault.publicLedger = privateVault.publicLedger.filter(i => i.id !== editId);
+        }
+      } else if (isCurrentUserInvolved) {
+        privateVault.publicLedger.push(obj);
+      }
+      for (const u of relevantOtherUsers) await syncPublicItemToTargetUserVault(u, obj, wantSyncPersonal);
       await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
       showToast(editId ? '已更新公帳紀錄' : '已新增一筆公帳紀錄');
     }
@@ -3083,14 +3112,6 @@ ${targetHint}
       privateVault.publicLedger = (privateVault.publicLedger || []).filter(i => i.id !== id);
       privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
       privateVault.deletedIds.push(id, 'pubshare-' + id);
-      for (const u of userProfiles) {
-        if (u === activeUserName) continue;
-        const uVault = await getOrLoadUserVault(u);
-        uVault.publicLedger = (uVault.publicLedger || []).filter(i => i.id !== id);
-        uVault.ledger = (uVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
-        uVault.deletedIds.push(id, 'pubshare-' + id);
-        await LocalDB.set(getVaultStorageKeyForUser(u), uVault); dirtyOtherUsersSet.add(u);
-      }
       await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除該筆公帳');
     }
 
@@ -3183,7 +3204,7 @@ ${targetHint}
               <label class="flex-1 cursor-pointer"><input type="radio" name="otherPaidSplit" value="full" ${existing?.otherPaidSplit === 'full' ? 'checked' : ''} class="sr-only peer" /><div class="py-2 rounded-xl bg-canvas hairline text-center text-xs font-bold peer-checked:bg-coralDark peer-checked:text-white">全額欠款</div></label>
             </div>
             <div id="ledgerFriendWrap" class="${['自己支付', '公費分攤'].includes(curOwner) ? 'hidden' : ''}">
-              <label class="block text-xs font-bold text-muted mb-1">對象（自動即時同步到對方帳本）</label>
+              <label class="block text-xs font-bold text-muted mb-1">對象（指定使用者後自動同步給對方）</label>
               ${renderComboInput({ id: 'ledgerFriendInp', name: 'friendName', value: curFriend, placeholder: '輸入或選擇對象...', options: friends, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}
             </div>
           </div>
@@ -3196,15 +3217,14 @@ ${targetHint}
     }
 
     async function syncLinkedLedgerEntryToFriendUser(entry) {
-      if (!entry || !entry.id || String(entry.id).startsWith('pubshare-')) return false;
+      if (!entry || !entry.id || String(entry.id).startsWith('pubshare-') || String(entry.id).startsWith('link-')) return false;
       const friendName = (entry?.friendName || '').trim();
       if (!friendName || friendName === activeUserName || !userProfiles.includes(friendName)) return false;
       if (['自己支付', '公費分攤'].includes(entry.ownerType)) return false;
       const friendKey = getVaultStorageKeyForUser(friendName);
       const friendVault = await getOrLoadUserVault(friendName);
-      const idStr = String(entry.id);
-      const baseOriginId = idStr.replace(/^(link-)+/, '');
-      const targetFriendEntryId = idStr.startsWith('link-') ? baseOriginId : ('link-' + baseOriginId);
+      const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
+      const targetFriendEntryId = 'link-' + baseOriginId;
       const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
       const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full' ? '幫朋友代墊' : (mirrorMap[entry.ownerType] || entry.ownerType);
       const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
@@ -3217,145 +3237,15 @@ ${targetHint}
         selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
         otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
         friendName: activeUserName,
-        note: prevFriendEntry?.note && !prevFriendEntry.note.includes('帳務自動連動') ? prevFriendEntry.note : (idStr.startsWith('link-') ? (prevFriendEntry?.note || '') : `由 ${activeUserName} 帳務自動連動`),
+        note: prevFriendEntry?.note && !prevFriendEntry.note.includes('帳務自動連動') ? prevFriendEntry.note : `由 ${activeUserName} 帳務自動連動`,
         photos: entry.photos ? [...entry.photos] : [], updatedAt: entry.updatedAt || new Date().toISOString()
       };
-      const entryFp = getLedgerEntryFingerprint(entry);
-      friendVault.ledger = friendVault.ledger.filter(i => i && i.id && String(i.id).replace(/^(link-)+/, '') !== baseOriginId && getLedgerEntryFingerprint(i) !== entryFp);
-      friendVault.ledger.push(syncedEntry);
+      if (existingIdx >= 0) friendVault.ledger[existingIdx] = syncedEntry;
+      else friendVault.ledger.push(syncedEntry);
       friendVault.updatedAt = new Date().toISOString();
       await LocalDB.set(friendKey, friendVault);
       dirtyOtherUsersSet.add(friendName);
       return true;
-    }
-
-    async function cleanupDuplicateLinkedLedgerEntries(alsoCleanOtherUsers = false) {
-      if (!privateVault || !Array.isArray(privateVault.ledger)) return false;
-      const beforeLen = privateVault.ledger.length;
-      let changed = false;
-      if (!Array.isArray(privateVault.deletedIds)) privateVault.deletedIds = [];
-      const removedIdsForCloud = [];
-
-      const byBaseId = new Map();
-      privateVault.ledger.forEach(item => {
-        if (!item || !item.id) return;
-        const idStr = String(item.id);
-        if (idStr.startsWith('link-link-')) {
-          item.id = 'link-' + idStr.replace(/^(link-)+/, '');
-          changed = true;
-        }
-        const baseId = String(item.id).replace(/^(link-)+/, '');
-        if (!byBaseId.has(baseId)) byBaseId.set(baseId, []);
-        byBaseId.get(baseId).push(item);
-      });
-
-      const dedupByIdList = [];
-      byBaseId.forEach((group) => {
-        if (group.length === 1) {
-          dedupByIdList.push(group[0]);
-          return;
-        }
-        changed = true;
-        const validFriendItem = group.find(x => (x.friendName || '').trim() && (x.friendName || '').trim() !== activeUserName);
-        const keep = validFriendItem || group.find(x => String(x.id).startsWith('link-')) || group[0];
-        group.forEach(x => {
-          if (x !== keep && x.id) {
-            if (!privateVault.deletedIds.includes(x.id)) privateVault.deletedIds.push(x.id);
-            removedIdsForCloud.push(x.id);
-          }
-        });
-        dedupByIdList.push(keep);
-      });
-
-      const byFingerprint = new Map();
-      dedupByIdList.forEach(item => {
-        const fp = getLedgerEntryFingerprint(item);
-        if (!byFingerprint.has(fp)) byFingerprint.set(fp, []);
-        byFingerprint.get(fp).push(item);
-      });
-
-      const cleaned = [];
-      byFingerprint.forEach((group) => {
-        if (group.length === 1) {
-          cleaned.push(group[0]);
-          return;
-        }
-        const hasAutoLink = group.some(x => String(x.id).startsWith('link-') || (x.note || '').includes('帳務自動連動'));
-        if (hasAutoLink) {
-          changed = true;
-          const keep = group.find(x => (x.friendName || '').trim() && (x.friendName || '').trim() !== activeUserName) || group[0];
-          group.forEach(x => {
-            if (x !== keep && x.id) {
-              if (!privateVault.deletedIds.includes(x.id)) privateVault.deletedIds.push(x.id);
-              removedIdsForCloud.push(x.id);
-            }
-          });
-          cleaned.push(keep);
-        } else {
-          group.forEach(x => cleaned.push(x));
-        }
-      });
-
-      cleaned.forEach(item => {
-        const fn = (item.friendName || '').trim();
-        if (fn === activeUserName || (!fn && (item.note || '').includes('帳務自動連動'))) {
-          const matchFrom = (item.note || '').match(/由\s+(.+?)\s+帳務自動連動/);
-          if (matchFrom && matchFrom[1] && matchFrom[1] !== activeUserName) {
-            item.friendName = matchFrom[1];
-            changed = true;
-          }
-        }
-      });
-
-      if (cleaned.length !== beforeLen || changed) {
-        privateVault.ledger = cleaned;
-      }
-
-      if (alsoCleanOtherUsers && userProfiles.length > 1) {
-        for (const u of userProfiles) {
-          if (u === activeUserName) continue;
-          const uVault = await getOrLoadUserVault(u);
-          if (!uVault || !Array.isArray(uVault.ledger)) continue;
-          const uBefore = uVault.ledger.length;
-          if (!Array.isArray(uVault.deletedIds)) uVault.deletedIds = [];
-          const uFpMap = new Map();
-          uVault.ledger.forEach(x => {
-            if (!x || !x.id) return;
-            const fp = getLedgerEntryFingerprint(x);
-            if (!uFpMap.has(fp)) uFpMap.set(fp, []);
-            uFpMap.get(fp).push(x);
-          });
-          const uCleaned = [];
-          uFpMap.forEach(grp => {
-            if (grp.length === 1) { uCleaned.push(grp[0]); return; }
-            const hasAuto = grp.some(x => String(x.id).startsWith('link-') || (x.note || '').includes('帳務自動連動'));
-            if (!hasAuto) { grp.forEach(x => uCleaned.push(x)); return; }
-            const keepU = grp.find(x => !(x.note || '').includes('帳務自動連動')) || grp[0];
-            grp.forEach(x => {
-              if (x !== keepU && x.id && !uVault.deletedIds.includes(x.id)) uVault.deletedIds.push(x.id);
-            });
-            uCleaned.push(keepU);
-          });
-          removedIdsForCloud.forEach(rid => { if (!uVault.deletedIds.includes(rid)) uVault.deletedIds.push(rid); });
-          if (uCleaned.length !== uBefore || removedIdsForCloud.length > 0) {
-            uVault.ledger = uCleaned;
-            uVault.updatedAt = new Date().toISOString();
-            await LocalDB.set(getVaultStorageKeyForUser(u), uVault);
-            dirtyOtherUsersSet.add(u);
-            changed = true;
-          }
-        }
-      }
-
-      return cleaned.length !== beforeLen || changed;
-    }
-
-    async function manualDeduplicateLedgerEntries() {
-      const removed = await cleanupDuplicateLinkedLedgerEntries(true);
-      await persistPrivateVault();
-      renderMainWorkspace();
-      lucide.createIcons();
-      showToast(removed ? '已雙向清理所有重複連動帳務並同步雲端！' : '目前帳本已無重複項目！');
     }
 
     function pressLedgerCalcKey(key) {
@@ -3416,13 +3306,13 @@ ${targetHint}
       };
       if (editId) { const idx = privateVault.ledger.findIndex(i => i.id === editId); if (idx >= 0) privateVault.ledger[idx] = obj; }
       else privateVault.ledger.push(obj);
-      const syncedToFriend = await syncLinkedLedgerEntryToFriendUser(obj);
+      const syncedToFriend = !editId ? await syncLinkedLedgerEntryToFriendUser(obj) : false;
       await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
-      showToast(syncedToFriend ? `已儲存並同步更新「${friendName}」帳本！` : (editId ? '已更新帳務明細' : '已新增一筆帳務'));
+      showToast(syncedToFriend ? `已儲存並同步給「${friendName}」` : (editId ? '已更新自己頁面的帳務明細' : '已新增一筆帳務'));
     }
 
     async function deleteLedgerItem(id) {
-      if (!confirm('確定要刪除這筆帳務紀錄嗎？')) return;
+      if (!confirm('確定要刪除這筆帳務紀錄嗎？（僅刪除自己頁面此筆紀錄，不會影響另一位使用者）')) return;
       privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== id);
       if (String(id).startsWith('pubshare-')) {
         const pubId = String(id).replace('pubshare-', '');
@@ -3430,19 +3320,7 @@ ${targetHint}
         if (pubItem) pubItem.syncedToPersonal = false;
       }
       privateVault.deletedIds.push(id);
-      const baseOriginId = String(id).replace(/^(link-)+/, '');
-      const partnerId = String(id).startsWith('link-') ? baseOriginId : ('link-' + baseOriginId);
-      for (const u of userProfiles) {
-        if (u === activeUserName) continue;
-        const uVault = await getOrLoadUserVault(u);
-        const before = (uVault.ledger || []).length;
-        uVault.ledger = (uVault.ledger || []).filter(i => i && i.id !== partnerId && String(i.id).replace(/^(link-)+/, '') !== baseOriginId);
-        if (uVault.ledger.length !== before) {
-          uVault.deletedIds.push(partnerId, baseOriginId);
-          await LocalDB.set(getVaultStorageKeyForUser(u), uVault); dirtyOtherUsersSet.add(u);
-        }
-      }
-      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除該筆帳務');
+      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除自己頁面的該筆帳務');
     }
 
     function renderPackingSubView(container) {
@@ -5045,9 +4923,6 @@ ${targetHint}
       }
     }
 
-    // =========================================================================
-    // 12. TAB 3: 旅遊跳島 (ISLAND HOPPING & SINGLE-TRIP ISOLATED SHARE + PASSCODE)
-    // =========================================================================
     function renderTravelWorkspace(container) {
       const tripList = Object.values(tripsMap);
       if (!activeTripId || !tripsMap[activeTripId]) activeTripId = tripList[0]?.id || null;
@@ -5109,7 +4984,12 @@ ${targetHint}
                 <h2 class="text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5"><span class="truncate">${trip.title}</span>${canEdit ? `<i data-lucide="pencil" class="w-3.5 h-3.5 text-muted shrink-0"></i>` : ''}</h2>
               </div>
               <div class="flex flex-col gap-1.5 shrink-0">
-                ${!isGuestIsolatedSession ? `<button onclick="openShareTripSheet('${trip.id}')" class="px-3 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold flex items-center justify-center gap-1"><i data-lucide="share-2" class="w-3.5 h-3.5"></i> 分享同行者</button>` : ''}
+                ${!isGuestIsolatedSession ? `
+                  <div class="flex items-center gap-1">
+                    <button onclick="openShareTripSheet('${trip.id}')" class="px-2.5 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold flex items-center justify-center gap-1"><i data-lucide="share-2" class="w-3.5 h-3.5"></i> 分享</button>
+                    <button onclick="deleteTripEntirely('${trip.id}')" class="p-1.5 rounded-xl bg-coralSoft text-coralDark hover:bg-red-500 hover:text-white transition" title="刪除此行程"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                ` : ''}
                 <div class="flex items-center gap-1">
                   <button onclick="tripTransfersExpanded = !tripTransfersExpanded; if(tripTransfersExpanded) tripFlightsExpanded = false; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1 ${tripTransfersExpanded ? 'bg-ink text-white' : 'bg-coralSoft text-coralDark'}"><i data-lucide="car" class="w-3 h-3"></i> ${tripTransfers.length} 接送</button>
                   <button onclick="tripFlightsExpanded = !tripFlightsExpanded; if(tripFlightsExpanded) tripTransfersExpanded = false; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1 ${tripFlightsExpanded ? 'bg-ink text-white' : 'bg-lagoonDark text-white'}"><i data-lucide="plane" class="w-3 h-3"></i> ${tripFlights.length} 票券</button>
@@ -5273,9 +5153,27 @@ ${targetHint}
               <span>允許同行者輸入密碼後共同編輯行程與公費</span>
             </label>
           </div>
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存變更</button>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存變更</button>
+            ${!isGuestIsolatedSession ? `<button type="button" onclick="deleteTripEntirely('${tripId}')" class="px-4 py-3.5 rounded-2xl bg-coralSoft text-coralDark text-sm font-bold hover:bg-red-500 hover:text-white transition">刪除行程</button>` : ''}
+          </div>
         </form>
       `, 'Trip Info');
+    }
+
+    async function deleteTripEntirely(tripId) {
+      const trip = tripsMap[tripId];
+      if (!trip) return;
+      if (!confirm(`確定要刪除整個跳島行程「${trip.title}」嗎？刪除後將無法復原。`)) return;
+      delete tripsMap[tripId];
+      await LocalDB.set('trips_map', tripsMap);
+      const remainingIds = Object.keys(tripsMap);
+      activeTripId = remainingIds[0] || null;
+      saveLastNavState();
+      closeBottomSheet();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast(`已刪除行程「${trip.title}」`);
     }
 
     async function submitEditTripMeta(e, tripId) {
@@ -5459,9 +5357,6 @@ ${targetHint}
       await persistTrip(trip); renderMainWorkspace(); lucide.createIcons();
     }
 
-    // =========================================================================
-    // 13. TAB 4: 雲端設定 (EXCHANGE RATE + GITHUB GIST + GEMINI API KEY)
-    // =========================================================================
     function renderSyncSettingsWorkspace(container) {
       const s = privateVault.settings || {};
       const effRate = getEffectivePhpToTwdRate();
@@ -5522,9 +5417,6 @@ ${targetHint}
       renderMainWorkspace(); lucide.createIcons();
     }
 
-    // =========================================================================
-    // 14. CATEGORY DRAG-AND-DROP MANAGER, BOTTOM SHEET, LIGHTBOX & BOOTSTRAP
-    // =========================================================================
     let catDragListKey = '';
     let catDragSourceIdx = -1;
 
@@ -5705,9 +5597,6 @@ ${targetHint}
       toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2600);
     }
 
-    // =========================================================================
-    // 15. 全域左右手勢滑動切換分頁（自動避開地圖、橫向捲軸與彈窗）
-    // =========================================================================
     (function setupTouchSwipeNavigation() {
       let touchStartX = 0, touchStartY = 0, touchStartTime = 0, ignoreSwipe = false;
 
@@ -5775,7 +5664,6 @@ ${targetHint}
       if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
       ensureMultiWeekSchedule();
-      await cleanupDuplicateLinkedLedgerEntries(false);
 
       const storedTrips = await LocalDB.get('trips_map');
       tripsMap = (storedTrips && Object.keys(storedTrips).length > 0) ? storedTrips : { [DEFAULT_SAMPLE_TRIP.id]: DEFAULT_SAMPLE_TRIP };
