@@ -1,5 +1,5 @@
-```javascript
-const CACHE_NAME = 'philstudy-fast-v6';
+javascript
+const CACHE_NAME = 'philstudy-fast-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -31,7 +31,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML 主頁面改為網路優先（確保上傳更新後手機立刻生效），離線時再退回快取
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     event.respondWith(
       fetch(event.request)
@@ -46,7 +45,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 靜態資源與圖示本機快取優先（0ms 秒開）
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       const cached = await cache.match(event.request);
@@ -62,4 +60,3 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-```
