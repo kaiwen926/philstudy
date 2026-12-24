@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -996,7 +997,7 @@
           const fp = getLedgerEntryFingerprint(entry);
           if (existingLinkedIds.has(baseOriginId) || existingFps.has(fp)) return;
           const linkedId = 'link-' + baseOriginId;
-          const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full' ? '幫朋友代墊' : (mirrorMap[entry.ownerType] || entry.ownerType);
+          const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
           const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
           const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
           privateVault.ledger.push({
@@ -1146,392 +1147,12 @@
     }
 
     async function deleteUserProfile(name) {
-      if (!confirm(`確定要移除使用者「${name}」嗎？`)) return;
-      delete userAvatarsMap[name];
-      removedUsersSet.add(name);
-      userProfiles = userProfiles.filter(u => u !== name);
-      if (activeUserName === name) await switchActiveUserProfile(userProfiles[0] || '我');
-      else { saveUserProfilesState(); openUserProfileSwitcherSheet(); }
-    }
-
-    async function persistPrivateVault() {
-      if (!privateVault) return;
-      if (Array.isArray(privateVault.scheduleWeeks) && privateVault.scheduleWeeks.length > 0) {
-        const curWk = privateVault.scheduleWeeks.find(w => w.id === privateVault.activeScheduleWeekId) || privateVault.scheduleWeeks[0];
-        if (curWk) {
-          privateVault.timetablePeriods = JSON.parse(JSON.stringify(curWk.periods || []));
-          privateVault.scheduleGrid = JSON.parse(JSON.stringify(curWk.grid || {}));
-        }
-      }
-      privateVault.updatedAt = new Date().toISOString();
-      await LocalDB.set(getVaultStorageKey(), privateVault);
-      if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
-        smartSyncPrivateVault(true).catch(() => {});
-      }
-    }
-
-    async function persistTrip(trip) {
-      if (!trip) return;
-      trip.updatedAt = new Date().toISOString();
-      tripsMap[trip.id] = trip;
-      await LocalDB.set('trips_map', tripsMap);
-      const token = privateVault?.settings?.githubToken;
-      if (token && trip.gistId) {
-        try {
-          updateSyncBadge('syncing', '同步中');
-          await fetch(`https://api.github.com/gists/${trip.gistId}`, {
-            method: 'PATCH',
-            headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ files: { 'philstudy_trip.json': { content: JSON.stringify(trip) } } })
-          });
-          updateSyncBadge('ready', '已同步');
-        } catch { updateSyncBadge('error', '本機'); }
-      }
-    }
-
-    function mergeByIdWithTombstones(localArr = [], remoteArr = [], deletedSet = new Set()) {
-      const map = new Map();
-      [...remoteArr, ...localArr].forEach(item => {
-        if (!item || !item.id || deletedSet.has(item.id)) return;
-        const prev = map.get(item.id);
-        if (!prev) map.set(item.id, item);
-        else {
-          const tPrev = new Date(prev.updatedAt || 0).getTime();
-          const tCurr = new Date(item.updatedAt || 0).getTime();
-          if (tCurr >= tPrev) map.set(item.id, item);
-        }
-      });
-      return Array.from(map.values());
-    }
-
-    function sanitizeVaultForCloudSync(vault) {
-      const clone = JSON.parse(JSON.stringify(vault));
-      if (clone.settings) {
-        delete clone.settings.githubToken;
-        delete clone.settings.privateGistId;
-        delete clone.settings.geminiApiKey;
-      }
-      return clone;
-    }
-
-    function getCloudVaultFilename() { return getCloudVaultFilenameForUser(activeUserName); }
-
-    let syncInFlight = false;
-    let fastSyncPollTimer = null;
-
-    function startFastMultiUserCloudPolling() {
-      clearInterval(fastSyncPollTimer);
-      fastSyncPollTimer = setInterval(async () => {
-        if (isGuestIsolatedSession || syncInFlight || document.hidden) return;
-        if (!privateVault?.settings?.githubToken || !privateVault?.settings?.privateGistId) return;
-        const beforeHash = JSON.stringify({
-          l: (privateVault.ledger || []).map(x => `${x.id}:${x.updatedAt || ''}:${x.category || ''}:${x.title || ''}:${x.amountPhp || 0}`),
-          p: (privateVault.publicLedger || []).map(x => `${x.id}:${x.updatedAt || ''}`),
-          c: privateVault.customLists,
-          u: userProfiles
-        });
-        await smartSyncPrivateVault(true);
-        const afterHash = JSON.stringify({
-          l: (privateVault.ledger || []).map(x => `${x.id}:${x.updatedAt || ''}:${x.category || ''}:${x.title || ''}:${x.amountPhp || 0}`),
-          p: (privateVault.publicLedger || []).map(x => `${x.id}:${x.updatedAt || ''}`),
-          c: privateVault.customLists,
-          u: userProfiles
-        });
-        if (beforeHash !== afterHash) { renderMainWorkspace(); lucide.createIcons(); }
-      }, 4500);
-    }
-
-    function getLedgerEntryFingerprint(item) {
-      if (!item) return '';
-      const natCur = getItemNativeCurrency(item);
-      const natAmtRounded = Math.round(getItemNativeAmount(item));
-      const cleanTitle = (item.title || '').trim().toLowerCase();
-      const datePart = (item.date || '').trim();
-      const timePart = (item.time || '').slice(0, 5);
-      return `${cleanTitle}|${natCur}:${natAmtRounded}|${datePart}|${timePart}`;
-    }
-
-    function isPublicLedgerRelevantToUser(pubItem, userName) {
-      if (!pubItem || !userName) return false;
-      const isDeposit = (pubItem.entryType || 'expense') === 'deposit';
-      const participants = Array.isArray(pubItem.participants) ? pubItem.participants : [];
-      return isDeposit
-        ? (pubItem.memberName === userName || participants.includes(userName))
-        : (participants.includes(userName) || pubItem.memberName === userName);
-    }
-
-    function pullIncomingSharedItemsFromOtherVaults(gistFiles, deletedSet) {
-      let changed = false;
-      const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
-      const existingFpSet = new Set((privateVault.ledger || []).map(l => getLedgerEntryFingerprint(l)));
-      userProfiles.forEach(otherUser => {
-        if (!otherUser || otherUser === activeUserName) return;
-        const otherFile = getCloudVaultFilenameForUser(otherUser);
-        const rawOther = gistFiles?.[otherFile]?.content;
-        if (!rawOther) return;
-        try {
-          const otherVault = JSON.parse(rawOther);
-          const otherDeleted = new Set(otherVault.deletedIds || []);
-          if (Array.isArray(otherVault.ledger)) {
-            otherVault.ledger.forEach(entry => {
-              if (!entry || !entry.id) return;
-              const idStr = String(entry.id);
-              // 只拉取對方主動登記且 friendName 明確指定為目前使用者的分帳／代墊／先付／請客，絕不拉取對方的「自己支付」
-              if (idStr.startsWith('link-') || idStr.startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
-              if (['自己支付', '公費分攤'].includes(entry.ownerType || '自己支付')) return;
-              const fn = (entry.friendName || '').trim();
-              if (!fn || fn !== activeUserName) return;
-              const baseOriginId = idStr.replace(/^(link-)+/, '');
-              const myTargetId = 'link-' + baseOriginId;
-              const entryFp = getLedgerEntryFingerprint(entry);
-              if (deletedSet.has(myTargetId) || deletedSet.has(baseOriginId) || otherDeleted.has(entry.id)) return;
-              const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full' ? '幫朋友代墊' : (mirrorMap[entry.ownerType] || entry.ownerType);
-              const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
-              const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
-              const expectedEntry = {
-                id: myTargetId, title: entry.title, amountPhp: entry.amountPhp, nativeCurrency: entry.nativeCurrency, amountTwd: entry.amountTwd,
-                date: entry.date, time: entry.time, category: entry.category, ownerType: mirrorOwnerType,
-                selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
-                otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
-                friendName: otherUser, note: `由 ${otherUser} 帳務自動連動`,
-                photos: entry.photos ? [...entry.photos] : [], updatedAt: entry.updatedAt || new Date().toISOString()
-              };
-              const existingIdx = (privateVault.ledger || []).findIndex(l => l.id === myTargetId);
-              if (existingIdx < 0) {
-                if (existingFpSet.has(entryFp)) return;
-                privateVault.ledger.push(expectedEntry);
-                existingFpSet.add(entryFp);
-                changed = true;
-              } else {
-                const cur = privateVault.ledger[existingIdx];
-                if (new Date(expectedEntry.updatedAt || 0).getTime() > new Date(cur.updatedAt || 0).getTime()) {
-                  privateVault.ledger[existingIdx] = { ...cur, ...expectedEntry, note: cur.note && !cur.note.includes('帳務自動連動') ? cur.note : expectedEntry.note };
-                  changed = true;
-                }
-              }
-            });
-          }
-          if (Array.isArray(otherVault.publicLedger)) {
-            const beforePubLen = (privateVault.publicLedger || []).length;
-            const relevantRemotePub = otherVault.publicLedger.filter(pubItem => isPublicLedgerRelevantToUser(pubItem, activeUserName));
-            privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger || [], relevantRemotePub, deletedSet);
-            if ((privateVault.publicLedger || []).length !== beforePubLen) changed = true;
-            (privateVault.publicLedger || []).forEach(pubItem => {
-              if ((pubItem.entryType || 'expense') === 'expense' && pubItem.syncedToPersonal) {
-                const participants = Array.isArray(pubItem.participants) ? pubItem.participants : [];
-                if (participants.includes(activeUserName)) {
-                  const shareId = 'pubshare-' + pubItem.id;
-                  if (!deletedSet.has(shareId) && !(privateVault.ledger || []).some(l => l.id === shareId)) {
-                    upsertPersonalShareFromPublicItem(pubItem); changed = true;
-                  }
-                }
-              }
-            });
-          }
-        } catch {}
-      });
-      return changed;
-    }
-
-    async function smartSyncPrivateVault(silent = false) {
-      const token = privateVault?.settings?.githubToken;
-      const gistId = privateVault?.settings?.privateGistId;
-      if (!token || !gistId) { if (!silent) showToast('請先至「雲端設定」填入 GitHub Token 與 Gist ID'); return; }
-      if (syncInFlight) return;
-      syncInFlight = true;
-      let cloudFile = getCloudVaultFilename();
-      try {
-        if (!silent) updateSyncBadge('syncing', '同步中');
-        const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, { headers: { 'Authorization': `token ${token}` }, cache: 'no-store' });
-        if (!res.ok) throw new Error('Fetch failed');
-        const gist = await res.json();
-        const rawProfiles = gist?.files?.['philstudy_profiles.json']?.content;
-        if (rawProfiles) {
-          try {
-            const remoteProf = JSON.parse(rawProfiles);
-            if (Array.isArray(remoteProf.removedUsers)) {
-              remoteProf.removedUsers.forEach(ru => removedUsersSet.add(ru));
-            }
-            const mergedCandidates = [
-              ...userProfiles,
-              ...(Array.isArray(remoteProf.userProfiles) ? remoteProf.userProfiles : [])
-            ];
-            userProfiles = sanitizeUserProfilesList(mergedCandidates);
-            if (remoteProf.userAvatarsMap && typeof remoteProf.userAvatarsMap === 'object') {
-              userAvatarsMap = { ...remoteProf.userAvatarsMap, ...userAvatarsMap };
-            }
-            delete userAvatarsMap['我'];
-            if (!userProfiles.includes(activeUserName)) {
-              const prevActive = activeUserName;
-              activeUserName = userProfiles[0] || '我';
-              cloudFile = getCloudVaultFilename();
-              if (prevActive === '我' && activeUserName !== '我') {
-                const switchedStored = await LocalDB.get(getVaultStorageKey());
-                if (switchedStored) privateVault = { ...DEFAULT_PRIVATE_VAULT, ...switchedStored, settings: privateVault.settings };
-              }
-            }
-            localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
-            localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
-            localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
-            localStorage.setItem(REMOVED_USERS_KEY, JSON.stringify(Array.from(removedUsersSet)));
-            updateSyncBadge('ready', '同步中');
-          } catch {}
-        }
-        const raw = gist?.files?.[cloudFile]?.content;
-        const deletedSet = new Set([...(privateVault.deletedIds || [])]);
-        if (raw) {
-          const remote = JSON.parse(raw);
-          (remote.deletedIds || []).forEach(id => deletedSet.add(id));
-          privateVault.deletedIds = Array.from(deletedSet);
-          const remoteHasData = (remote.ledger?.length || 0) + (remote.publicLedger?.length || 0) + (remote.vocabList?.length || 0) + Object.keys(remote.scheduleGrid || {}).length + (remote.scheduleWeeks?.length || 0) > 0;
-          const localHasData = (privateVault.ledger?.length || 0) + (privateVault.publicLedger?.length || 0) + (privateVault.vocabList?.length || 0) + Object.keys(privateVault.scheduleGrid || {}).length + (privateVault.scheduleWeeks?.length || 0) > 0;
-          if (remoteHasData || !localHasData) {
-            privateVault.ledger = mergeByIdWithTombstones(privateVault.ledger, remote.ledger, deletedSet);
-            const relevantSelfPub = (remote.publicLedger || []).filter(p => isPublicLedgerRelevantToUser(p, activeUserName));
-            privateVault.publicLedger = mergeByIdWithTombstones(
-              (privateVault.publicLedger || []).filter(p => isPublicLedgerRelevantToUser(p, activeUserName)),
-              relevantSelfPub,
-              deletedSet
-            );
-            privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remote.vocabList, deletedSet);
-            const mergedFood = mergeByIdWithTombstones(privateVault.foodSpots, remote.foodSpots, deletedSet);
-            const foodIds = new Set(mergedFood.map(s => s.id));
-            DEFAULT_PRIVATE_VAULT.foodSpots.forEach(defSpot => { if (!foodIds.has(defSpot.id) && !deletedSet.has(defSpot.id)) { mergedFood.push({ ...defSpot }); foodIds.add(defSpot.id); } });
-            privateVault.foodSpots = mergedFood;
-            privateVault.shoppingItems = mergeByIdWithTombstones(privateVault.shoppingItems, remote.shoppingItems, deletedSet);
-            const mergedPack = mergeByIdWithTombstones(privateVault.packingItems, remote.packingItems, deletedSet);
-            const seenPackNames = new Set(); const cleanPack = [];
-            [...mergedPack, ...DEFAULT_PRIVATE_VAULT.packingItems].forEach(item => {
-              if (!item || item.id === 'pk-lif-5') return;
-              const key = (item.name || '').trim().toLowerCase();
-              if (!key || seenPackNames.has(key)) return;
-              seenPackNames.add(key); cleanPack.push(item);
-            });
-            privateVault.packingItems = cleanPack;
-            if (remote.schoolProfile && typeof remote.schoolProfile === 'object') {
-              const localSchool = privateVault.schoolProfile || {};
-              const remoteSchool = remote.schoolProfile;
-              const localIsDefault = !localSchool.schoolName || localSchool.schoolName.includes('點擊編輯');
-              const remoteIsDefault = !remoteSchool.schoolName || remoteSchool.schoolName.includes('點擊編輯');
-              const remoteNewer = new Date(remote.updatedAt || 0).getTime() >= new Date(privateVault.updatedAt || 0).getTime();
-              if ((localIsDefault && !remoteIsDefault) || (!remoteIsDefault && remoteNewer)) {
-                localSchool.schoolName = remoteSchool.schoolName;
-                localSchool.city = remoteSchool.city || localSchool.city;
-                localSchool.courseType = remoteSchool.courseType || localSchool.courseType;
-                localSchool.startDate = remoteSchool.startDate || localSchool.startDate;
-                localSchool.endDate = remoteSchool.endDate || localSchool.endDate;
-                localSchool.note = remoteSchool.note || localSchool.note;
-              }
-              if (Array.isArray(remoteSchool.photos) && remoteSchool.photos.length > 0 && (!localSchool.photos || localSchool.photos.length === 0)) localSchool.photos = remoteSchool.photos;
-              localSchool.flights = mergeByIdWithTombstones(localSchool.flights || [], remoteSchool.flights || [], deletedSet);
-              localSchool.transfers = mergeByIdWithTombstones(localSchool.transfers || [], remoteSchool.transfers || [], deletedSet);
-              privateVault.schoolProfile = localSchool;
-            }
-            if (Array.isArray(remote.etravelQrPhotos) && remote.etravelQrPhotos.length > 0 && (!privateVault.etravelQrPhotos || privateVault.etravelQrPhotos.length === 0)) privateVault.etravelQrPhotos = remote.etravelQrPhotos;
-            if (remote.scheduleWeeks && Array.isArray(remote.scheduleWeeks) && remote.scheduleWeeks.length > 0) {
-              const localWeeks = Array.isArray(privateVault.scheduleWeeks) ? privateVault.scheduleWeeks : [];
-              const mergedWeeksMap = new Map();
-              remote.scheduleWeeks.forEach(rw => { if (rw && rw.id) mergedWeeksMap.set(rw.id, JSON.parse(JSON.stringify(rw))); });
-              localWeeks.forEach(lw => {
-                if (!lw || !lw.id) return;
-                const rw = mergedWeeksMap.get(lw.id);
-                if (!rw) mergedWeeksMap.set(lw.id, lw);
-                else {
-                  const localGridCount = Object.keys(lw.grid || {}).length;
-                  const remoteGridCount = Object.keys(rw.grid || {}).length;
-                  const localNewer = new Date(privateVault.updatedAt || 0).getTime() >= new Date(remote.updatedAt || 0).getTime();
-                  mergedWeeksMap.set(lw.id, {
-                    ...rw, ...lw,
-                    periods: (lw.periods && lw.periods.length > 0 && (localNewer || !rw.periods?.length)) ? lw.periods : (rw.periods || lw.periods),
-                    grid: localNewer ? { ...(rw.grid || {}), ...(lw.grid || {}) } : (localGridCount > 0 && remoteGridCount === 0 ? lw.grid : { ...(lw.grid || {}), ...(rw.grid || {}) })
-                  });
-                }
-              });
-              privateVault.scheduleWeeks = Array.from(mergedWeeksMap.values());
-            }
-            if (remote.scheduleGrid && Object.keys(remote.scheduleGrid).length > 0) privateVault.scheduleGrid = { ...remote.scheduleGrid, ...privateVault.scheduleGrid };
-          }
-        }
-        pullIncomingSharedItemsFromOtherVaults(gist?.files || {}, deletedSet);
-        await LocalDB.set(getVaultStorageKey(), privateVault);
-        const safeCloudPayload = sanitizeVaultForCloudSync(privateVault);
-        const cleanSyncProfiles = sanitizeUserProfilesList(userProfiles);
-        const profilesPayload = { userProfiles: cleanSyncProfiles, userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() };
-        const filesToPatch = { [cloudFile]: { content: JSON.stringify(safeCloudPayload) }, 'philstudy_profiles.json': { content: JSON.stringify(profilesPayload) } };
-        for (const dirtyUser of Array.from(dirtyOtherUsersSet)) {
-          if (dirtyUser && dirtyUser !== activeUserName && userProfiles.includes(dirtyUser)) {
-            const dirtyVault = await LocalDB.get(getVaultStorageKeyForUser(dirtyUser));
-            if (dirtyVault) filesToPatch[getCloudVaultFilenameForUser(dirtyUser)] = { content: JSON.stringify(sanitizeVaultForCloudSync(dirtyVault)) };
-          }
-        }
-        await fetch(`https://api.github.com/gists/${gistId}`, {
-          method: 'PATCH',
-          headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ files: filesToPatch })
-        });
-        dirtyOtherUsersSet.clear();
-        updateSyncBadge('ready', '已同步');
-        if (!silent) { renderMainWorkspace(); lucide.createIcons(); showToast(`已完成「${activeUserName}」雲端同步`); }
-      } catch (err) {
-        updateSyncBadge('error', '本機');
-        if (!silent) showToast('雲端同步失敗，資料已安全保存於本機');
-      } finally { syncInFlight = false; }
-    }
-
-    let guestPollTimer = null;
-    let guestPollInFlight = false;
-    function startGuestLiveSyncPolling() {
-      clearInterval(guestPollTimer);
-      guestPollTimer = setInterval(async () => {
-        if (!isGuestIsolatedSession || guestPollInFlight || !activeTripId) return;
-        const trip = tripsMap[activeTripId];
-        const gistId = trip?.gistId || trip?.id;
-        if (!gistId) return;
-        guestPollInFlight = true;
-        try {
-          const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, { cache: 'no-store' });
-          if (res.ok) {
-            const g = await res.json();
-            const raw = g?.files?.['philstudy_trip.json']?.content;
-            if (raw) {
-              const latest = JSON.parse(raw);
-              if (latest.updatedAt && latest.updatedAt !== trip.updatedAt) {
-                latest.gistId = gistId;
-                tripsMap[latest.id] = latest; activeTripId = latest.id;
-                renderMainWorkspace(); lucide.createIcons();
-              }
-            }
-          }
-        } catch {} finally { guestPollInFlight = false; }
-      }, 1500);
-    }
-
-    async function triggerInstantSync(silent = false) {
-      if (isGuestIsolatedSession) { showToast('正在即時同步最新行程...'); return; }
-      await smartSyncPrivateVault(silent);
-    }
-
-    function compressSingleImage(file, maxDim = 960, quality = 0.72) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-              if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
-              else { width = Math.round((width * maxDim) / height); height = maxDim; }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = width; canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.onerror = () => resolve(ev.target.result);
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+      openConfirmActionSheet('移除使用者', `確定要移除使用者「${name}」嗎？`, async () => {
+        delete userAvatarsMap[name];
+        removedUsersSet.add(name);
+        userProfiles = userProfiles.filter(u => u !== name);
+        if (activeUserName === name) await switchActiveUserProfile(userProfiles[0] || '我');
+        else { saveUserProfilesState(); openUserProfileSwitcherSheet(); }
       });
     }
 
@@ -1961,10 +1582,11 @@ ${targetHint}
     }
 
     async function deleteTransferItem(targetType, trId, tripId = '') {
-      if (!confirm('確定要刪除這筆機場接送／包車資訊嗎？')) return;
-      if (targetType === 'school') { privateVault.schoolProfile.transfers = (privateVault.schoolProfile.transfers || []).filter(t => t.id !== trId); await persistPrivateVault(); }
-      else if (tripsMap[tripId]) { tripsMap[tripId].transfers = (tripsMap[tripId].transfers || []).filter(t => t.id !== trId); await persistTrip(tripsMap[tripId]); }
-      renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除接送資訊', '確定要刪除這筆機場接送／包車資訊嗎？', async () => {
+        if (targetType === 'school') { privateVault.schoolProfile.transfers = (privateVault.schoolProfile.transfers || []).filter(t => t.id !== trId); await persistPrivateVault(); }
+        else if (tripsMap[tripId]) { tripsMap[tripId].transfers = (tripsMap[tripId].transfers || []).filter(t => t.id !== trId); await persistTrip(tripsMap[tripId]); }
+        renderMainWorkspace(); lucide.createIcons();
+      });
     }
 
     async function handleGenericPhotoUpload(input) {
@@ -1979,7 +1601,7 @@ ${targetHint}
       strip.innerHTML = tempGenericPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" />
-          <button type="button" onclick="if(confirm('確定要移除這張照片嗎？')){ tempGenericPhotos.splice(${idx}, 1); renderTempGenericPhotoStrip(); }" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
+          <button type="button" onclick="tempGenericPhotos.splice(${idx}, 1); renderTempGenericPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
         </div>
       `).join('');
     }
@@ -2247,9 +1869,18 @@ ${targetHint}
     }
 
     async function deleteSchoolFlight(fltId) {
-      if (!confirm('確定要刪除這張電子登機證／船票嗎？')) return;
-      privateVault.schoolProfile.flights = (privateVault.schoolProfile.flights || []).filter(f => f.id !== fltId);
-      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除電子登機證', '確定要刪除這張電子登機證／船票嗎？', async () => {
+        privateVault.schoolProfile.flights = (privateVault.schoolProfile.flights || []).filter(f => f.id !== fltId);
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
+      });
+    }
+
+    async function deleteTripFlight(fltId, tripId) {
+      if (!tripsMap[tripId]) return;
+      openConfirmActionSheet('刪除跳島票券', '確定要刪除這張跳島航班／船票嗎？', async () => {
+        tripsMap[tripId].flights = (tripsMap[tripId].flights || []).filter(f => f.id !== fltId);
+        await persistTrip(tripsMap[tripId]); renderMainWorkspace(); lucide.createIcons();
+      });
     }
 
     async function deleteTripFlight(fltId, tripId) {
@@ -2337,7 +1968,7 @@ ${targetHint}
       strip.innerHTML = tempGenericPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-20 h-20 rounded-xl object-cover hairline bg-white" />
-          <button type="button" onclick="if(confirm('確定要刪除這張 QR Code 截圖嗎？')){ tempGenericPhotos.splice(${idx}, 1); renderTempEtravelQrStrip(); }" class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center shadow">×</button>
+          <button type="button" onclick="tempGenericPhotos.splice(${idx}, 1); renderTempEtravelQrStrip();" class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center shadow">×</button>
         </div>
       `).join('');
     }
@@ -3107,11 +2738,12 @@ ${targetHint}
     }
 
     async function deletePublicLedgerItem(id) {
-      if (!confirm('確定要刪除這筆公帳紀錄嗎？')) return;
-      privateVault.publicLedger = (privateVault.publicLedger || []).filter(i => i.id !== id);
-      privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
-      privateVault.deletedIds.push(id, 'pubshare-' + id);
-      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除該筆公帳');
+      openConfirmActionSheet('刪除公帳紀錄', '確定要刪除這筆公帳紀錄嗎？', async () => {
+        privateVault.publicLedger = (privateVault.publicLedger || []).filter(i => i.id !== id);
+        privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
+        privateVault.deletedIds.push(id, 'pubshare-' + id);
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除該筆公帳');
+      });
     }
 
     function setLedgerDisplayCurrency(cur) { ledgerDisplayCurrency = cur; saveLastLedgerPrefs({ displayCurrency: cur }); renderMainWorkspace(); lucide.createIcons(); }
@@ -3225,7 +2857,7 @@ ${targetHint}
       const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
       const targetFriendEntryId = 'link-' + baseOriginId;
       const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
-      const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full' ? '幫朋友代墊' : (mirrorMap[entry.ownerType] || entry.ownerType);
+      const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
       const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
       const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
       const existingIdx = friendVault.ledger.findIndex(i => i && i.id === targetFriendEntryId);
@@ -3276,7 +2908,7 @@ ${targetHint}
       strip.innerHTML = tempLedgerPhotos.map((src, idx) => `
         <div class="relative shrink-0">
           <img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" />
-          <button type="button" onclick="if(confirm('確定要移除這張收據照片嗎？')){ tempLedgerPhotos.splice(${idx}, 1); renderTempLedgerPhotoStrip(); }" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
+          <button type="button" onclick="tempLedgerPhotos.splice(${idx}, 1); renderTempLedgerPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
         </div>
       `).join('');
     }
@@ -3311,15 +2943,16 @@ ${targetHint}
     }
 
     async function deleteLedgerItem(id) {
-      if (!confirm('確定要刪除這筆帳務紀錄嗎？（僅刪除自己頁面此筆紀錄，不會影響另一位使用者）')) return;
-      privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== id);
-      if (String(id).startsWith('pubshare-')) {
-        const pubId = String(id).replace('pubshare-', '');
-        const pubItem = (privateVault.publicLedger || []).find(p => p.id === pubId);
-        if (pubItem) pubItem.syncedToPersonal = false;
-      }
-      privateVault.deletedIds.push(id);
-      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除自己頁面的該筆帳務');
+      openConfirmActionSheet('刪除帳務紀錄', '確定要刪除這筆帳務紀錄嗎？（僅刪除自己頁面此筆紀錄，不會影響另一位使用者）', async () => {
+        privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== id);
+        if (String(id).startsWith('pubshare-')) {
+          const pubId = String(id).replace('pubshare-', '');
+          const pubItem = (privateVault.publicLedger || []).find(p => p.id === pubId);
+          if (pubItem) pubItem.syncedToPersonal = false;
+        }
+        privateVault.deletedIds.push(id);
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除自己頁面的該筆帳務');
+      });
     }
 
     function renderPackingSubView(container) {
@@ -3390,8 +3023,9 @@ ${targetHint}
     function resetDevicePackingChecks() {
       const checks = getDevicePackingChecks();
       if (!Object.values(checks).some(Boolean)) { showToast('雙擊行李圖標可清空所有已勾選項目'); return; }
-      if (!confirm('確定要清空本機所有行李打勾狀態嗎？')) return;
-      setDevicePackingChecks({}); renderMainWorkspace(); lucide.createIcons(); showToast('已清空本機所有行李打勾狀態');
+      openConfirmActionSheet('清空打包進度', '確定要清空本機所有行李打勾狀態嗎？', () => {
+        setDevicePackingChecks({}); renderMainWorkspace(); lucide.createIcons(); showToast('已清空本機所有行李打勾狀態');
+      }, '清空狀態');
     }
 
     async function restoreDefaultPackingItems() {
@@ -3440,10 +3074,11 @@ ${targetHint}
     }
 
     async function deletePackingItem(id) {
-      if (!confirm('確定要刪除這項行李清單物品嗎？')) return;
-      privateVault.packingItems = (privateVault.packingItems || []).filter(i => i.id !== id);
-      privateVault.deletedIds.push(id);
-      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除行李項目', '確定要刪除這項行李清單物品嗎？', async () => {
+        privateVault.packingItems = (privateVault.packingItems || []).filter(i => i.id !== id);
+        privateVault.deletedIds.push(id);
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除該項行李');
+      });
     }
 
     function renderShopFoodSubView(container) {
@@ -3803,7 +3438,7 @@ ${targetHint}
     function renderTempFoodPhotoStrip() {
       const strip = document.getElementById('tempFoodPhotoStrip');
       if (!strip) return;
-      strip.innerHTML = tempFoodPhotos.map((src, idx) => `<div class="relative shrink-0"><img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" /><button type="button" onclick="if(confirm('確定要移除這張美食照片嗎？')){ tempFoodPhotos.splice(${idx}, 1); renderTempFoodPhotoStrip(); }" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button></div>`).join('');
+      strip.innerHTML = tempFoodPhotos.map((src, idx) => `<div class="relative shrink-0"><img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" /><button type="button" onclick="tempFoodPhotos.splice(${idx}, 1); renderTempFoodPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button></div>`).join('');
     }
 
     async function submitFoodForm(e, editId = '') {
@@ -3829,10 +3464,11 @@ ${targetHint}
     }
 
     async function deleteFoodSpot(id) {
-      if (!confirm('確定要刪除這個地圖地點嗎？')) return;
-      privateVault.foodSpots = (privateVault.foodSpots || []).filter(s => s.id !== id);
-      privateVault.deletedIds.push(id);
-      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除地圖地點', '確定要刪除這個地圖地點嗎？', async () => {
+        privateVault.foodSpots = (privateVault.foodSpots || []).filter(s => s.id !== id);
+        privateVault.deletedIds.push(id);
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除地點');
+      });
     }
 
     async function restoreDefaultShoppingItems() {
@@ -3872,7 +3508,7 @@ ${targetHint}
     function renderTempShopPhotoStrip() {
       const strip = document.getElementById('tempShopPhotoStrip');
       if (!strip) return;
-      strip.innerHTML = tempShopPhotos.map((src, idx) => `<div class="relative shrink-0"><img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" /><button type="button" onclick="if(confirm('確定要移除這張商品照片嗎？')){ tempShopPhotos.splice(${idx}, 1); renderTempShopPhotoStrip(); }" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button></div>`).join('');
+      strip.innerHTML = tempShopPhotos.map((src, idx) => `<div class="relative shrink-0"><img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" /><button type="button" onclick="tempShopPhotos.splice(${idx}, 1); renderTempShopPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button></div>`).join('');
     }
 
     async function submitShopForm(e, editId = '') {
@@ -3889,10 +3525,11 @@ ${targetHint}
 
     async function toggleShopBought(id, val) { const item = (privateVault.shoppingItems || []).find(i => i.id === id); if (item) { item.bought = val; await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); } }
     async function deleteShopItem(id) {
-      if (!confirm('確定要刪除這項伴手禮清單項目嗎？')) return;
-      privateVault.shoppingItems = (privateVault.shoppingItems || []).filter(i => i.id !== id);
-      privateVault.deletedIds.push(id);
-      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除伴手禮項目', '確定要刪除這項伴手禮清單項目嗎？', async () => {
+        privateVault.shoppingItems = (privateVault.shoppingItems || []).filter(i => i.id !== id);
+        privateVault.deletedIds.push(id);
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除伴手禮');
+      });
     }
 
     function isOldLegacyPeriodsList(periods) {
@@ -4211,11 +3848,12 @@ ${targetHint}
     }
 
     async function deleteTimetablePeriod(periodId) {
-      if (!confirm('確定要刪除這個課堂時段嗎？')) return;
-      const activeWeek = ensureMultiWeekSchedule();
-      activeWeek.periods = activeWeek.periods.filter(x => x.id !== periodId);
-      activeWeek.visibleRows = activeWeek.periods.length;
-      await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除課堂時段', '確定要刪除這個課堂時段嗎？', async () => {
+        const activeWeek = ensureMultiWeekSchedule();
+        activeWeek.periods = activeWeek.periods.filter(x => x.id !== periodId);
+        activeWeek.visibleRows = activeWeek.periods.length;
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除該堂時段');
+      });
     }
 
     async function addNewTimetablePeriod() {
@@ -4333,8 +3971,9 @@ ${targetHint}
         `, 'Clear Holiday');
         return;
       }
-      if (!confirm('確定要清空這堂課的內容嗎？')) return;
-      await executeClearScheduleCell(day, periodId, false, preselectedDaysStr);
+      openConfirmActionSheet('清空課程內容', '確定要清空這堂課的內容嗎？', async () => {
+        await executeClearScheduleCell(day, periodId, false, preselectedDaysStr);
+      }, '確認清空');
     }
 
     async function executeClearScheduleCell(day, periodId, clearWholeDay = false, preselectedDaysStr = '') {
@@ -4456,10 +4095,11 @@ ${targetHint}
     }
 
     async function deleteVocab(id) {
-      if (!confirm('確定要刪除這個單字嗎？')) return;
-      privateVault.vocabList = (privateVault.vocabList || []).filter(x => x.id !== id);
-      privateVault.deletedIds.push(id);
-      await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除單字', '確定要刪除這個單字嗎？', async () => {
+        privateVault.vocabList = (privateVault.vocabList || []).filter(x => x.id !== id);
+        privateVault.deletedIds.push(id);
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除單字');
+      });
     }
 
     let vocabSuggestTimer = null;
@@ -5163,16 +4803,16 @@ ${targetHint}
     async function deleteTripEntirely(tripId) {
       const trip = tripsMap[tripId];
       if (!trip) return;
-      if (!confirm(`確定要刪除整個跳島行程「${trip.title}」嗎？刪除後將無法復原。`)) return;
-      delete tripsMap[tripId];
-      await LocalDB.set('trips_map', tripsMap);
-      const remainingIds = Object.keys(tripsMap);
-      activeTripId = remainingIds[0] || null;
-      saveLastNavState();
-      closeBottomSheet();
-      renderMainWorkspace();
-      lucide.createIcons();
-      showToast(`已刪除行程「${trip.title}」`);
+      openConfirmActionSheet('刪除跳島行程', `確定要刪除整個跳島行程「${trip.title}」嗎？刪除後將無法復原。`, async () => {
+        delete tripsMap[tripId];
+        await LocalDB.set('trips_map', tripsMap);
+        const remainingIds = Object.keys(tripsMap);
+        activeTripId = remainingIds[0] || null;
+        saveLastNavState();
+        renderMainWorkspace();
+        lucide.createIcons();
+        showToast(`已刪除行程「${trip.title}」`);
+      });
     }
 
     async function submitEditTripMeta(e, tripId) {
@@ -5278,10 +4918,11 @@ ${targetHint}
     }
 
     async function deleteTripItinerary(tripId, itId) {
-      if (!confirm('確定要刪除這個行程節點嗎？')) return;
-      const trip = tripsMap[tripId];
-      trip.itinerary = (trip.itinerary || []).filter(i => i.id !== itId);
-      await persistTrip(trip); renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除行程節點', '確定要刪除這個行程節點嗎？', async () => {
+        const trip = tripsMap[tripId];
+        trip.itinerary = (trip.itinerary || []).filter(i => i.id !== itId);
+        await persistTrip(trip); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除行程節點');
+      });
     }
 
     function openTripExpenseFormSheet(tripId, editId = '') {
@@ -5314,10 +4955,11 @@ ${targetHint}
     }
 
     async function deleteTripExpense(tripId, exId) {
-      if (!confirm('確定要刪除這筆跳島支出嗎？')) return;
-      const trip = tripsMap[tripId];
-      trip.expenses = (trip.expenses || []).filter(i => i.id !== exId);
-      await persistTrip(trip); renderMainWorkspace(); lucide.createIcons();
+      openConfirmActionSheet('刪除跳島公費', '確定要刪除這筆跳島支出嗎？', async () => {
+        const trip = tripsMap[tripId];
+        trip.expenses = (trip.expenses || []).filter(i => i.id !== exId);
+        await persistTrip(trip); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除跳島公費');
+      });
     }
 
     async function importTripExpenseToPersonal(tripId, exId) {
@@ -5507,21 +5149,322 @@ ${targetHint}
 
     async function addCategoryMemoryItem(e, listKey) {
       e.preventDefault();
-      const val = e.target.querySelector('input').value.trim();
+      const inp = e.target.querySelector('input[type="text"]');
+      const val = (inp?.value || '').trim();
       if (!val) return;
-      if (!privateVault.customLists[listKey].includes(val)) privateVault.customLists[listKey].push(val);
-      await syncCustomListsToAllUsers();
-      await persistPrivateVault();
-      openCategoryMemoryManagerSheet(listKey); renderMainWorkspace(); lucide.createIcons();
+      if (!Array.isArray(privateVault.customLists[listKey])) privateVault.customLists[listKey] = [];
+      if (!privateVault.customLists[listKey].includes(val)) {
+        privateVault.customLists[listKey].push(val);
+        await syncCustomListsToAllUsers();
+        await persistPrivateVault();
+      }
+      openCategoryMemoryManagerSheet(listKey);
+      renderMainWorkspace();
+      lucide.createIcons();
     }
 
     async function deleteCategoryMemoryItem(listKey, idx) {
       const arr = privateVault.customLists[listKey] || [];
-      if (arr.length <= 1) { showToast('至少需保留一個分類'); return; }
+      if (idx < 0 || idx >= arr.length) return;
       arr.splice(idx, 1);
       await syncCustomListsToAllUsers();
       await persistPrivateVault();
-      openCategoryMemoryManagerSheet(listKey); renderMainWorkspace(); lucide.createIcons();
+      openCategoryMemoryManagerSheet(listKey);
+      renderMainWorkspace();
+      lucide.createIcons();
+    }
+
+    function getLedgerEntryFingerprint(item) {
+      if (!item) return '';
+      const amt = Math.round(getItemNativeAmount(item));
+      return `${(item.title || '').trim().toLowerCase()}|${getItemNativeCurrency(item)}|${amt}|${item.date || ''}|${item.time || ''}`;
+    }
+
+    function isPublicLedgerRelevantToUser(pubItem, userName) {
+      if (!pubItem || !userName) return false;
+      const participants = Array.isArray(pubItem.participants) ? pubItem.participants : [];
+      return pubItem.memberName === userName || participants.includes(userName);
+    }
+
+    function mergeByIdWithTombstones(localArr = [], remoteArr = [], deletedSet = new Set()) {
+      const map = new Map();
+      (localArr || []).forEach(it => { if (it && it.id && !deletedSet.has(it.id)) map.set(it.id, it); });
+      (remoteArr || []).forEach(it => {
+        if (!it || !it.id || deletedSet.has(it.id)) return;
+        const prev = map.get(it.id);
+        if (!prev) { map.set(it.id, it); return; }
+        const tLocal = Date.parse(prev.updatedAt || '1970-01-01');
+        const tRemote = Date.parse(it.updatedAt || '1970-01-01');
+        if (tRemote > tLocal) map.set(it.id, it);
+      });
+      return Array.from(map.values());
+    }
+
+    function getCloudVaultFilename() {
+      return getCloudVaultFilenameForUser(activeUserName);
+    }
+
+    function sanitizeVaultForCloudSync(vaultObj) {
+      const copy = JSON.parse(JSON.stringify(vaultObj || {}));
+      if (copy.settings) {
+        delete copy.settings.githubToken;
+        delete copy.settings.geminiApiKey;
+      }
+      return copy;
+    }
+
+    async function compressSingleImage(file, maxDim = 960, quality = 0.72) {
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(ev.target.result);
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    let cloudSyncInFlight = false;
+    let cloudPollTimer = null;
+    let guestPollTimer = null;
+
+    async function persistPrivateVault() {
+      if (!privateVault) return;
+      privateVault.updatedAt = new Date().toISOString();
+      await LocalDB.set(getVaultStorageKey(), privateVault);
+      if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
+        smartSyncPrivateVault(true).catch(() => {});
+      }
+    }
+
+    async function persistTrip(tripObj) {
+      if (!tripObj || !tripObj.id) return;
+      tripObj.updatedAt = new Date().toISOString();
+      tripsMap[tripObj.id] = tripObj;
+      await LocalDB.set('trips_map', tripsMap);
+      const token = privateVault?.settings?.githubToken;
+      if (token && tripObj.gistId) {
+        try {
+          await fetch(`https://api.github.com/gists/${tripObj.gistId}`, {
+            method: 'PATCH',
+            headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ files: { 'philstudy_trip.json': { content: JSON.stringify(tripObj) } } })
+          });
+        } catch {}
+      }
+    }
+
+    async function triggerInstantSync(silent = false) {
+      if (isGuestIsolatedSession) {
+        await pollGuestTripOnce();
+        if (!silent) showToast('已重新整理最新跳島行程');
+        return;
+      }
+      if (!privateVault?.settings?.githubToken || !privateVault?.settings?.privateGistId) {
+        if (!silent) showToast('目前為本機離線儲存模式（可至雲端設定開啟同步）');
+        return;
+      }
+      await smartSyncPrivateVault(silent);
+    }
+
+    async function smartSyncPrivateVault(silent = false) {
+      const token = privateVault?.settings?.githubToken;
+      const gistId = privateVault?.settings?.privateGistId;
+      if (!token || !gistId || cloudSyncInFlight) return;
+      cloudSyncInFlight = true;
+      updateSyncBadge('syncing', '同步中');
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, {
+          headers: { 'Authorization': `token ${token}` }, cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('Gist fetch failed');
+        const gist = await res.json();
+        const files = gist?.files || {};
+
+        if (files['philstudy_profiles.json']?.content) {
+          try {
+            const profData = JSON.parse(files['philstudy_profiles.json'].content);
+            if (Array.isArray(profData.removedUsers)) profData.removedUsers.forEach(u => removedUsersSet.add(u));
+            if (profData.userAvatarsMap) Object.assign(userAvatarsMap, profData.userAvatarsMap);
+            if (Array.isArray(profData.userProfiles)) {
+              userProfiles = sanitizeUserProfilesList([...userProfiles, ...profData.userProfiles]);
+              if (!userProfiles.includes(activeUserName)) activeUserName = userProfiles[0];
+              localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
+              localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
+              localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
+              localStorage.setItem(REMOVED_USERS_KEY, JSON.stringify(Array.from(removedUsersSet)));
+            }
+          } catch {}
+        }
+
+        const myCloudFile = getCloudVaultFilename();
+        const remoteRaw = files[myCloudFile]?.content;
+        const deletedSet = new Set(privateVault.deletedIds || []);
+        if (remoteRaw) {
+          try {
+            const remoteVault = JSON.parse(remoteRaw);
+            if (Array.isArray(remoteVault.deletedIds)) {
+              remoteVault.deletedIds.forEach(id => deletedSet.add(id));
+              privateVault.deletedIds = Array.from(deletedSet);
+            }
+            privateVault.ledger = mergeByIdWithTombstones(privateVault.ledger, remoteVault.ledger, deletedSet);
+            const mergedPub = mergeByIdWithTombstones(privateVault.publicLedger, remoteVault.publicLedger, deletedSet);
+            privateVault.publicLedger = mergedPub.filter(p => isPublicLedgerRelevantToUser(p, activeUserName));
+            privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remoteVault.vocabList, deletedSet);
+            privateVault.foodSpots = mergeByIdWithTombstones(privateVault.foodSpots, remoteVault.foodSpots, deletedSet);
+            privateVault.shoppingItems = mergeByIdWithTombstones(privateVault.shoppingItems, remoteVault.shoppingItems, deletedSet);
+            privateVault.packingItems = mergeByIdWithTombstones(privateVault.packingItems, remoteVault.packingItems, deletedSet);
+          } catch {}
+        }
+
+        for (const otherUser of userProfiles) {
+          if (otherUser === activeUserName) continue;
+          const otherFile = getCloudVaultFilenameForUser(otherUser);
+          const otherRaw = files[otherFile]?.content;
+          if (!otherRaw) continue;
+          try {
+            const otherVault = JSON.parse(otherRaw);
+            const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
+            (otherVault.ledger || []).forEach(entry => {
+              if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
+              if (['自己支付', '公費分攤'].includes(entry.ownerType || '自己支付')) return;
+              if ((entry.friendName || '').trim() !== activeUserName) return;
+              const linkedId = 'link-' + String(entry.id).replace(/^(link-)+/, '');
+              if (deletedSet.has(linkedId)) return;
+              const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
+              const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
+              const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
+              const idx = privateVault.ledger.findIndex(l => l.id === linkedId);
+              const prev = idx >= 0 ? privateVault.ledger[idx] : null;
+              const syncedObj = {
+                id: linkedId, title: entry.title, amountPhp: entry.amountPhp, nativeCurrency: entry.nativeCurrency, amountTwd: entry.amountTwd,
+                date: entry.date, time: entry.time, category: entry.category, ownerType: mirrorOwnerType,
+                selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
+                otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
+                friendName: otherUser,
+                note: prev?.note && !prev.note.includes('帳務自動連動') ? prev.note : `由 ${otherUser} 帳務自動連動`,
+                photos: entry.photos ? [...entry.photos] : [], updatedAt: entry.updatedAt || new Date().toISOString()
+              };
+              if (idx >= 0) {
+                if (Date.parse(syncedObj.updatedAt) > Date.parse(prev.updatedAt || '1970-01-01')) privateVault.ledger[idx] = syncedObj;
+              } else {
+                privateVault.ledger.push(syncedObj);
+              }
+            });
+
+            (otherVault.publicLedger || []).forEach(pubItem => {
+              if (!pubItem || !pubItem.id || deletedSet.has(pubItem.id)) return;
+              if (!isPublicLedgerRelevantToUser(pubItem, activeUserName)) return;
+              const pIdx = privateVault.publicLedger.findIndex(p => p.id === pubItem.id);
+              if (pIdx < 0) privateVault.publicLedger.push(JSON.parse(JSON.stringify(pubItem)));
+              if (pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !deletedSet.has('pubshare-' + pubItem.id)) {
+                upsertPersonalShareFromPublicItem(pubItem);
+              }
+            });
+          } catch {}
+        }
+
+        await LocalDB.set(getVaultStorageKey(), privateVault);
+
+        const patchFiles = {
+          [myCloudFile]: { content: JSON.stringify(sanitizeVaultForCloudSync(privateVault)) },
+          'philstudy_profiles.json': { content: JSON.stringify({ userProfiles: sanitizeUserProfilesList(userProfiles), userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() }) }
+        };
+        for (const dirtyU of Array.from(dirtyOtherUsersSet)) {
+          if (dirtyU === activeUserName) continue;
+          const uVault = await LocalDB.get(getVaultStorageKeyForUser(dirtyU));
+          if (uVault) patchFiles[getCloudVaultFilenameForUser(dirtyU)] = { content: JSON.stringify(sanitizeVaultForCloudSync(uVault)) };
+        }
+        dirtyOtherUsersSet.clear();
+
+        await fetch(`https://api.github.com/gists/${gistId}`, {
+          method: 'PATCH',
+          headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ files: patchFiles })
+        });
+
+        updateSyncBadge('ready', '已同步');
+        if (!silent) showToast('雲端同步完成！');
+      } catch (err) {
+        updateSyncBadge('error', '離線');
+        if (!silent) showToast('同步失敗，已先儲存於本機');
+      } finally {
+        cloudSyncInFlight = false;
+      }
+    }
+
+    function startFastMultiUserCloudPolling() {
+      clearInterval(cloudPollTimer);
+      cloudPollTimer = setInterval(() => {
+        if (document.hidden || isGuestIsolatedSession) return;
+        smartSyncPrivateVault(true).then(() => {
+          if (document.getElementById('bottomSheet')?.classList.contains('hidden')) {
+            renderMainWorkspace();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+          }
+        }).catch(() => {});
+      }, 6500);
+    }
+
+    async function pollGuestTripOnce() {
+      const trip = activeTripId ? tripsMap[activeTripId] : null;
+      if (!trip?.gistId) return;
+      try {
+        const res = await fetch(`https://api.github.com/gists/${trip.gistId}?_t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const g = await res.json();
+        const raw = g?.files?.['philstudy_trip.json']?.content;
+        if (raw) {
+          const updated = JSON.parse(raw);
+          updated.gistId = trip.gistId;
+          tripsMap[updated.id] = updated;
+          activeTripId = updated.id;
+          if (document.getElementById('bottomSheet')?.classList.contains('hidden')) {
+            renderMainWorkspace();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+          }
+        }
+      } catch {}
+    }
+
+    function startGuestLiveSyncPolling() {
+      clearInterval(guestPollTimer);
+      guestPollTimer = setInterval(pollGuestTripOnce, 7000);
+    }
+
+    let pendingConfirmCallback = null;
+
+    function openConfirmActionSheet(title, message, onConfirm, confirmLabel = '確認刪除') {
+      pendingConfirmCallback = onConfirm;
+      openBottomSheet(title, `
+        <div class="space-y-4">
+          <p class="text-xs sm:text-sm text-ink leading-relaxed">${message}</p>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="pendingConfirmCallback = null; closeBottomSheet();" class="py-3 rounded-2xl bg-white hairline text-xs sm:text-sm font-extrabold text-muted hover:text-ink">取消</button>
+            <button type="button" onclick="executePendingConfirmAction()" class="py-3 rounded-2xl bg-red-500 text-white text-xs sm:text-sm font-extrabold shadow-xs active:scale-95 transition">${confirmLabel}</button>
+          </div>
+        </div>
+      `, 'Confirm Action');
+    }
+
+    async function executePendingConfirmAction() {
+      const fn = pendingConfirmCallback;
+      pendingConfirmCallback = null;
+      closeBottomSheet();
+      if (typeof fn === 'function') await fn();
     }
 
     function openBottomSheet(title, bodyHtml, subtitle = 'WORKSPACE') {
