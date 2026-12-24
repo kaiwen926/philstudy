@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -632,7 +633,7 @@
     let travelSubTab = 'itinerary';
     let tripDayFilter = 'ALL';
     let tempHotelPhotos = [];
-
+    let tempItineraryPlaces = [];
     let ledgerDisplayCurrency = (function () {
       try { return JSON.parse(localStorage.getItem(LEDGER_PREFS_KEY) || '{}').displayCurrency || 'PHP'; } catch { return 'PHP'; }
     })();
@@ -3136,7 +3137,9 @@ ${targetHint}
                 ${foodMapCollapsed ? '' : `<div id="multiPinGoogleMap" class="w-full h-64 sm:h-80 z-10 transition-all duration-200"></div>`}
               </div>
               <div class="lg:col-span-6 space-y-2.5">
-                ${filteredSpots.length === 0 ? `<div class="app-card p-6 text-center text-xs text-muted space-y-2"><div>目前篩選條件下尚無地點</div></div>` : filteredSpots.map(sp => `
+                ${filteredSpots.length === 0 ? `<div class="app-card p-6 text-center text-xs text-muted space-y-2"><div>目前篩選條件下尚無地點</div></div>` : filteredSpots.map(sp => {
+                  const cleanMapHref = sanitizeCorruptedMapUrl(sp.mapUrl || '', sp.name);
+                  return `
                   <div class="app-card p-3.5 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                       <div onclick="focusFoodMarkerOnMap('${sp.id}')" class="cursor-pointer space-y-1 flex-1">
@@ -3145,14 +3148,15 @@ ${targetHint}
                         ${sp.note ? `<p class="text-xs text-muted leading-relaxed whitespace-pre-line">${sp.note}</p>` : ''}
                       </div>
                       <div class="flex items-center gap-1 shrink-0">
-                        <a href="${sp.mapUrl || `https://maps.google.com/?q=${encodeURIComponent(sp.name)}`}" target="_blank" class="p-1.5 rounded-lg bg-lagoonSoft text-lagoonDark"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i></a>
+                        <a href="${cleanMapHref}" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg bg-lagoonSoft text-lagoonDark"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i></a>
                         <button onclick="openFoodFormSheet('${sp.id}')" class="p-1.5 rounded-lg bg-canvas text-ink"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                         <button onclick="deleteFoodSpot('${sp.id}')" class="p-1.5 rounded-lg bg-canvas text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                       </div>
                     </div>
                     ${(sp.photos && sp.photos.length > 0) ? `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar">${sp.photos.map((src, idx) => `<img src="${src}" onclick="openImageLightbox('food', '${sp.id}', ${idx})" class="w-16 h-16 rounded-xl object-cover hairline cursor-pointer shrink-0" />`).join('')}</div>` : ''}
                   </div>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             </div>
           ` : `
@@ -3256,11 +3260,45 @@ ${targetHint}
       return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(timer));
     }
 
+    function sanitizeCorruptedMapUrl(rawUrl, fallbackName = '') {
+      let u = String(rawUrl || '').trim();
+      for (let i = 0; i < 3; i++) {
+        if (/corsproxy\.io/i.test(u)) {
+          const m = u.match(/corsproxy\.io\/\?(?:url=)?(.+)$/i);
+          if (m && m[1]) {
+            try { u = decodeURIComponent(m[1]).trim(); continue; } catch {}
+          }
+          u = '';
+          break;
+        }
+        if (/allorigins\.win\/get\?url=/i.test(u)) {
+          const m = u.match(/url=([^&]+)/i);
+          if (m && m[1]) {
+            try { u = decodeURIComponent(m[1]).trim(); continue; } catch {}
+          }
+          u = '';
+          break;
+        }
+      }
+      if (!u || /corsproxy\.io|allorigins\.win|codetabs\.com/i.test(u)) {
+        return fallbackName ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fallbackName)}` : '';
+      }
+      return u;
+    }
+
     async function resolveShortMapUrlFast(targetUrl) {
       const proxies = [
-        async () => { const r = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 3200); const d = await r.json(); return { finalUrl: d?.status?.url || targetUrl, html: d?.contents || '' }; },
-        async () => { const r = await fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, 3200); const html = await r.text(); return { finalUrl: r.url || targetUrl, html }; },
-        async () => { const r = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 3200); const html = await r.text(); return { finalUrl: targetUrl, html }; }
+        async () => {
+          const r = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 3200);
+          const d = await r.json();
+          const candidate = sanitizeCorruptedMapUrl(d?.status?.url || '', '') || targetUrl;
+          return { finalUrl: candidate, html: d?.contents || '' };
+        },
+        async () => {
+          const r = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 3200);
+          const html = await r.text();
+          return { finalUrl: targetUrl, html };
+        }
       ];
       return await Promise.any(proxies.map(fn => fn()));
     }
@@ -3445,7 +3483,7 @@ ${targetHint}
       const name = fd.get('name').trim(), cat = fd.get('cat').trim() || '美食餐廳', region = fd.get('region').trim() || '宿霧市區';
       const rawUrl = fd.get('mapUrl').trim();
       const urlOnlyMatch = rawUrl.match(/https?:\/\/[^\s]+/);
-      const mapUrl = urlOnlyMatch ? urlOnlyMatch[0] : (rawUrl || `https://maps.google.com/?q=${encodeURIComponent(name)}`);
+      const mapUrl = sanitizeCorruptedMapUrl(urlOnlyMatch ? urlOnlyMatch[0] : rawUrl, name) || `https://maps.google.com/?q=${encodeURIComponent(name)}`;
       if (!privateVault.customLists.foodCats.includes(cat)) privateVault.customLists.foodCats.push(cat);
       if (!privateVault.customLists.foodRegions.includes(region)) privateVault.customLists.foodRegions.push(region);
       const existing = editId ? privateVault.foodSpots.find(s => s.id === editId) : null;
@@ -4612,13 +4650,18 @@ ${targetHint}
 
           <div class="app-card p-3.5 sm:p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
-              <div ${canEdit ? `onclick="openEditTripMetaSheet('${trip.id}')"` : ''} class="${canEdit ? 'cursor-pointer' : ''} space-y-1 flex-1 min-w-0">
+              <div ${canEdit ? `onclick="openEditTripMetaSheet('${trip.id}')"` : ''} class="${canEdit ? 'cursor-pointer' : ''} space-y-1.5 flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="px-2 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">${trip.region || '跳島旅遊'}</span>
-                  <span class="text-[11px] font-mono text-muted">${trip.startDate} ~ ${trip.endDate}</span>
                   ${hasPasscode ? `<span class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold inline-flex items-center gap-1"><i data-lucide="lock" class="w-2.5 h-2.5"></i> 密碼：${trip.passcode}</span>` : `<span class="px-2 py-0.5 rounded-full bg-canvas hairline text-muted text-[10px] font-bold">免密碼</span>`}
                 </div>
-                <h2 class="text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5"><span class="truncate">${trip.title}</span>${canEdit ? `<i data-lucide="pencil" class="w-3.5 h-3.5 text-muted shrink-0"></i>` : ''}</h2>
+                <div class="text-[11px] font-mono text-muted leading-snug space-y-0.5">
+                  <div>起：${trip.startDate}</div>
+                  <div>迄：${trip.endDate}</div>
+                </div>
+                <h2 class="text-base sm:text-lg font-extrabold text-ink leading-snug break-words">
+                  <span>${trip.title}</span>${canEdit ? ` <i data-lucide="pencil" class="w-3.5 h-3.5 text-muted inline-block align-baseline ml-1"></i>` : ''}
+                </h2>
               </div>
               <div class="flex flex-col gap-1.5 shrink-0">
                 ${!isGuestIsolatedSession ? `
@@ -4662,21 +4705,49 @@ ${targetHint}
 
           ${travelSubTab === 'itinerary' ? `
             <div class="space-y-2.5">
-              ${(trip.itinerary || []).map(it => `
-                <div class="app-card p-3.5 space-y-2">
+              ${(trip.itinerary || []).map(it => {
+                const placesList = (Array.isArray(it.placesList) && it.placesList.length > 0)
+                  ? it.placesList
+                  : (it.place ? [{ name: it.place, time: it.time || '', url: it.placeUrl || '', note: '' }] : []);
+                const hotelPhotos = Array.isArray(it.hotelPhotos) ? it.hotelPhotos : [];
+                return `
+                <div class="app-card p-3.5 space-y-2.5">
                   <div class="flex items-start justify-between gap-2">
-                    <div class="space-y-1 flex-1">
+                    <div class="space-y-1.5 flex-1 min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5"><span class="px-2 py-0.5 rounded-md bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold">${it.dayLabel || 'Day 1'}</span><span class="text-[11px] font-mono font-bold text-muted">${it.date || ''} ${it.time || ''}</span></div>
-                      <h4 class="text-sm font-extrabold text-ink">${it.place}</h4>
-                      ${it.note ? `<p class="text-xs text-muted leading-relaxed">${it.note}</p>` : ''}
+                      <div class="space-y-1.5">
+                        ${placesList.map((pl, pIdx) => `
+                          <div class="flex items-start justify-between gap-2 ${placesList.length > 1 ? 'p-2 rounded-xl bg-canvas/70' : ''}">
+                            <div class="min-w-0 flex-1">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                ${placesList.length > 1 ? `<span class="px-1.5 py-0.2 rounded bg-lagoonDark text-white text-[9.5px] font-black">${pIdx + 1}</span>` : ''}
+                                ${pl.time ? `<span class="text-[10.5px] font-mono font-extrabold text-lagoonDark">${pl.time}</span>` : ''}
+                                <h4 class="text-sm font-extrabold text-ink leading-snug break-words">${pl.name}</h4>
+                              </div>
+                              ${pl.note ? `<p class="text-[11px] text-muted mt-0.5">${pl.note}</p>` : ''}
+                            </div>
+                            ${pl.url ? `<a href="${sanitizeCorruptedMapUrl(pl.url, pl.name)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-lagoonSoft text-lagoonDark text-[10.5px] font-extrabold inline-flex items-center gap-1 shrink-0"><i data-lucide="external-link" class="w-3 h-3"></i><span>連結</span></a>` : ''}
+                          </div>
+                        `).join('')}
+                      </div>
+                      ${it.note ? `<p class="text-xs text-muted leading-relaxed whitespace-pre-line">${it.note}</p>` : ''}
                       ${(it.breakfast || it.lunch || it.dinner) ? `<div class="text-[11px] text-muted pt-1 space-y-0.5">${it.breakfast ? `<div>🍳 早餐：${it.breakfast}</div>` : ''}${it.lunch ? `<div>🍱 午餐：${it.lunch}</div>` : ''}${it.dinner ? `<div>🍽️ 晚餐：${it.dinner}</div>` : ''}</div>` : ''}
-                      ${it.hotelName ? `<div class="text-[11px] font-bold text-coralDark pt-0.5">🏨 住宿：${it.hotelName}</div>` : ''}
+                      ${it.hotelName ? `
+                        <div class="pt-1.5 mt-1 hairline-t space-y-1.5">
+                          <div class="flex items-center justify-between gap-2">
+                            <div class="text-xs font-extrabold text-coralDark">🏨 住宿：${it.hotelName}</div>
+                            ${it.hotelUrl ? `<a href="${sanitizeCorruptedMapUrl(it.hotelUrl, it.hotelName)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg bg-coralSoft text-coralDark text-[10.5px] font-extrabold inline-flex items-center gap-1 shrink-0"><i data-lucide="external-link" class="w-3 h-3"></i><span>飯店連結</span></a>` : ''}
+                          </div>
+                          ${hotelPhotos.length > 0 ? `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar">${hotelPhotos.map((src, hIdx) => `<img src="${src}" onclick="openImageLightbox('trip_hotel', '${trip.id}|${it.id}', ${hIdx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />`).join('')}</div>` : ''}
+                        </div>
+                      ` : ''}
                     </div>
                     ${canEdit ? `<div class="flex items-center gap-1 shrink-0"><button onclick="openTripItineraryFormSheet('${trip.id}', '${it.id}')" class="p-1.5 rounded-lg bg-canvas text-ink"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button onclick="deleteTripItinerary('${trip.id}', '${it.id}')" class="p-1.5 rounded-lg bg-canvas text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>` : ''}
                   </div>
                   ${(it.photos && it.photos.length > 0) ? `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar">${it.photos.map((src, idx) => `<img src="${src}" onclick="openImageLightbox('trip_itin', '${trip.id}|${it.id}', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />`).join('')}</div>` : ''}
                 </div>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           ` : travelSubTab === 'expenses' ? `
             <div class="space-y-2.5">
@@ -4797,111 +4868,86 @@ ${targetHint}
         </form>
       `, 'Trip Info');
     }
-
-    async function deleteTripEntirely(tripId) {
-      const trip = tripsMap[tripId];
-      if (!trip) return;
-      openConfirmActionSheet('刪除跳島行程', `確定要刪除整個跳島行程「${trip.title}」嗎？刪除後將無法復原。`, async () => {
-        delete tripsMap[tripId];
-        await LocalDB.set('trips_map', tripsMap);
-        const remainingIds = Object.keys(tripsMap);
-        activeTripId = remainingIds[0] || null;
-        saveLastNavState();
-        renderMainWorkspace();
-        lucide.createIcons();
-        showToast(`已刪除行程「${trip.title}」`);
-      });
-    }
-
-    async function submitEditTripMeta(e, tripId) {
-      e.preventDefault();
-      const trip = tripsMap[tripId];
-      if (!trip) return;
-      const fd = new FormData(e.target);
-      trip.title = fd.get('title').trim();
-      trip.region = fd.get('region').trim();
-      trip.startDate = fd.get('startDate');
-      trip.endDate = fd.get('endDate');
-      trip.passcode = (fd.get('passcode') || '').trim();
-      trip.editableByGuests = !!fd.get('editableByGuests');
-      await persistTrip(trip); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
-      showToast('已更新行程與密碼設定');
-    }
-
-    async function openShareTripSheet(tripId) {
-      const trip = tripsMap[tripId];
-      if (!trip) return;
-      const token = privateVault?.settings?.githubToken;
-      if (!token) { showToast('請先至「雲端設定」填入 GitHub Token 即可產生專屬分享連結'); return; }
-      openBottomSheet('分享單次跳島行程給同行夥伴', `<div class="p-4 text-center text-xs text-muted">正在建立獨立分享雲端檔（完全隔離私人課表與記帳）...</div>`, 'Isolated Share');
-      try {
-        if (!trip.gistId) {
-          const createRes = await fetch('https://api.github.com/gists', {
-            method: 'POST', headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ description: `PhilStudy Trip: ${trip.title}`, public: false, files: { 'philstudy_trip.json': { content: JSON.stringify(trip) } } })
-          });
-          const created = await createRes.json();
-          trip.gistId = created.id;
-          await persistTrip(trip);
-        } else {
-          await persistTrip(trip);
-        }
-        const shareUrl = `${window.location.origin}${window.location.pathname}?trip=${trip.gistId}`;
-        const hasPass = !!(trip.passcode && String(trip.passcode).trim());
-        const shareInviteText = hasPass
-          ? `🌴 邀請你一起查看「${trip.title}」跳島行程！\n🔗 專屬連結：${shareUrl}\n🔑 行程密碼：${trip.passcode}`
-          : `🌴 邀請你一起查看「${trip.title}」跳島行程！\n🔗 專屬連結：${shareUrl}`;
-        document.getElementById('sheetBody').innerHTML = `
-          <div class="space-y-3.5">
-            <div class="p-3 rounded-2xl bg-lagoonSoft/65 text-xs text-lagoonDark leading-relaxed">
-              同行者打開此連結只會看到<strong>「${trip.title}」</strong>與<strong>「菲律賓須知」</strong>（${trip.editableByGuests ? '輸入密碼後可共同編輯' : '唯讀即時同步'}），您的私人帳本、課表、單字與其他行程完全隔離隱藏。
-            </div>
-            <div class="p-3 rounded-2xl bg-white hairline flex items-center justify-between gap-2">
-              <div class="text-xs font-extrabold text-ink flex items-center gap-1.5">
-                <i data-lucide="lock" class="w-3.5 h-3.5 text-lagoonDark"></i>
-                <span>目前行程密碼：${hasPass ? `<span class="font-mono text-coralDark">${trip.passcode}</span>` : '<span class="text-muted">無密碼（直接開啟）</span>'}</span>
-              </div>
-              <button type="button" onclick="openEditTripMetaSheet('${trip.id}')" class="px-2.5 py-1 rounded-lg bg-canvas hairline text-[11px] font-extrabold text-lagoonDark">修改密碼</button>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-muted mb-1">專屬分享連結</label>
-              <input type="text" readonly value="${shareUrl}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="copyTextFallback('${shareUrl}')" class="py-3 rounded-2xl bg-white hairline text-ink text-xs font-extrabold">僅複製連結</button>
-              <button type="button" onclick="copyTextFallback(\`${shareInviteText.replace(/`/g, '\\`')}\`)" class="py-3 rounded-2xl bg-lagoonDark text-white text-xs font-extrabold">複製連結＋密碼</button>
-            </div>
+    function renderTempItineraryPlacesEditor() {
+      const box = document.getElementById('tripPlacesEditorList');
+      if (!box) return;
+      box.innerHTML = tempItineraryPlaces.map((pl, idx) => `
+        <div class="p-3 rounded-2xl bg-white hairline space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-black text-lagoonDark">地點 / 景點 #${idx + 1}</span>
+            ${tempItineraryPlaces.length > 1 ? `<button type="button" onclick="tempItineraryPlaces.splice(${idx}, 1); renderTempItineraryPlacesEditor();" class="px-2 py-0.5 rounded-lg bg-coralSoft text-coralDark text-[10.5px] font-extrabold">移除</button>` : ''}
           </div>
-        `;
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-      } catch {
-        document.getElementById('sheetBody').innerHTML = `<div class="p-4 text-xs text-coralDark">產生分享連結失敗，請確認 GitHub Token 權限是否勾選 gist。</div>`;
-      }
+          <div class="grid grid-cols-3 gap-2">
+            <input type="time" value="${pl.time || ''}" oninput="tempItineraryPlaces[${idx}].time = this.value" class="px-2.5 py-2 rounded-xl bg-canvas hairline text-xs font-bold" />
+            <input type="text" required value="${String(pl.name || '').replace(/"/g, '&quot;')}" oninput="tempItineraryPlaces[${idx}].name = this.value" placeholder="輸入景點 / 活動名稱 *" class="col-span-2 px-3 py-2 rounded-xl bg-canvas hairline text-xs font-bold" />
+          </div>
+          <input type="text" value="${String(pl.url || '').replace(/"/g, '&quot;')}" oninput="tempItineraryPlaces[${idx}].url = this.value" placeholder="Google Maps 或活動購票連結（選填）" class="w-full px-3 py-2 rounded-xl bg-canvas hairline text-xs" />
+          <input type="text" value="${String(pl.note || '').replace(/"/g, '&quot;')}" oninput="tempItineraryPlaces[${idx}].note = this.value" placeholder="此地點備註（選填）" class="w-full px-3 py-2 rounded-xl bg-canvas hairline text-xs" />
+        </div>
+      `).join('');
+    }
+
+    async function handleTripHotelPhotoUpload(input) {
+      const imgs = await compressImagesBatch(input.files);
+      tempHotelPhotos = [...tempHotelPhotos, ...imgs];
+      renderTempHotelPhotoStrip();
+    }
+
+    function renderTempHotelPhotoStrip() {
+      const strip = document.getElementById('tempHotelPhotoStrip');
+      if (!strip) return;
+      strip.innerHTML = tempHotelPhotos.map((src, idx) => `
+        <div class="relative shrink-0">
+          <img src="${src}" class="w-14 h-14 rounded-xl object-cover hairline" />
+          <button type="button" onclick="tempHotelPhotos.splice(${idx}, 1); renderTempHotelPhotoStrip();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">×</button>
+        </div>
+      `).join('');
     }
 
     function openTripItineraryFormSheet(tripId, editId = '') {
       const trip = tripsMap[tripId];
       const existing = editId ? (trip?.itinerary || []).find(i => i.id === editId) : null;
       tempGenericPhotos = existing?.photos ? [...existing.photos] : [];
-      openBottomSheet(existing ? '編輯跳島行程節點' : '新增跳島行程節點', `
+      tempHotelPhotos = existing?.hotelPhotos ? [...existing.hotelPhotos] : [];
+      tempItineraryPlaces = (existing && Array.isArray(existing.placesList) && existing.placesList.length > 0)
+        ? JSON.parse(JSON.stringify(existing.placesList))
+        : [{ name: existing?.place || '', time: existing?.time || '09:00', url: existing?.placeUrl || '', note: '' }];
+      openBottomSheet(existing ? '編輯跳島行程節點' : '新增跳島行程節點（可建多個地點與飯店連結圖片）', `
         <form onsubmit="submitTripItineraryForm(event, '${tripId}', '${editId}')" class="space-y-3.5">
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block text-xs font-bold text-muted mb-1">天數</label><input type="text" name="dayLabel" value="${existing?.dayLabel || 'Day 1'}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">日期</label><input type="date" name="date" value="${existing?.date || trip.startDate}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
-            <div><label class="block text-xs font-bold text-muted mb-1">時間</label><input type="time" name="time" value="${existing?.time || '09:00'}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
+            <div><label class="block text-xs font-bold text-muted mb-1">集合時間</label><input type="time" name="time" value="${existing?.time || '09:00'}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
           </div>
-          <div><label class="block text-xs font-bold text-muted mb-1">景點 / 活動名稱 *</label><input type="text" name="place" required value="${existing?.place || ''}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-extrabold text-ink">行程地點 / 景點清單（可建一個以上）</label>
+              <button type="button" onclick="tempItineraryPlaces.push({ name: '', time: '', url: '', note: '' }); renderTempItineraryPlacesEditor();" class="px-2.5 py-1 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold">+ 增加一個地點</button>
+            </div>
+            <div id="tripPlacesEditorList" class="space-y-2"></div>
+          </div>
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block text-xs font-bold text-muted mb-1">早餐</label><input type="text" name="breakfast" value="${existing?.breakfast || ''}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">午餐</label><input type="text" name="lunch" value="${existing?.lunch || ''}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">晚餐</label><input type="text" name="dinner" value="${existing?.dinner || ''}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
           </div>
-          <div><label class="block text-xs font-bold text-muted mb-1">當晚住宿飯店</label><input type="text" name="hotelName" value="${existing?.hotelName || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
-          <div><label class="block text-xs font-bold text-muted mb-1">備註說明</label><textarea name="note" rows="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs">${existing?.note || ''}</textarea></div>
-          <div><label class="block text-xs font-bold text-muted mb-1">照片（可多選）</label><input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" /><div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div></div>
+          <div class="p-3 rounded-2xl bg-coralSoft/45 border border-coral/25 space-y-2">
+            <label class="block text-xs font-extrabold text-coralDark">🏨 當晚住宿飯店（支援連結與多張照片）</label>
+            <input type="text" name="hotelName" value="${String(existing?.hotelName || '').replace(/"/g, '&quot;')}" placeholder="飯店名稱（如：Henann Resort）" class="w-full px-3.5 py-2.5 rounded-xl bg-white hairline text-xs font-bold" />
+            <input type="text" name="hotelUrl" value="${String(existing?.hotelUrl || '').replace(/"/g, '&quot;')}" placeholder="飯店訂房網址或 Google Maps 連結（選填）" class="w-full px-3.5 py-2 rounded-xl bg-white hairline text-xs" />
+            <div>
+              <label class="block text-[11px] font-bold text-muted mb-1">飯店房型 / 憑證照片（可多選）</label>
+              <input type="file" accept="image/*" multiple onchange="handleTripHotelPhotoUpload(this)" class="w-full text-xs text-muted" />
+              <div id="tempHotelPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1.5"></div>
+            </div>
+          </div>
+          <div><label class="block text-xs font-bold text-muted mb-1">整體行程備註說明</label><textarea name="note" rows="2" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs">${existing?.note || ''}</textarea></div>
+          <div><label class="block text-xs font-bold text-muted mb-1">景點 / 行程照片（可多選）</label><input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" /><div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div></div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存行程</button>
         </form>
       `, 'Itinerary');
+      renderTempItineraryPlacesEditor();
+      renderTempHotelPhotoStrip();
       renderTempGenericPhotoStrip();
     }
 
@@ -4909,7 +4955,32 @@ ${targetHint}
       e.preventDefault();
       const trip = tripsMap[tripId];
       const fd = new FormData(e.target);
-      const obj = { id: editId || ('ti-' + Date.now()), dayLabel: fd.get('dayLabel').trim(), date: fd.get('date'), time: fd.get('time'), place: fd.get('place').trim(), breakfast: fd.get('breakfast').trim(), lunch: fd.get('lunch').trim(), dinner: fd.get('dinner').trim(), hotelName: fd.get('hotelName').trim(), note: fd.get('note').trim(), photos: [...tempGenericPhotos] };
+      const validPlaces = tempItineraryPlaces.map(p => ({
+        name: (p.name || '').trim(),
+        time: (p.time || '').trim(),
+        url: sanitizeCorruptedMapUrl((p.url || '').trim(), ''),
+        note: (p.note || '').trim()
+      })).filter(p => p.name);
+      if (validPlaces.length === 0) { showToast('請至少填寫一個地點名稱'); return; }
+      const hotelName = (fd.get('hotelName') || '').trim();
+      const hotelUrl = sanitizeCorruptedMapUrl((fd.get('hotelUrl') || '').trim(), '');
+      const obj = {
+        id: editId || ('ti-' + Date.now()),
+        dayLabel: fd.get('dayLabel').trim(),
+        date: fd.get('date'),
+        time: fd.get('time') || validPlaces[0].time || '',
+        place: validPlaces.map(p => p.name).join(' → '),
+        placeUrl: validPlaces[0].url || '',
+        placesList: validPlaces,
+        breakfast: fd.get('breakfast').trim(),
+        lunch: fd.get('lunch').trim(),
+        dinner: fd.get('dinner').trim(),
+        hotelName,
+        hotelUrl,
+        hotelPhotos: [...tempHotelPhotos],
+        note: fd.get('note').trim(),
+        photos: [...tempGenericPhotos]
+      };
       if (editId) { const idx = trip.itinerary.findIndex(i => i.id === editId); if (idx >= 0) trip.itinerary[idx] = obj; }
       else trip.itinerary.push(obj);
       await persistTrip(trip); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
@@ -5567,6 +5638,7 @@ ${targetHint}
       else if (source === 'school_flt') { const it = (privateVault.schoolProfile?.flights || []).find(i => i.id === refId); imgs = it?.photos || []; caption = it?.flightNo || caption; }
       else if (source === 'school_tr') { const it = (privateVault.schoolProfile?.transfers || []).find(i => i.id === refId); imgs = it?.photos || []; caption = it?.provider || caption; }
       else if (source === 'trip_itin') { const [tid, iid] = refId.split('|'); const it = (tripsMap[tid]?.itinerary || []).find(i => i.id === iid); imgs = it?.photos || []; caption = it?.place || caption; }
+      else if (source === 'trip_hotel') { const [tid, iid] = refId.split('|'); const it = (tripsMap[tid]?.itinerary || []).find(i => i.id === iid); imgs = it?.hotelPhotos || []; caption = it?.hotelName || '住宿飯店照片'; }
       else if (source === 'trip_flt') { const [tid, fid] = refId.split('|'); const it = (tripsMap[tid]?.flights || []).find(i => i.id === fid); imgs = it?.photos || []; caption = it?.flightNo || caption; }
       else if (source === 'trip_tr') { const [tid, trid] = refId.split('|'); const it = (tripsMap[tid]?.transfers || []).find(i => i.id === trid); imgs = it?.photos || []; caption = it?.provider || caption; }
 
@@ -5674,6 +5746,11 @@ ${targetHint}
       privateVault = storedVault ? { ...DEFAULT_PRIVATE_VAULT, ...storedVault } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
       if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
+      if (Array.isArray(privateVault.foodSpots)) {
+        privateVault.foodSpots.forEach(sp => {
+          if (sp && sp.mapUrl) sp.mapUrl = sanitizeCorruptedMapUrl(sp.mapUrl, sp.name);
+        });
+      }
       repairSelfPointingLinkedEntries();
       ensureMultiWeekSchedule();
 
