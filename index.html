@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -1121,6 +1122,7 @@
       privateVault.settings.usdToTwd = sharedUsdTwd;
       privateVault.settings.usdToPhp = sharedUsdPhp;
       privateVault.settings.phpToTwd = sharedUsdTwd / sharedUsdPhp;
+      repairSelfPointingLinkedEntries();
       ensureMultiWeekSchedule();
       await LocalDB.set(getVaultStorageKey(), privateVault);
       updateSyncBadge('ready', '本機');
@@ -1141,6 +1143,7 @@
       removedUsersSet.delete(name);
       if (!userProfiles.includes(name)) userProfiles.push(name);
       userAvatarsMap[name] = avatar;
+      dirtyOtherUsersSet.add(name);
       saveUserProfilesState();
       await switchActiveUserProfile(name);
     }
@@ -1882,12 +1885,6 @@ ${targetHint}
       });
     }
 
-    async function deleteTripFlight(fltId, tripId) {
-      if (!tripsMap[tripId] || !confirm('確定要刪除這張跳島航班／船票嗎？')) return;
-      tripsMap[tripId].flights = (tripsMap[tripId].flights || []).filter(f => f.id !== fltId);
-      await persistTrip(tripsMap[tripId]); renderMainWorkspace(); lucide.createIcons();
-    }
-
     function renderGuideSubView(container) {
       const etravelPhotos = privateVault.etravelQrPhotos || [];
       const guides = [
@@ -2222,7 +2219,10 @@ ${targetHint}
           <div class="space-y-2.5">
             ${visibleEntries.length === 0 ? `<div class="app-card p-6 text-center text-xs text-muted">目前沒有符合條件的帳務明細，點擊右上角「+」即可新增一筆！</div>` : visibleEntries.map(item => {
               const ownerType = item.ownerType || '自己支付';
-              const showFriendTag = !['自己支付', '公費分攤'].includes(ownerType) && (item.friendName || '').trim();
+              const friendTrim = (item.friendName || '').trim();
+              const badgeSuffix = ownerType === '自己先付'
+                ? ` · ${activeUserName}`
+                : (!['自己支付', '公費分攤'].includes(ownerType) && friendTrim ? ` · ${friendTrim}` : '');
               const isLockedTwd = item.nativeCurrency === 'TWD' && typeof item.amountTwd === 'number';
               const priceFmt = formatNativeWithSubConverted(item);
               const ownerBadgeClass = ownerType === '幫朋友代墊' || ownerType === '自己先付' || ownerType === 'AA平分' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -2235,7 +2235,7 @@ ${targetHint}
                   <div class="flex items-start justify-between gap-2">
                     <div class="space-y-1 flex-1 min-w-0">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${ownerBadgeClass}">${ownerType}${showFriendTag ? ` · ${item.friendName.trim()}` : ''}</span>
+                        <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${ownerBadgeClass}">${ownerType}${badgeSuffix}</span>
                         <span class="px-2 py-0.5 rounded-md bg-canvas text-[10px] font-bold text-muted">${item.category || '雜資'}</span>
                         ${isLockedTwd ? `<span class="px-1.5 py-0.5 rounded-md bg-lagoonSoft/70 text-[9.5px] font-extrabold text-lagoonDark">台幣</span>` : `<span class="px-1.5 py-0.5 rounded-md bg-coralSoft/70 text-[9.5px] font-extrabold text-coralDark">披索</span>`}
                       </div>
@@ -5000,6 +5000,7 @@ ${targetHint}
     function renderSyncSettingsWorkspace(container) {
       const s = privateVault.settings || {};
       const effRate = getEffectivePhpToTwdRate();
+      const hasCloudCreds = !!(s.githubToken && s.privateGistId);
       container.innerHTML = `
         <div class="fade-in px-3 sm:px-5 pt-4 pb-8 max-w-2xl mx-auto space-y-4">
           <form onsubmit="saveSyncAndFxSettings(event)" class="space-y-4">
@@ -5013,21 +5014,60 @@ ${targetHint}
             </div>
 
             <div class="app-card p-4 sm:p-5 space-y-3">
-              <h3 class="text-sm font-extrabold text-ink flex items-center gap-2"><i data-lucide="cloud" class="w-4 h-4 text-lagoonDark"></i> 多人即時雲端同步（GitHub Gist）</h3>
-              <div><label class="block text-xs font-bold text-muted mb-1">GitHub Personal Access Token（需勾選 gist）</label><input type="password" name="githubToken" value="${s.githubToken || ''}" placeholder="ghp_xxxxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" /></div>
-              <div><label class="block text-xs font-bold text-muted mb-1">私人同步 Gist ID（填入後自動與同行夥伴即時同步分帳與公帳）</label><input type="text" name="privateGistId" value="${s.privateGistId || ''}" placeholder="貼上 32 碼 Gist ID（留空儲存可自動新建）" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" /></div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-ink flex items-center gap-2"><i data-lucide="cloud" class="w-4 h-4 text-lagoonDark"></i> 多人即時雲端同步（GitHub Gist）</h3>
+                ${hasCloudCreds ? `<button type="button" onclick="copyCloudSyncBundleCode()" class="px-3 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold inline-flex items-center gap-1 shrink-0"><i data-lucide="copy" class="w-3 h-3"></i> 複製設定碼給另支手機</button>` : ''}
+              </div>
+              <div class="p-3 rounded-2xl bg-amber-50/85 border border-amber-200 space-y-2">
+                <div class="text-[11.5px] text-amber-900 leading-relaxed">
+                  📱 <strong>跨裝置雙向同步說明</strong>：兩支手機必須填入<strong>同一組 GitHub Token 與 32 碼 Gist ID</strong> 才會雲端連線。在第一支已連線手機點上方「複製設定碼」，到第二支手機點下方「一鍵貼上並自動連線」即可！
+                </div>
+                <button type="button" onclick="pasteCloudSyncBundleCode()" class="w-full py-2 px-3 rounded-xl bg-white hairline text-xs font-extrabold text-ink hover:bg-lagoonDark hover:text-white transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i><span>📋 一鍵貼上同步設定碼並自動連線</span>
+                </button>
+              </div>
+              <div><label class="block text-xs font-bold text-muted mb-1">GitHub Personal Access Token（需勾選 gist）</label><input type="password" id="cfgGithubTokenInp" name="githubToken" value="${s.githubToken || ''}" placeholder="ghp_xxxxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" /></div>
+              <div><label class="block text-xs font-bold text-muted mb-1">私人同步 Gist ID（填入後自動與同行夥伴即時同步分帳與公帳）</label><input type="text" id="cfgPrivateGistInp" name="privateGistId" value="${s.privateGistId || ''}" placeholder="貼上 32 碼 Gist ID（留空儲存可自動新建）" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" /></div>
             </div>
 
             <div class="app-card p-4 sm:p-5 space-y-3">
               <h3 class="text-sm font-extrabold text-ink flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-coralDark"></i> Google Gemini AI 智慧引擎（選填免費 Key）</h3>
               <p class="text-xs text-muted leading-relaxed">填入免費 Gemini API Key 後，可解鎖：<strong>Google Maps 聯網抓行前攻略</strong>、<strong>英漢雙解多詞性字典</strong> 與 <strong>深度英文造句文法批改</strong>。</p>
-              <div><label class="block text-xs font-bold text-muted mb-1">Gemini API Key</label><input type="password" name="geminiApiKey" value="${s.geminiApiKey || ''}" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" /></div>
+              <div><label class="block text-xs font-bold text-muted mb-1">Gemini API Key</label><input type="password" id="cfgGeminiKeyInp" name="geminiApiKey" value="${s.geminiApiKey || ''}" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" /></div>
             </div>
 
             <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-extrabold shadow-sm">儲存設定並立即同步雲端</button>
           </form>
         </div>
       `;
+    }
+
+    function copyCloudSyncBundleCode() {
+      const s = privateVault?.settings || {};
+      if (!s.githubToken || !s.privateGistId) { showToast('請先填好 GitHub Token 與 Gist ID'); return; }
+      const bundle = 'PHILSYNC:' + btoa(unescape(encodeURIComponent(JSON.stringify({ t: s.githubToken, g: s.privateGistId, k: s.geminiApiKey || '' }))));
+      copyTextFallback(bundle);
+      showToast('已複製同步設定碼！請到另一支手機貼上即可連線');
+    }
+
+    async function pasteCloudSyncBundleCode() {
+      try {
+        const clip = (await navigator.clipboard.readText() || '').trim();
+        if (!clip.startsWith('PHILSYNC:')) { showToast('剪貼簿中沒有有效的 PHILSYNC 設定碼'); return; }
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(clip.replace('PHILSYNC:', '')))));
+        if (decoded.t && document.getElementById('cfgGithubTokenInp')) document.getElementById('cfgGithubTokenInp').value = decoded.t;
+        if (decoded.g && document.getElementById('cfgPrivateGistInp')) document.getElementById('cfgPrivateGistInp').value = decoded.g;
+        if (decoded.k && document.getElementById('cfgGeminiKeyInp')) document.getElementById('cfgGeminiKeyInp').value = decoded.k;
+        privateVault.settings.githubToken = decoded.t || '';
+        privateVault.settings.privateGistId = decoded.g || '';
+        if (decoded.k) privateVault.settings.geminiApiKey = decoded.k;
+        await persistPrivateVault();
+        await smartSyncPrivateVault(false);
+        renderAppShell();
+        lucide.createIcons();
+      } catch {
+        showToast('無法讀取剪貼簿，請手動貼上 Token 與 Gist ID 後按儲存');
+      }
     }
 
     async function saveSyncAndFxSettings(e) {
@@ -5052,9 +5092,11 @@ ${targetHint}
       }
 
       await persistPrivateVault();
-      if (privateVault.settings.githubToken && privateVault.settings.privateGistId) await smartSyncPrivateVault(false);
-      else showToast('已儲存匯率與設定');
-      renderMainWorkspace(); lucide.createIcons();
+      if (privateVault.settings.githubToken && privateVault.settings.privateGistId) {
+        await smartSyncPrivateVault(false);
+        startFastMultiUserCloudPolling();
+      } else showToast('已儲存匯率與設定');
+      renderAppShell(); lucide.createIcons();
     }
 
     let catDragListKey = '';
@@ -5173,6 +5215,31 @@ ${targetHint}
       lucide.createIcons();
     }
 
+    function repairSelfPointingLinkedEntries() {
+      if (!privateVault || !Array.isArray(privateVault.ledger)) return false;
+      const otherUsers = userProfiles.filter(u => u && u !== activeUserName);
+      const fallbackOther = otherUsers[0] || '';
+      let changed = false;
+      privateVault.ledger.forEach(item => {
+        if (!item) return;
+        const ot = item.ownerType || '自己支付';
+        if (['自己支付', '公費分攤'].includes(ot)) return;
+        const fn = (item.friendName || '').trim();
+        if (fn === activeUserName) {
+          if (fallbackOther) {
+            item.friendName = fallbackOther;
+            if ((item.note || '').includes(`由 ${activeUserName} 帳務自動連動`)) {
+              item.note = `由 ${fallbackOther} 帳務自動連動`;
+            }
+          } else {
+            item.friendName = '';
+          }
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
     function getLedgerEntryFingerprint(item) {
       if (!item) return '';
       const amt = Math.round(getItemNativeAmount(item));
@@ -5273,7 +5340,7 @@ ${targetHint}
         return;
       }
       if (!privateVault?.settings?.githubToken || !privateVault?.settings?.privateGistId) {
-        if (!silent) showToast('目前為本機離線儲存模式（可至雲端設定開啟同步）');
+        if (!silent) showToast('請先至「雲端設定」貼上同步設定碼或填入 Token 與 Gist ID');
         return;
       }
       await smartSyncPrivateVault(silent);
@@ -5376,16 +5443,20 @@ ${targetHint}
           } catch {}
         }
 
+        repairSelfPointingLinkedEntries();
         await LocalDB.set(getVaultStorageKey(), privateVault);
 
         const patchFiles = {
           [myCloudFile]: { content: JSON.stringify(sanitizeVaultForCloudSync(privateVault)) },
           'philstudy_profiles.json': { content: JSON.stringify({ userProfiles: sanitizeUserProfilesList(userProfiles), userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() }) }
         };
-        for (const dirtyU of Array.from(dirtyOtherUsersSet)) {
-          if (dirtyU === activeUserName) continue;
-          const uVault = await LocalDB.get(getVaultStorageKeyForUser(dirtyU));
-          if (uVault) patchFiles[getCloudVaultFilenameForUser(dirtyU)] = { content: JSON.stringify(sanitizeVaultForCloudSync(uVault)) };
+        for (const u of userProfiles) {
+          if (u === activeUserName) continue;
+          const uFile = getCloudVaultFilenameForUser(u);
+          if (dirtyOtherUsersSet.has(u) || !files[uFile]) {
+            const uVault = await getOrLoadUserVault(u);
+            patchFiles[uFile] = { content: JSON.stringify(sanitizeVaultForCloudSync(uVault)) };
+          }
         }
         dirtyOtherUsersSet.clear();
 
@@ -5604,6 +5675,7 @@ ${targetHint}
       privateVault = storedVault ? { ...DEFAULT_PRIVATE_VAULT, ...storedVault } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
       if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
+      repairSelfPointingLinkedEntries();
       ensureMultiWeekSchedule();
 
       const storedTrips = await LocalDB.get('trips_map');
