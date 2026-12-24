@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -35,7 +36,7 @@
         document.head.appendChild(appleIcon);
 
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.register('./sw.js').then(reg => { reg.update().catch(() => {}); }).catch(() => {});
         }
       } catch (e) {}
     })();
@@ -537,21 +538,26 @@
     const USER_LIST_KEY = 'philstudy_user_profiles_v1';
     const ACTIVE_USER_KEY = 'philstudy_active_user_v1';
     const USER_AVATARS_KEY = 'philstudy_user_avatars_v1';
+    const REMOVED_USERS_KEY = 'philstudy_removed_users_v1';
     const AVATAR_CHOICES = ['🐶', '🐱', '🐰', '🐻', '🦊', '🐼', '🐨', '🦁', '🐸', '🐧', '🐢', '🦄'];
     let userProfiles = ['我'];
     let activeUserName = '我';
     let userAvatarsMap = { '我': '🐶' };
+    let removedUsersSet = new Set();
     let tempCustomAvatarDataUrl = '';
 
     function loadUserProfilesState() {
       try {
+        const removedArr = JSON.parse(localStorage.getItem(REMOVED_USERS_KEY) || '[]');
+        if (Array.isArray(removedArr)) removedUsersSet = new Set(removedArr);
         const list = JSON.parse(localStorage.getItem(USER_LIST_KEY) || '["我"]');
-        if (Array.isArray(list) && list.length > 0) userProfiles = list;
+        if (Array.isArray(list) && list.length > 0) userProfiles = list.filter(u => !removedUsersSet.has(u));
+        if (userProfiles.length === 0) userProfiles = ['我'];
         const savedActive = localStorage.getItem(ACTIVE_USER_KEY);
         if (savedActive && userProfiles.includes(savedActive)) activeUserName = savedActive;
         else activeUserName = userProfiles[0];
         const savedAvatars = JSON.parse(localStorage.getItem(USER_AVATARS_KEY) || '{}');
-        if (savedAvatars && typeof savedAvatars === 'object') userAvatarsMap = { '我': '🐶', ...savedAvatars };
+        if (savedAvatars && typeof savedAvatars === 'object') userAvatarsMap = { ...savedAvatars };
       } catch {}
     }
 
@@ -560,6 +566,7 @@
         localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
         localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
         localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
+        localStorage.setItem(REMOVED_USERS_KEY, JSON.stringify(Array.from(removedUsersSet)));
       } catch {}
       if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
         syncUserProfilesToCloud().catch(() => {});
@@ -571,7 +578,7 @@
       const gistId = privateVault?.settings?.privateGistId;
       if (!token || !gistId) return;
       try {
-        const payload = { userProfiles, userAvatarsMap, updatedAt: new Date().toISOString() };
+        const payload = { userProfiles, userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() };
         await fetch(`https://api.github.com/gists/${gistId}`, {
           method: 'PATCH',
           headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
@@ -961,15 +968,18 @@
       }
       if (fd.get('impLedger') && Array.isArray(crossImportSourceVault.ledger)) {
         if (!Array.isArray(privateVault.ledger)) privateVault.ledger = [];
-        const existingLinkedIds = new Set(privateVault.ledger.map(l => l.id));
+        const existingLinkedIds = new Set(privateVault.ledger.map(l => String(l.id).replace(/^(link-)+/, '')));
+        const existingFps = new Set(privateVault.ledger.map(l => getLedgerEntryFingerprint(l)));
         const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
         crossImportSourceVault.ledger.forEach(entry => {
-          if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-')) return;
+          if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
           if (['自己支付', '公費分攤'].includes(entry.ownerType)) return;
           const fn = (entry.friendName || '').trim();
           if (!fn || fn !== activeUserName) return;
-          const linkedId = 'link-' + entry.id;
-          if (existingLinkedIds.has(linkedId) || existingLinkedIds.has(entry.id)) return;
+          const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
+          const fp = getLedgerEntryFingerprint(entry);
+          if (existingLinkedIds.has(baseOriginId) || existingFps.has(fp)) return;
+          const linkedId = 'link-' + baseOriginId;
           const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full' ? '幫朋友代墊' : (mirrorMap[entry.ownerType] || entry.ownerType);
           const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
           const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
@@ -979,11 +989,12 @@
             selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
             otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
             friendName: crossImportSourceUser,
-            note: entry.note ? `${entry.note}（由 ${crossImportSourceUser} 帳務自動連動）` : `由 ${crossImportSourceUser} 帳務自動連動`,
+            note: `由 ${crossImportSourceUser} 帳務自動連動`,
             photos: entry.photos ? [...entry.photos] : [], updatedAt: new Date().toISOString()
           });
           if (crossImportSourceUser && !privateVault.customLists.memorizedFriends.includes(crossImportSourceUser)) privateVault.customLists.memorizedFriends.push(crossImportSourceUser);
-          existingLinkedIds.add(linkedId);
+          existingLinkedIds.add(baseOriginId);
+          existingFps.add(fp);
         });
       }
       if (fd.get('impPublicLedger') && Array.isArray(crossImportSourceVault.publicLedger)) {
@@ -1002,6 +1013,7 @@
         const exist = new Set((privateVault.packingItems || []).map(p => (p.name || '').trim().toLowerCase()));
         crossImportSourceVault.packingItems.forEach(p => { const nl = (p.name || '').trim().toLowerCase(); if (nl && !exist.has(nl)) { privateVault.packingItems.push({ ...JSON.parse(JSON.stringify(p)), photos: [] }); exist.add(nl); } });
       }
+      await cleanupDuplicateLinkedLedgerEntries(true);
       await persistPrivateVault();
       closeBottomSheet();
       renderAppShell();
@@ -1060,6 +1072,8 @@
       const newKey = getVaultStorageKeyForUser(newName);
       const existingData = oldName === activeUserName ? privateVault : await LocalDB.get(oldKey);
       delete userAvatarsMap[oldName];
+      if (oldName !== newName) removedUsersSet.add(oldName);
+      removedUsersSet.delete(newName);
       userAvatarsMap[newName] = newAvatar;
       userProfiles[idx] = newName;
       if (activeUserName === oldName) activeUserName = newName;
@@ -1092,7 +1106,7 @@
       privateVault.settings.usdToPhp = sharedUsdPhp;
       privateVault.settings.phpToTwd = sharedUsdTwd / sharedUsdPhp;
       ensureMultiWeekSchedule();
-      cleanupDuplicateLinkedLedgerEntries();
+      await cleanupDuplicateLinkedLedgerEntries(false);
       await LocalDB.set(getVaultStorageKey(), privateVault);
       updateSyncBadge('ready', '本機');
       closeBottomSheet();
@@ -1109,6 +1123,7 @@
       const avatar = tempCustomAvatarDataUrl || chosenEmoji;
       tempCustomAvatarDataUrl = '';
       if (!name) return;
+      removedUsersSet.delete(name);
       if (!userProfiles.includes(name)) userProfiles.push(name);
       userAvatarsMap[name] = avatar;
       saveUserProfilesState();
@@ -1118,6 +1133,7 @@
     async function deleteUserProfile(name) {
       if (!confirm(`確定要移除使用者「${name}」嗎？`)) return;
       delete userAvatarsMap[name];
+      removedUsersSet.add(name);
       userProfiles = userProfiles.filter(u => u !== name);
       if (activeUserName === name) await switchActiveUserProfile(userProfiles[0] || '我');
       else { saveUserProfilesState(); openUserProfileSwitcherSheet(); }
@@ -1210,9 +1226,20 @@
       }, 4500);
     }
 
+    function getLedgerEntryFingerprint(item) {
+      if (!item) return '';
+      const natCur = getItemNativeCurrency(item);
+      const natAmtRounded = Math.round(getItemNativeAmount(item));
+      const cleanTitle = (item.title || '').trim().toLowerCase();
+      const datePart = (item.date || '').trim();
+      const timePart = (item.time || '').slice(0, 5);
+      return `${cleanTitle}|${natCur}:${natAmtRounded}|${datePart}|${timePart}`;
+    }
+
     function pullIncomingSharedItemsFromOtherVaults(gistFiles, deletedSet) {
       let changed = false;
       const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
+      const existingFpSet = new Set((privateVault.ledger || []).map(l => getLedgerEntryFingerprint(l)));
       userProfiles.forEach(otherUser => {
         if (!otherUser || otherUser === activeUserName) return;
         const otherFile = getCloudVaultFilenameForUser(otherUser);
@@ -1221,15 +1248,19 @@
         try {
           const otherVault = JSON.parse(rawOther);
           const otherDeleted = new Set(otherVault.deletedIds || []);
+          otherDeleted.forEach(did => deletedSet.add(did));
           if (Array.isArray(otherVault.ledger)) {
             otherVault.ledger.forEach(entry => {
-              if (!entry || !entry.id || String(entry.id).startsWith('pubshare-')) return;
+              if (!entry || !entry.id) return;
+              const idStr = String(entry.id);
+              // 嚴格只抓對方「原始主動建立」的紀錄，絕不把對方帳本裡的任何自動連動鏡像再次反向鏡像回來
+              if (idStr.startsWith('link-') || idStr.startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
               if (['自己支付', '公費分攤'].includes(entry.ownerType)) return;
               const fn = (entry.friendName || '').trim();
               if (fn !== activeUserName) return;
-              const idStr = String(entry.id);
               const baseOriginId = idStr.replace(/^(link-)+/, '');
-              const myTargetId = idStr.startsWith('link-') ? baseOriginId : ('link-' + baseOriginId);
+              const myTargetId = 'link-' + baseOriginId;
+              const entryFp = getLedgerEntryFingerprint(entry);
               if (deletedSet.has(myTargetId) || deletedSet.has(baseOriginId) || otherDeleted.has(entry.id)) return;
               const mirrorOwnerType = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full' ? '幫朋友代墊' : (mirrorMap[entry.ownerType] || entry.ownerType);
               const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
@@ -1239,12 +1270,15 @@
                 date: entry.date, time: entry.time, category: entry.category, ownerType: mirrorOwnerType,
                 selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
                 otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
-                friendName: otherUser, note: idStr.startsWith('link-') ? (entry.note || '') : `由 ${otherUser} 帳務自動連動`,
+                friendName: otherUser, note: `由 ${otherUser} 帳務自動連動`,
                 photos: entry.photos ? [...entry.photos] : [], updatedAt: entry.updatedAt || new Date().toISOString()
               };
               const existingIdx = (privateVault.ledger || []).findIndex(l => l.id === myTargetId);
               if (existingIdx < 0) {
-                if (!idStr.startsWith('link-')) { privateVault.ledger.push(expectedEntry); changed = true; }
+                if (existingFpSet.has(entryFp)) return;
+                privateVault.ledger.push(expectedEntry);
+                existingFpSet.add(entryFp);
+                changed = true;
               } else {
                 const cur = privateVault.ledger[existingIdx];
                 if (new Date(expectedEntry.updatedAt || 0).getTime() > new Date(cur.updatedAt || 0).getTime()) {
@@ -1272,6 +1306,7 @@
           }
         } catch {}
       });
+      privateVault.deletedIds = Array.from(deletedSet);
       return changed;
     }
 
@@ -1281,7 +1316,7 @@
       if (!token || !gistId) { if (!silent) showToast('請先至「雲端設定」填入 GitHub Token 與 Gist ID'); return; }
       if (syncInFlight) return;
       syncInFlight = true;
-      const cloudFile = getCloudVaultFilename();
+      let cloudFile = getCloudVaultFilename();
       try {
         if (!silent) updateSyncBadge('syncing', '同步中');
         const res = await fetch(`https://api.github.com/gists/${gistId}?_t=${Date.now()}`, { headers: { 'Authorization': `token ${token}` }, cache: 'no-store' });
@@ -1291,12 +1326,37 @@
         if (rawProfiles) {
           try {
             const remoteProf = JSON.parse(rawProfiles);
-            if (Array.isArray(remoteProf.userProfiles) && remoteProf.userProfiles.length > 0) userProfiles = Array.from(new Set([...userProfiles, ...remoteProf.userProfiles]));
-            if (remoteProf.userAvatarsMap && typeof remoteProf.userAvatarsMap === 'object') userAvatarsMap = { ...remoteProf.userAvatarsMap, ...userAvatarsMap };
+            if (Array.isArray(remoteProf.removedUsers)) {
+              remoteProf.removedUsers.forEach(ru => removedUsersSet.add(ru));
+            }
+            if (Array.isArray(remoteProf.userProfiles) && remoteProf.userProfiles.length > 0) {
+              const remoteClean = remoteProf.userProfiles.filter(u => !removedUsersSet.has(u));
+              if (remoteClean.length > 0) {
+                const localHasNamed = userProfiles.some(u => u !== '我');
+                const remoteHasNamed = remoteClean.some(u => u !== '我');
+                const combined = (remoteHasNamed && !localHasNamed)
+                  ? remoteClean
+                  : Array.from(new Set([...userProfiles.filter(u => u !== '我' || !remoteHasNamed), ...remoteClean]));
+                userProfiles = combined.length > 0 ? combined : remoteClean;
+              }
+            }
+            if (remoteProf.userAvatarsMap && typeof remoteProf.userAvatarsMap === 'object') {
+              userAvatarsMap = { ...remoteProf.userAvatarsMap, ...userAvatarsMap };
+            }
+            if (!userProfiles.includes(activeUserName)) {
+              const prevActive = activeUserName;
+              activeUserName = userProfiles[0] || '我';
+              cloudFile = getCloudVaultFilename();
+              if (prevActive === '我' && activeUserName !== '我') {
+                const switchedStored = await LocalDB.get(getVaultStorageKey());
+                if (switchedStored) privateVault = { ...DEFAULT_PRIVATE_VAULT, ...switchedStored, settings: privateVault.settings };
+              }
+            }
             localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
             localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
-            if (!userProfiles.includes(activeUserName)) activeUserName = userProfiles[0] || '我';
             localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
+            localStorage.setItem(REMOVED_USERS_KEY, JSON.stringify(Array.from(removedUsersSet)));
+            updateSyncBadge('ready', '同步中');
           } catch {}
         }
         const raw = gist?.files?.[cloudFile]?.content;
@@ -1370,10 +1430,10 @@
           }
         }
         pullIncomingSharedItemsFromOtherVaults(gist?.files || {}, deletedSet);
-        cleanupDuplicateLinkedLedgerEntries();
+        await cleanupDuplicateLinkedLedgerEntries(false);
         await LocalDB.set(getVaultStorageKey(), privateVault);
         const safeCloudPayload = sanitizeVaultForCloudSync(privateVault);
-        const profilesPayload = { userProfiles, userAvatarsMap, updatedAt: new Date().toISOString() };
+        const profilesPayload = { userProfiles, userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() };
         const filesToPatch = { [cloudFile]: { content: JSON.stringify(safeCloudPayload) }, 'philstudy_profiles.json': { content: JSON.stringify(profilesPayload) } };
         for (const dirtyUser of Array.from(dirtyOtherUsersSet)) {
           if (dirtyUser && dirtyUser !== activeUserName && userProfiles.includes(dirtyUser)) {
@@ -1413,7 +1473,7 @@
             if (raw) {
               const latest = JSON.parse(raw);
               if (latest.updatedAt && latest.updatedAt !== trip.updatedAt) {
-                latest.gistId = gistId; latest.editableByGuests = false;
+                latest.gistId = gistId;
                 tripsMap[latest.id] = latest; activeTripId = latest.id;
                 renderMainWorkspace(); lucide.createIcons();
               }
@@ -1777,7 +1837,7 @@ ${targetHint}
     }
 
     function renderTransferCard(tr, targetType = 'school', parentId = '') {
-      const canEdit = targetType === 'school' || !isGuestIsolatedSession || !!tripsMap[parentId]?.editableByGuests;
+      const canEdit = targetType === 'school' || !isGuestIsolatedSession || (!!tripsMap[parentId]?.editableByGuests && unlockedTripIds.has(parentId));
       const lbSource = targetType === 'school' ? 'school_tr' : 'trip_tr';
       const lbRef = targetType === 'school' ? tr.id : `${parentId}|${tr.id}`;
       return `
@@ -2278,7 +2338,13 @@ ${targetHint}
 
     function renderLedgerSubView(container) {
       if (ledgerBookMode === 'public') { renderPublicLedgerSubView(container); return; }
-      if (cleanupDuplicateLinkedLedgerEntries()) persistPrivateVault().catch(() => {});
+      cleanupDuplicateLinkedLedgerEntries(false).then(hadDup => {
+        if (hadDup) {
+          persistPrivateVault().catch(() => {});
+          renderMainWorkspace();
+          lucide.createIcons();
+        }
+      });
 
       const all = privateVault.ledger || [];
       const schoolStart = privateVault.schoolProfile?.startDate || '2026-07-05';
@@ -2462,6 +2528,7 @@ ${targetHint}
               `).join('')}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="manualDeduplicateLedgerEntries()" class="px-2.5 py-1.5 rounded-full bg-coralSoft text-coralDark text-xs font-extrabold shrink-0 whitespace-nowrap">清理重複</button>
               <button onclick="openCategoryMemoryManagerSheet('ledgerCats')" class="px-3 py-1.5 rounded-full bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0 whitespace-nowrap">管理分類</button>
               <button onclick="ledgerSortOrder = ledgerSortOrder === 'asc' ? 'desc' : 'asc'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full bg-white hairline text-xs font-extrabold text-ink shrink-0 whitespace-nowrap">${ledgerSortOrder === 'asc' ? '舊 → 新' : '新 → 舊'}</button>
             </div>
@@ -3154,7 +3221,8 @@ ${targetHint}
         note: prevFriendEntry?.note && !prevFriendEntry.note.includes('帳務自動連動') ? prevFriendEntry.note : (idStr.startsWith('link-') ? (prevFriendEntry?.note || '') : `由 ${activeUserName} 帳務自動連動`),
         photos: entry.photos ? [...entry.photos] : [], updatedAt: entry.updatedAt || new Date().toISOString()
       };
-      friendVault.ledger = friendVault.ledger.filter(i => i && i.id && String(i.id).replace(/^(link-)+/, '') !== baseOriginId);
+      const entryFp = getLedgerEntryFingerprint(entry);
+      friendVault.ledger = friendVault.ledger.filter(i => i && i.id && String(i.id).replace(/^(link-)+/, '') !== baseOriginId && getLedgerEntryFingerprint(i) !== entryFp);
       friendVault.ledger.push(syncedEntry);
       friendVault.updatedAt = new Date().toISOString();
       await LocalDB.set(friendKey, friendVault);
@@ -3162,34 +3230,133 @@ ${targetHint}
       return true;
     }
 
-    function cleanupDuplicateLinkedLedgerEntries() {
+    async function cleanupDuplicateLinkedLedgerEntries(alsoCleanOtherUsers = false) {
       if (!privateVault || !Array.isArray(privateVault.ledger)) return false;
       const beforeLen = privateVault.ledger.length;
       let changed = false;
-      const seenOriginIds = new Set(), seenFingerprints = new Set(), cleaned = [];
+      if (!Array.isArray(privateVault.deletedIds)) privateVault.deletedIds = [];
+      const removedIdsForCloud = [];
+
+      const byBaseId = new Map();
       privateVault.ledger.forEach(item => {
         if (!item || !item.id) return;
         const idStr = String(item.id);
-        if (idStr.startsWith('link-link-')) { item.id = 'link-' + idStr.replace(/^(link-)+/, ''); changed = true; }
-        if ((item.friendName || '').trim() === activeUserName) {
-          item.friendName = ''; changed = true;
-          if (item.ownerType === '朋友請客/贈與' && idStr.startsWith('link-')) {
-            const matchFrom = (item.note || '').match(/由\s+(.+?)\s+帳務自動連動/);
-            if (matchFrom && matchFrom[1] && matchFrom[1] !== activeUserName) item.friendName = matchFrom[1];
+        if (idStr.startsWith('link-link-')) {
+          item.id = 'link-' + idStr.replace(/^(link-)+/, '');
+          changed = true;
+        }
+        const baseId = String(item.id).replace(/^(link-)+/, '');
+        if (!byBaseId.has(baseId)) byBaseId.set(baseId, []);
+        byBaseId.get(baseId).push(item);
+      });
+
+      const dedupByIdList = [];
+      byBaseId.forEach((group) => {
+        if (group.length === 1) {
+          dedupByIdList.push(group[0]);
+          return;
+        }
+        changed = true;
+        const validFriendItem = group.find(x => (x.friendName || '').trim() && (x.friendName || '').trim() !== activeUserName);
+        const keep = validFriendItem || group.find(x => String(x.id).startsWith('link-')) || group[0];
+        group.forEach(x => {
+          if (x !== keep && x.id) {
+            if (!privateVault.deletedIds.includes(x.id)) privateVault.deletedIds.push(x.id);
+            removedIdsForCloud.push(x.id);
+          }
+        });
+        dedupByIdList.push(keep);
+      });
+
+      const byFingerprint = new Map();
+      dedupByIdList.forEach(item => {
+        const fp = getLedgerEntryFingerprint(item);
+        if (!byFingerprint.has(fp)) byFingerprint.set(fp, []);
+        byFingerprint.get(fp).push(item);
+      });
+
+      const cleaned = [];
+      byFingerprint.forEach((group) => {
+        if (group.length === 1) {
+          cleaned.push(group[0]);
+          return;
+        }
+        const hasAutoLink = group.some(x => String(x.id).startsWith('link-') || (x.note || '').includes('帳務自動連動'));
+        if (hasAutoLink) {
+          changed = true;
+          const keep = group.find(x => (x.friendName || '').trim() && (x.friendName || '').trim() !== activeUserName) || group[0];
+          group.forEach(x => {
+            if (x !== keep && x.id) {
+              if (!privateVault.deletedIds.includes(x.id)) privateVault.deletedIds.push(x.id);
+              removedIdsForCloud.push(x.id);
+            }
+          });
+          cleaned.push(keep);
+        } else {
+          group.forEach(x => cleaned.push(x));
+        }
+      });
+
+      cleaned.forEach(item => {
+        const fn = (item.friendName || '').trim();
+        if (fn === activeUserName || (!fn && (item.note || '').includes('帳務自動連動'))) {
+          const matchFrom = (item.note || '').match(/由\s+(.+?)\s+帳務自動連動/);
+          if (matchFrom && matchFrom[1] && matchFrom[1] !== activeUserName) {
+            item.friendName = matchFrom[1];
+            changed = true;
           }
         }
-        const fp = `${(item.title || '').trim()}|${item.amountPhp}|${item.date || ''}|${item.time || ''}`;
-        if (String(item.id).startsWith('link-')) {
-          const baseOrigin = String(item.id).replace(/^(link-)+/, '');
-          if (seenOriginIds.has(baseOrigin) || seenFingerprints.has(fp)) { changed = true; return; }
-          seenOriginIds.add(baseOrigin); seenFingerprints.add(fp);
-        } else {
-          seenOriginIds.add(String(item.id)); seenFingerprints.add(fp);
-        }
-        cleaned.push(item);
       });
-      if (cleaned.length !== beforeLen || changed) { privateVault.ledger = cleaned; return true; }
-      return false;
+
+      if (cleaned.length !== beforeLen || changed) {
+        privateVault.ledger = cleaned;
+      }
+
+      if (alsoCleanOtherUsers && userProfiles.length > 1) {
+        for (const u of userProfiles) {
+          if (u === activeUserName) continue;
+          const uVault = await getOrLoadUserVault(u);
+          if (!uVault || !Array.isArray(uVault.ledger)) continue;
+          const uBefore = uVault.ledger.length;
+          if (!Array.isArray(uVault.deletedIds)) uVault.deletedIds = [];
+          const uFpMap = new Map();
+          uVault.ledger.forEach(x => {
+            if (!x || !x.id) return;
+            const fp = getLedgerEntryFingerprint(x);
+            if (!uFpMap.has(fp)) uFpMap.set(fp, []);
+            uFpMap.get(fp).push(x);
+          });
+          const uCleaned = [];
+          uFpMap.forEach(grp => {
+            if (grp.length === 1) { uCleaned.push(grp[0]); return; }
+            const hasAuto = grp.some(x => String(x.id).startsWith('link-') || (x.note || '').includes('帳務自動連動'));
+            if (!hasAuto) { grp.forEach(x => uCleaned.push(x)); return; }
+            const keepU = grp.find(x => !(x.note || '').includes('帳務自動連動')) || grp[0];
+            grp.forEach(x => {
+              if (x !== keepU && x.id && !uVault.deletedIds.includes(x.id)) uVault.deletedIds.push(x.id);
+            });
+            uCleaned.push(keepU);
+          });
+          removedIdsForCloud.forEach(rid => { if (!uVault.deletedIds.includes(rid)) uVault.deletedIds.push(rid); });
+          if (uCleaned.length !== uBefore || removedIdsForCloud.length > 0) {
+            uVault.ledger = uCleaned;
+            uVault.updatedAt = new Date().toISOString();
+            await LocalDB.set(getVaultStorageKeyForUser(u), uVault);
+            dirtyOtherUsersSet.add(u);
+            changed = true;
+          }
+        }
+      }
+
+      return cleaned.length !== beforeLen || changed;
+    }
+
+    async function manualDeduplicateLedgerEntries() {
+      const removed = await cleanupDuplicateLinkedLedgerEntries(true);
+      await persistPrivateVault();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast(removed ? '已雙向清理所有重複連動帳務並同步雲端！' : '目前帳本已無重複項目！');
     }
 
     function pressLedgerCalcKey(key) {
@@ -3852,9 +4019,6 @@ ${targetHint}
       await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
     }
 
-    // =========================================================================
-    // 11. TAB 2: 學習課表 (SMART MERGED WEEKLY SCHEDULE + VOCAB + STRICT AI CHECK)
-    // =========================================================================
     function isOldLegacyPeriodsList(periods) {
       if (!Array.isArray(periods) || periods.length !== 8) return false;
       return periods[0]?.time === '08:00 - 08:50' && periods[7]?.time === '16:00 - 16:50';
@@ -4547,9 +4711,6 @@ ${targetHint}
       await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
     }
 
-    // =========================================================================
-    // 11B. 測驗遊戲（四選一、拼寫、嚴謹全維度造句 AI 批改＋錯題解析、翻卡、海島寵）
-    // =========================================================================
     let quizScore = 0, quizStreak = 0, quizGameMode = 'choice', quizTopicFilter = 'ALL', flashcardIndex = 0, flashcardFlipped = false, currentQuizWordId = '';
 
     function getPetStageInfo(points) {
@@ -4711,60 +4872,49 @@ ${targetHint}
       if (!trimmed) {
         return { score: 0, passed: false, issues: [{ wrong: '（空白）', fix: `請使用「${word}」造一個完整英文句子`, reason: '尚未輸入任何英文內容。' }], betterSentence: targetObj?.example || '' };
       }
-
       if (!/^[A-Z]/.test(trimmed)) {
         score -= 10;
         issues.push({ wrong: trimmed[0], fix: trimmed[0].toUpperCase() + trimmed.slice(1, 12) + '...', reason: '英文句子開頭第一個字母必須大寫。' });
       }
-
       if (!/[.?!]$/.test(trimmed)) {
         score -= 10;
         issues.push({ wrong: trimmed.slice(-12), fix: trimmed.slice(-12) + '.', reason: '句尾缺少結束標點符號（句號 .、問號 ? 或驚嘆號 !）。' });
       }
-
       if (/\s+[,.;:?!]/.test(trimmed)) {
         score -= 6;
         issues.push({ wrong: '標點前多餘空格', fix: '移除逗號或句號前的空格', reason: '英文標點符號應緊貼前一個單字，後面再留一個半形空格。' });
       }
-
       if (/[,.;:?!][A-Za-z]/.test(trimmed)) {
         score -= 6;
         issues.push({ wrong: '標點後缺少空格', fix: '在標點符號後方加上一個半形空格', reason: '英文逗號或句號後方需空一格再接下一個單字。' });
       }
-
       if (/\bi\b/.test(trimmed)) {
         score -= 10;
         issues.push({ wrong: 'i', fix: 'I', reason: '英文第一人稱代名詞「I（我）」無論在句中任何位置都必須大寫。' });
       }
-
       const stem = lowerWord.length > 4 ? lowerWord.replace(/(e|y|ed|ing|s)$/, '') : lowerWord;
       const wordRegex = new RegExp(`\\b${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z]*\\b`, 'i');
       if (!wordRegex.test(trimmed)) {
         score -= 45;
         issues.push({ wrong: '未使用目標單字', fix: `句中需包含「${word}」`, reason: `句子裡沒有正確使用到本題指定單字「${word}」（或拼寫錯誤）。` });
       }
-
       const wordsOnly = trimmed.replace(/[^A-Za-z'\s-]/g, ' ').trim().split(/\s+/).filter(Boolean);
       if (wordsOnly.length < 4) {
         score -= 25;
         issues.push({ wrong: trimmed, fix: '建議至少包含主詞＋動詞＋受詞/補語（4 個字以上）', reason: '句子結構過短，缺乏完整的主詞與謂語動詞。' });
       }
-
       if (/\b(he|she|it)\s+(go|have|do|eat|like|want|need|play|study|work|make|take|see|say|get|come|know|think|look|use|find|give|tell|try|ask|feel|become|leave|put|mean|keep|let|begin|seem|help|talk|turn|start|show|hear|run|move|live|believe|bring|happen|write|provide|sit|stand|lose|pay|meet|include|continue|set|learn|change|lead|understand|watch|follow|stop|create|speak|read|allow|add|spend|grow|open|walk|win|offer|remember|love|consider|appear|buy|wait|serve|die|send|expect|build|stay|fall|cut|reach|kill|remain)\b/i.test(trimmed)) {
         score -= 15;
         issues.push({ wrong: '第三人稱單數動詞未加 -s/-es', fix: '現在簡單式中 he / she / it 後方的動詞需加 -s 或 -es（has / does / goes）', reason: '主詞為第三人稱單數且為現在式時，動詞須保持主謂一致。' });
       }
-
       if (/\b(yesterday|last\s+night|last\s+week|ago)\b/i.test(trimmed) && /\b(go|eat|see|buy|come|do|have|am|is|are)\b/i.test(trimmed)) {
         score -= 15;
         issues.push({ wrong: '過去時間副詞搭配現在式動詞', fix: '將動詞改為過去式（went / ate / saw / bought / was / were）', reason: '句中出現 yesterday / last week / ago 等過去時間，動詞時態應使用過去式。' });
       }
-
       if (/\ba\s+[aeiouAEIOU][a-z]+\b/.test(trimmed) && !/\ba\s+(uni|use|user|useful|european|one)\b/i.test(trimmed)) {
         score -= 10;
         issues.push({ wrong: trimmed.match(/\ba\s+[aeiouAEIOU][a-z]+\b/)[0], fix: '將 a 改為 an', reason: '母音開頭的單數可數名詞前應使用不定冠詞 an。' });
       }
-
       score = Math.max(0, Math.min(100, score));
       return { score, passed: score >= 80 && issues.length === 0, issues, betterSentence: targetObj?.example || '' };
     }
@@ -4787,27 +4937,9 @@ ${targetHint}
         try {
           const prompt = `你是一位嚴格且細心的英語寫作與文法老師。請針對學生使用指定單字「${target.word}」（詞性與釋義：${meaningsDesc}）所造的英文句子進行逐字嚴謹批改。
 學生造句：「${userSent}」
-
-請嚴格檢查以下 4 項：
-1. 目標單字「${target.word}」的拼寫、詞性（例如當名詞/動詞/形容詞是否正確）與語意搭配是否自然。
-2. 全句所有單字的拼字（包含非目標單字）。
-3. 文法結構（時態、主謂一致、單複數、冠詞 a/an/the、介系詞、詞序）。
-4. 大小寫（句首大寫、I 大寫）與標點符號（句尾標點、逗號空格）。
-
-請只回傳純 JSON（不要 markdown 標記）：
-{
-  "score": 0到100整數(只要有任何拼字、文法、詞性或標點錯誤，分數必須低於80),
-  "passed": true或false(必須完全無誤才為true),
-  "issues": [
-    {
-      "wrong": "錯誤的字詞或片段",
-      "fix": "正確寫法",
-      "reason": "詳細白話中文解析（說明為何錯、文法規則是什麼）"
-    }
-  ],
-  "betterSentence": "修正後的自然道地英文例句",
-  "betterSentenceZh": "修正後例句的繁體中文翻譯"
-}`;
+請嚴格檢查：1.目標單字詞性與拼寫 2.全句所有拼字 3.時態/主謂一致/冠詞/介系詞文法 4.大小寫與標點符號。
+請只回傳純 JSON：
+{"score":0到100整數,"passed":true或false,"issues":[{"wrong":"錯誤片段","fix":"正確寫法","reason":"白話中文解析"}],"betterSentence":"參考英文例句","betterSentenceZh":"中文翻譯"}`;
           const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, 8500, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
@@ -4850,9 +4982,7 @@ ${targetHint}
             };
           });
           const mergedIssues = [...localAudit.issues];
-          ltIssues.forEach(li => {
-            if (!mergedIssues.some(mi => mi.wrong === li.wrong)) mergedIssues.push(li);
-          });
+          ltIssues.forEach(li => { if (!mergedIssues.some(mi => mi.wrong === li.wrong)) mergedIssues.push(li); });
           const calcScore = Math.max(0, 100 - mergedIssues.length * 14 - (localAudit.score < 60 ? 35 : 0));
           const isPass = mergedIssues.length === 0 && calcScore >= 80;
           renderStrictSentenceFeedback(fb, {
@@ -4893,7 +5023,7 @@ ${targetHint}
               <span class="px-2 py-0.5 rounded-full bg-coralDark text-white text-[10px] font-extrabold shrink-0">已加入錯題合集</span>
             </div>
             <div class="space-y-2">
-              ${result.issues.map((iss, i) => `
+              ${result.issues.map((iss) => `
                 <div class="p-2.5 rounded-xl bg-white/95 hairline space-y-1">
                   <div class="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
                     <span class="px-1.5 py-0.5 rounded bg-red-50 text-red-600">❌ ${iss.wrong}</span>
@@ -4917,7 +5047,7 @@ ${targetHint}
     }
 
     // =========================================================================
-    // 12. TAB 3: 旅遊跳島 (ISLAND HOPPING & SINGLE-TRIP ISOLATED SHARE)
+    // 12. TAB 3: 旅遊跳島 (ISLAND HOPPING & SINGLE-TRIP ISOLATED SHARE + PASSCODE)
     // =========================================================================
     function renderTravelWorkspace(container) {
       const tripList = Object.values(tripsMap);
@@ -4927,7 +5057,33 @@ ${targetHint}
         container.innerHTML = `<div class="p-5"><div class="app-card p-8 text-center space-y-3"><div class="text-base font-extrabold text-ink">尚無旅遊跳島行程</div><button onclick="openCreateTripSheet()" class="px-5 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-bold">+ 建立新跳島行程</button></div></div>`;
         return;
       }
-      const canEdit = !isGuestIsolatedSession || !!trip.editableByGuests;
+
+      const hasPasscode = !!(trip.passcode && String(trip.passcode).trim());
+      const isLockedForGuest = isGuestIsolatedSession && hasPasscode && !unlockedTripIds.has(trip.id);
+
+      if (isLockedForGuest) {
+        container.innerHTML = `
+          <div class="fade-in px-3 sm:px-5 pt-8 pb-12 max-w-md mx-auto">
+            <div class="app-card p-6 text-center space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-lagoonSoft text-lagoonDark flex items-center justify-center mx-auto">
+                <i data-lucide="lock" class="w-6 h-6"></i>
+              </div>
+              <div class="space-y-1">
+                <span class="px-2.5 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">受密碼保護的跳島行程</span>
+                <h2 class="text-lg font-extrabold text-ink pt-1">${trip.title}</h2>
+                <p class="text-xs text-muted">請輸入主辦人提供的行程密碼以檢視${trip.editableByGuests ? '或共同編輯' : ''}內容</p>
+              </div>
+              <form onsubmit="submitTripPasscodeUnlock(event, '${trip.id}')" class="space-y-3">
+                <input type="password" id="guestTripPasscodeInp" required placeholder="輸入行程密碼..." class="w-full px-4 py-3 rounded-2xl bg-canvas hairline text-center text-base font-mono font-black tracking-widest" />
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-extrabold">解鎖行程</button>
+              </form>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const canEdit = !isGuestIsolatedSession || (!!trip.editableByGuests && (!hasPasscode || unlockedTripIds.has(trip.id)));
       const tripFlights = trip.flights || [], tripTransfers = trip.transfers || [];
       const tripPacking = trip.packingItems || [];
       const tripPackChecks = getDeviceTripPackingChecks();
@@ -4946,7 +5102,11 @@ ${targetHint}
           <div class="app-card p-3.5 sm:p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div ${canEdit ? `onclick="openEditTripMetaSheet('${trip.id}')"` : ''} class="${canEdit ? 'cursor-pointer' : ''} space-y-1 flex-1 min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5"><span class="px-2 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">${trip.region || '跳島旅遊'}</span><span class="text-[11px] font-mono text-muted">${trip.startDate} ~ ${trip.endDate}</span></div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">${trip.region || '跳島旅遊'}</span>
+                  <span class="text-[11px] font-mono text-muted">${trip.startDate} ~ ${trip.endDate}</span>
+                  ${hasPasscode ? `<span class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold inline-flex items-center gap-1"><i data-lucide="lock" class="w-2.5 h-2.5"></i> 密碼：${trip.passcode}</span>` : `<span class="px-2 py-0.5 rounded-full bg-canvas hairline text-muted text-[10px] font-bold">免密碼</span>`}
+                </div>
                 <h2 class="text-base sm:text-lg font-extrabold text-ink flex items-center gap-1.5"><span class="truncate">${trip.title}</span>${canEdit ? `<i data-lucide="pencil" class="w-3.5 h-3.5 text-muted shrink-0"></i>` : ''}</h2>
               </div>
               <div class="flex flex-col gap-1.5 shrink-0">
@@ -5044,6 +5204,21 @@ ${targetHint}
       `;
     }
 
+    function submitTripPasscodeUnlock(e, tripId) {
+      e.preventDefault();
+      const trip = tripsMap[tripId];
+      const inpVal = (document.getElementById('guestTripPasscodeInp')?.value || '').trim();
+      if (!trip) return;
+      if (inpVal === String(trip.passcode || '').trim()) {
+        unlockedTripIds.add(tripId);
+        renderMainWorkspace();
+        lucide.createIcons();
+        showToast('密碼正確，已解鎖行程！');
+      } else {
+        showToast('密碼錯誤，請向主辦人確認行程密碼');
+      }
+    }
+
     function openCreateTripSheet() {
       openBottomSheet('建立新跳島旅遊行程', `
         <form onsubmit="submitCreateTrip(event)" class="space-y-3.5">
@@ -5052,6 +5227,16 @@ ${targetHint}
             <div><label class="block text-xs font-bold text-muted mb-1">目的地</label><input type="text" name="region" value="薄荷島 Panglao" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">出發日</label><input type="date" name="startDate" value="${todayStr()}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">回程日</label><input type="date" name="endDate" value="${todayStr()}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-lagoonSoft/55 border border-lagoon/25 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-extrabold text-lagoonDark flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5"></i> 分享瀏覽密碼（留空則免密碼）</label>
+              <input type="text" name="passcode" value="1234" placeholder="如：1234" class="w-28 px-3 py-1.5 rounded-xl bg-white hairline text-center text-xs font-mono font-black text-ink" />
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink">
+              <input type="checkbox" name="editableByGuests" class="rounded accent-[#6A8FA3]" />
+              <span>允許同行者輸入密碼後共同編輯行程與公費</span>
+            </label>
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">建立行程</button>
         </form>
@@ -5062,20 +5247,32 @@ ${targetHint}
       e.preventDefault();
       const fd = new FormData(e.target);
       const id = 'trip-' + Date.now();
-      const newTrip = { id, gistId: '', title: fd.get('title').trim(), region: fd.get('region').trim(), startDate: fd.get('startDate'), endDate: fd.get('endDate'), passcode: '1234', editableByGuests: false, flights: [], transfers: [], itinerary: [], expenses: [], packingItems: JSON.parse(JSON.stringify(DEFAULT_TRIP_PACKING_ITEMS)) };
+      const passcode = (fd.get('passcode') || '').trim();
+      const editableByGuests = !!fd.get('editableByGuests');
+      const newTrip = { id, gistId: '', title: fd.get('title').trim(), region: fd.get('region').trim(), startDate: fd.get('startDate'), endDate: fd.get('endDate'), passcode, editableByGuests, flights: [], transfers: [], itinerary: [], expenses: [], packingItems: JSON.parse(JSON.stringify(DEFAULT_TRIP_PACKING_ITEMS)) };
       await persistTrip(newTrip); activeTripId = id; saveLastNavState(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
     }
 
     function openEditTripMetaSheet(tripId) {
       const trip = tripsMap[tripId];
       if (!trip) return;
-      openBottomSheet('編輯行程標題與日期', `
+      openBottomSheet('編輯行程標題、日期與密碼', `
         <form onsubmit="submitEditTripMeta(event, '${tripId}')" class="space-y-3.5">
           <div><label class="block text-xs font-bold text-muted mb-1">行程標題 *</label><input type="text" name="title" required value="${trip.title}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block text-xs font-bold text-muted mb-1">目的地</label><input type="text" name="region" value="${trip.region || ''}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">出發日</label><input type="date" name="startDate" value="${trip.startDate}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">回程日</label><input type="date" name="endDate" value="${trip.endDate}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-lagoonSoft/55 border border-lagoon/25 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-extrabold text-lagoonDark flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5"></i> 分享瀏覽密碼（留空則免密碼）</label>
+              <input type="text" name="passcode" value="${trip.passcode || ''}" placeholder="留空免密碼" class="w-28 px-3 py-1.5 rounded-xl bg-white hairline text-center text-xs font-mono font-black text-ink" />
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink">
+              <input type="checkbox" name="editableByGuests" ${trip.editableByGuests ? 'checked' : ''} class="rounded accent-[#6A8FA3]" />
+              <span>允許同行者輸入密碼後共同編輯行程與公費</span>
+            </label>
           </div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">儲存變更</button>
         </form>
@@ -5087,8 +5284,14 @@ ${targetHint}
       const trip = tripsMap[tripId];
       if (!trip) return;
       const fd = new FormData(e.target);
-      trip.title = fd.get('title').trim(); trip.region = fd.get('region').trim(); trip.startDate = fd.get('startDate'); trip.endDate = fd.get('endDate');
+      trip.title = fd.get('title').trim();
+      trip.region = fd.get('region').trim();
+      trip.startDate = fd.get('startDate');
+      trip.endDate = fd.get('endDate');
+      trip.passcode = (fd.get('passcode') || '').trim();
+      trip.editableByGuests = !!fd.get('editableByGuests');
       await persistTrip(trip); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
+      showToast('已更新行程與密碼設定');
     }
 
     async function openShareTripSheet(tripId) {
@@ -5110,13 +5313,33 @@ ${targetHint}
           await persistTrip(trip);
         }
         const shareUrl = `${window.location.origin}${window.location.pathname}?trip=${trip.gistId}`;
+        const hasPass = !!(trip.passcode && String(trip.passcode).trim());
+        const shareInviteText = hasPass
+          ? `🌴 邀請你一起查看「${trip.title}」跳島行程！\n🔗 專屬連結：${shareUrl}\n🔑 行程密碼：${trip.passcode}`
+          : `🌴 邀請你一起查看「${trip.title}」跳島行程！\n🔗 專屬連結：${shareUrl}`;
         document.getElementById('sheetBody').innerHTML = `
           <div class="space-y-3.5">
-            <div class="p-3 rounded-2xl bg-lagoonSoft/65 text-xs text-lagoonDark leading-relaxed">同行者打開此連結只會看到<strong>「${trip.title}」</strong>與<strong>「菲律賓須知」</strong>（唯讀即時同步），您的私人帳本、課表、單字與其他行程完全隱藏。</div>
-            <input type="text" readonly value="${shareUrl}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" />
-            <button type="button" onclick="copyTextFallback('${shareUrl}')" class="w-full py-3.5 rounded-2xl bg-lagoonDark text-white text-sm font-bold">複製專屬分享連結</button>
+            <div class="p-3 rounded-2xl bg-lagoonSoft/65 text-xs text-lagoonDark leading-relaxed">
+              同行者打開此連結只會看到<strong>「${trip.title}」</strong>與<strong>「菲律賓須知」</strong>（${trip.editableByGuests ? '輸入密碼後可共同編輯' : '唯讀即時同步'}），您的私人帳本、課表、單字與其他行程完全隔離隱藏。
+            </div>
+            <div class="p-3 rounded-2xl bg-white hairline flex items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-ink flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-lagoonDark"></i>
+                <span>目前行程密碼：${hasPass ? `<span class="font-mono text-coralDark">${trip.passcode}</span>` : '<span class="text-muted">無密碼（直接開啟）</span>'}</span>
+              </div>
+              <button type="button" onclick="openEditTripMetaSheet('${trip.id}')" class="px-2.5 py-1 rounded-lg bg-canvas hairline text-[11px] font-extrabold text-lagoonDark">修改密碼</button>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-muted mb-1">專屬分享連結</label>
+              <input type="text" readonly value="${shareUrl}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="copyTextFallback('${shareUrl}')" class="py-3 rounded-2xl bg-white hairline text-ink text-xs font-extrabold">僅複製連結</button>
+              <button type="button" onclick="copyTextFallback(\`${shareInviteText.replace(/`/g, '\\`')}\`)" class="py-3 rounded-2xl bg-lagoonDark text-white text-xs font-extrabold">複製連結＋密碼</button>
+            </div>
           </div>
         `;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
       } catch {
         document.getElementById('sheetBody').innerHTML = `<div class="p-4 text-xs text-coralDark">產生分享連結失敗，請確認 GitHub Token 權限是否勾選 gist。</div>`;
       }
@@ -5492,7 +5715,6 @@ ${targetHint}
       document.addEventListener('touchstart', (e) => {
         if (!e.touches || e.touches.length !== 1) { ignoreSwipe = true; return; }
         const target = e.target;
-        // 避開彈出視窗、燈箱、地圖操作區、橫向滾動膠囊列、或輸入框
         if (
           !document.getElementById('bottomSheet')?.classList.contains('hidden') ||
           !document.getElementById('imageLightbox')?.classList.contains('hidden') ||
@@ -5513,12 +5735,10 @@ ${targetHint}
         const dy = e.changedTouches[0].clientY - touchStartY;
         const dt = Date.now() - touchStartTime;
 
-        // 需為快速且明確的水平滑動（水平距離 > 68px，且水平位移遠大於垂直位移）
         if (dt > 550 || Math.abs(dx) < 68 || Math.abs(dx) < Math.abs(dy) * 1.65) return;
 
-        const dir = dx < 0 ? 1 : -1; // 左滑(+1)往下一頁，右滑(-1)回上一頁
+        const dir = dx < 0 ? 1 : -1;
 
-        // 1. 先嘗試切換當前工作區內的子分頁
         if (!isGuestIsolatedSession && activeBottomTab === 'life') {
           const lifeSubs = ['guide', 'packing', 'ledger', 'shopfood'];
           const curIdx = lifeSubs.indexOf(activeLifeSub);
@@ -5537,7 +5757,6 @@ ${targetHint}
           }
         }
 
-        // 2. 若已到該區最左/最右子分頁，則順暢切換底部主分頁
         const mainTabs = isGuestIsolatedSession ? ['travel', 'life'] : ['life', 'study', 'travel', 'settings'];
         const mainIdx = mainTabs.indexOf(activeBottomTab);
         const nextMainIdx = mainIdx + dir;
@@ -5557,7 +5776,7 @@ ${targetHint}
       if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
       ensureMultiWeekSchedule();
-      cleanupDuplicateLinkedLedgerEntries();
+      await cleanupDuplicateLinkedLedgerEntries(false);
 
       const storedTrips = await LocalDB.get('trips_map');
       tripsMap = (storedTrips && Object.keys(storedTrips).length > 0) ? storedTrips : { [DEFAULT_SAMPLE_TRIP.id]: DEFAULT_SAMPLE_TRIP };
@@ -5578,7 +5797,7 @@ ${targetHint}
             const raw = g?.files?.['philstudy_trip.json']?.content;
             if (raw) {
               const tripObj = JSON.parse(raw);
-              tripObj.gistId = sharedTripGistId; tripObj.editableByGuests = false;
+              tripObj.gistId = sharedTripGistId;
               tripsMap = { [tripObj.id]: tripObj }; activeTripId = tripObj.id;
             }
           }
