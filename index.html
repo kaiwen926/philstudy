@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -1003,8 +1004,7 @@
       }
       if (fd.get('impPublicLedger') && Array.isArray(crossImportSourceVault.publicLedger)) {
         if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
-        const relevantPub = crossImportSourceVault.publicLedger.filter(pubItem => isPublicLedgerRelevantToUser(pubItem, activeUserName));
-        privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, relevantPub, new Set(privateVault.deletedIds || []));
+        privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, crossImportSourceVault.publicLedger, new Set(privateVault.deletedIds || []));
       }
       if (fd.get('impFood') && Array.isArray(crossImportSourceVault.foodSpots)) {
         const exist = new Set((privateVault.foodSpots || []).map(s => (s.name || '').trim().toLowerCase()));
@@ -2674,7 +2674,7 @@ ${targetHint}
       const splitCount = Math.max(1, Number(fd.get('splitCount')) || participants.length);
       const wantSyncPersonal = entryType === 'expense' && !!fd.get('syncToPersonal');
       participants.forEach(m => { if (m && m !== activeUserName && !privateVault.customLists.memorizedFriends.includes(m)) privateVault.customLists.memorizedFriends.push(m); });
-      const relevantOtherUsers = Array.from(new Set(participants)).filter(u => u && u !== activeUserName && userProfiles.includes(u));
+      const allOtherUsers = userProfiles.filter(u => u && u !== activeUserName);
 
       if (entryType === 'deposit' && !editId && participants.length > 1) {
         const baseTs = Date.now();
@@ -2685,10 +2685,9 @@ ${targetHint}
             splitCount: 1, syncedToPersonal: false, syncedToMembers: true, memberName: m, participants: [m], category,
             date: fd.get('date'), time: fd.get('time') || nowTimeStr(), note: (fd.get('note') || '').trim(), photos: [...tempLedgerPhotos], updatedAt: new Date().toISOString()
           };
-          if (m === activeUserName) {
-            privateVault.publicLedger.push(depObj);
-          } else if (userProfiles.includes(m)) {
-            await syncPublicItemToTargetUserVault(m, depObj, false);
+          privateVault.publicLedger.push(depObj);
+          for (const u of allOtherUsers) {
+            await syncPublicItemToTargetUserVault(u, depObj, false);
           }
         }
         await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
@@ -2701,22 +2700,21 @@ ${targetHint}
         memberName: participants[0] || activeUserName, participants, category, date: fd.get('date'), time: fd.get('time') || nowTimeStr(),
         note: (fd.get('note') || '').trim(), photos: [...tempLedgerPhotos], updatedAt: new Date().toISOString()
       };
-      const isCurrentUserInvolved = participants.includes(activeUserName) || obj.memberName === activeUserName;
+      const isCurrentUserInvolved = participants.includes(activeUserName);
       if (wantSyncPersonal && isCurrentUserInvolved) upsertPersonalShareFromPublicItem(obj);
       else if (editId || !isCurrentUserInvolved) privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + (editId || obj.id));
       if (editId) {
-        if (isCurrentUserInvolved) {
-          const idx = privateVault.publicLedger.findIndex(i => i.id === editId);
-          if (idx >= 0) privateVault.publicLedger[idx] = obj;
-        } else {
-          privateVault.publicLedger = privateVault.publicLedger.filter(i => i.id !== editId);
-        }
-      } else if (isCurrentUserInvolved) {
+        const idx = privateVault.publicLedger.findIndex(i => i.id === editId);
+        if (idx >= 0) privateVault.publicLedger[idx] = obj;
+        else privateVault.publicLedger.push(obj);
+      } else {
         privateVault.publicLedger.push(obj);
       }
-      for (const u of relevantOtherUsers) await syncPublicItemToTargetUserVault(u, obj, wantSyncPersonal);
+      for (const u of allOtherUsers) {
+        await syncPublicItemToTargetUserVault(u, obj, wantSyncPersonal && participants.includes(u));
+      }
       await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
-      showToast(editId ? '已更新公帳紀錄' : '已新增一筆公帳紀錄');
+      showToast(editId ? '已更新公帳紀錄並同步' : '已新增一筆公帳紀錄並同步');
     }
 
     async function deletePublicLedgerItem(id) {
@@ -2724,7 +2722,18 @@ ${targetHint}
         privateVault.publicLedger = (privateVault.publicLedger || []).filter(i => i.id !== id);
         privateVault.ledger = (privateVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
         privateVault.deletedIds.push(id, 'pubshare-' + id);
-        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除該筆公帳');
+        for (const u of userProfiles) {
+          if (u === activeUserName) continue;
+          const uVault = await getOrLoadUserVault(u);
+          uVault.publicLedger = (uVault.publicLedger || []).filter(i => i.id !== id);
+          uVault.ledger = (uVault.ledger || []).filter(i => i.id !== 'pubshare-' + id);
+          if (!Array.isArray(uVault.deletedIds)) uVault.deletedIds = [];
+          uVault.deletedIds.push(id, 'pubshare-' + id);
+          uVault.updatedAt = new Date().toISOString();
+          await LocalDB.set(getVaultStorageKeyForUser(u), uVault);
+          dirtyOtherUsersSet.add(u);
+        }
+        await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons(); showToast('已刪除該筆公帳並同步');
       });
     }
 
@@ -5007,7 +5016,7 @@ ${targetHint}
           <div class="p-3 rounded-2xl bg-coralSoft/45 border border-coral/25 space-y-2">
             <label class="block text-xs font-extrabold text-coralDark">🏨 當晚住宿飯店（支援連結與多張照片）</label>
             <input type="text" name="hotelName" value="${String(existing?.hotelName || '').replace(/"/g, '&quot;')}" placeholder="飯店名稱（如：Henann Resort）" class="w-full px-3.5 py-2.5 rounded-xl bg-white hairline text-xs font-bold" />
-            <input type="text" name="hotelUrl" value="${String(existing?.hotelUrl || '').replace(/"/g, '&quot;')}" placeholder="飯店訂房網址或 Google Maps 連結（選填）" class="w-full px-3.5 py-2 rounded-xl bg-white hairline text-xs" />
+            <input type="text" name="hotelUrl" value="${String(existing?.hotelUrl || '').replace(/"/g, '&quot;')}" placeholder="飯店訂房網址或 Google Maps 連結（選填）" class="w-full px-3.5 py-2.5 rounded-xl bg-white hairline text-xs" />
             <div>
               <label class="block text-[11px] font-bold text-muted mb-1">飯店房型 / 憑證照片（可多選）</label>
               <input type="file" accept="image/*" multiple onchange="handleTripHotelPhotoUpload(this)" class="w-full text-xs text-muted" />
@@ -5535,8 +5544,7 @@ ${targetHint}
               privateVault.deletedIds = Array.from(deletedSet);
             }
             privateVault.ledger = mergeByIdWithTombstones(privateVault.ledger, remoteVault.ledger, deletedSet);
-            const mergedPub = mergeByIdWithTombstones(privateVault.publicLedger, remoteVault.publicLedger, deletedSet);
-            privateVault.publicLedger = mergedPub.filter(p => isPublicLedgerRelevantToUser(p, activeUserName));
+            privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, remoteVault.publicLedger, deletedSet);
             privateVault.vocabList = mergeByIdWithTombstones(privateVault.vocabList, remoteVault.vocabList, deletedSet);
             privateVault.foodSpots = mergeByIdWithTombstones(privateVault.foodSpots, remoteVault.foodSpots, deletedSet);
             privateVault.shoppingItems = mergeByIdWithTombstones(privateVault.shoppingItems, remoteVault.shoppingItems, deletedSet);
@@ -5569,13 +5577,12 @@ ${targetHint}
 
             (otherVault.publicLedger || []).forEach(pubItem => {
               if (!pubItem || !pubItem.id || deletedSet.has(pubItem.id)) return;
-              if (!isPublicLedgerRelevantToUser(pubItem, activeUserName)) return;
               const pIdx = privateVault.publicLedger.findIndex(p => p.id === pubItem.id);
               if (pIdx < 0) privateVault.publicLedger.push(JSON.parse(JSON.stringify(pubItem)));
               else if (Date.parse(pubItem.updatedAt || '1970-01-01') > Date.parse(privateVault.publicLedger[pIdx].updatedAt || '1970-01-01')) {
                 privateVault.publicLedger[pIdx] = JSON.parse(JSON.stringify(pubItem));
               }
-              if (pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !deletedSet.has('pubshare-' + pubItem.id)) {
+              if (isPublicLedgerRelevantToUser(pubItem, activeUserName) && pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !deletedSet.has('pubshare-' + pubItem.id)) {
                 upsertPersonalShareFromPublicItem(pubItem);
               }
             });
@@ -5606,6 +5613,12 @@ ${targetHint}
           if (dirtyOtherUsersSet.has(u)) {
             const localUVault = await LocalDB.get(getVaultStorageKeyForUser(u));
             if (localUVault) {
+              if (Array.isArray(localUVault.deletedIds)) {
+                localUVault.deletedIds.forEach(dId => {
+                  if (!uDeletedSet.has(dId)) { uDeletedSet.add(dId); uModified = true; }
+                });
+                uVault.deletedIds = Array.from(uDeletedSet);
+              }
               uVault.ledger = mergeByIdWithTombstones(localUVault.ledger, uVault.ledger, uDeletedSet);
               uVault.publicLedger = mergeByIdWithTombstones(localUVault.publicLedger, uVault.publicLedger, uDeletedSet);
               if (localUVault.customLists) uVault.customLists = JSON.parse(JSON.stringify(localUVault.customLists));
@@ -5632,7 +5645,6 @@ ${targetHint}
 
           (privateVault.publicLedger || []).forEach(pubItem => {
             if (!pubItem || !pubItem.id || uDeletedSet.has(pubItem.id)) return;
-            if (!isPublicLedgerRelevantToUser(pubItem, u)) return;
             const pIdx = uVault.publicLedger.findIndex(p => p && p.id === pubItem.id);
             if (pIdx < 0) {
               uVault.publicLedger.push(JSON.parse(JSON.stringify(pubItem)));
@@ -5641,7 +5653,7 @@ ${targetHint}
               uVault.publicLedger[pIdx] = JSON.parse(JSON.stringify(pubItem));
               uModified = true;
             }
-            if (pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !uDeletedSet.has('pubshare-' + pubItem.id)) {
+            if (isPublicLedgerRelevantToUser(pubItem, u) && pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !uDeletedSet.has('pubshare-' + pubItem.id)) {
               const shareId = 'pubshare-' + pubItem.id;
               const shareObj = buildPersonalShareObjForUser(pubItem, u);
               const lIdx = uVault.ledger.findIndex(l => l && l.id === shareId);
