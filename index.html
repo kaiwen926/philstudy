@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -4867,6 +4868,90 @@ ${targetHint}
         </form>
       `, 'Trip Info');
     }
+
+    async function submitEditTripMeta(e, tripId) {
+      e.preventDefault();
+      const trip = tripsMap[tripId];
+      if (!trip) return;
+      const fd = new FormData(e.target);
+      const newTitle = (fd.get('title') || '').trim();
+      if (!newTitle) { showToast('請輸入行程標題'); return; }
+
+      trip.title = newTitle;
+      trip.region = (fd.get('region') || '').trim();
+      trip.startDate = fd.get('startDate') || trip.startDate;
+      trip.endDate = fd.get('endDate') || trip.endDate;
+      trip.passcode = (fd.get('passcode') || '').trim();
+      trip.editableByGuests = !!fd.get('editableByGuests');
+
+      await persistTrip(trip);
+      closeBottomSheet();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast('已更新行程標題與設定');
+    }
+
+    async function deleteTripEntirely(tripId) {
+      const trip = tripsMap[tripId];
+      if (!trip) return;
+      openConfirmActionSheet('刪除跳島行程', `確定要刪除「${trip.title}」整個行程嗎？刪除後將無法復原。`, async () => {
+        delete tripsMap[tripId];
+        await LocalDB.set('trips_map', tripsMap);
+        const remainingIds = Object.keys(tripsMap);
+        activeTripId = remainingIds[0] || null;
+        saveLastNavState();
+        renderMainWorkspace();
+        lucide.createIcons();
+        showToast('已刪除該跳島行程');
+      });
+    }
+
+    async function openShareTripSheet(tripId) {
+      const trip = tripsMap[tripId];
+      if (!trip) return;
+      const token = privateVault?.settings?.githubToken;
+      let shareUrl = `${window.location.origin}${window.location.pathname}`;
+
+      if (token) {
+        try {
+          if (!trip.gistId) {
+            const res = await fetch('https://api.github.com/gists', {
+              method: 'POST',
+              headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                description: `PhilStudy Shared Trip: ${trip.title}`,
+                public: false,
+                files: { 'philstudy_trip.json': { content: JSON.stringify(trip) } }
+              })
+            });
+            if (res.ok) {
+              const created = await res.json();
+              trip.gistId = created.id;
+              await persistTrip(trip);
+            }
+          } else {
+            await persistTrip(trip);
+          }
+        } catch {}
+      }
+
+      if (trip.gistId) {
+        shareUrl += `?trip=${encodeURIComponent(trip.gistId)}`;
+      }
+
+      openBottomSheet('分享單次跳島行程', `
+        <div class="space-y-3.5">
+          <p class="text-xs text-muted leading-relaxed">同行夥伴打開此連結後，將進入<strong>單次跳島隔離模式</strong>（僅能檢視${trip.editableByGuests ? '與共同編輯' : ''}此行程，無法看到您的私人課表、單字與記帳本）。</p>
+          ${trip.passcode ? `<div class="p-3 rounded-2xl bg-lagoonSoft/60 text-xs font-extrabold text-lagoonDark">🔒 行程密碼：${trip.passcode}（請一併告知同行夥伴）</div>` : ''}
+          ${!trip.gistId ? `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">⚠️ 尚未在「雲端設定」填入 GitHub Token，因此目前僅產生本機網址；填入 Token 後再點分享即可產生跨手機即時同步連結。</div>` : ''}
+          <div class="flex gap-2">
+            <input type="text" readonly value="${shareUrl}" class="flex-1 px-3 py-2.5 rounded-xl bg-white hairline text-xs font-mono" />
+            <button type="button" onclick="copyTextFallback('${shareUrl}')" class="px-4 py-2.5 rounded-xl bg-lagoonDark text-white text-xs font-bold shrink-0">複製連結</button>
+          </div>
+        </div>
+      `, 'Share Trip');
+    }
+
     function renderTempItineraryPlacesEditor() {
       const box = document.getElementById('tripPlacesEditorList');
       if (!box) return;
