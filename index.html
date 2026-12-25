@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -986,7 +987,6 @@
         if (!Array.isArray(privateVault.ledger)) privateVault.ledger = [];
         const existingLinkedIds = new Set(privateVault.ledger.map(l => String(l.id).replace(/^(link-)+/, '')));
         const existingFps = new Set(privateVault.ledger.map(l => getLedgerEntryFingerprint(l)));
-        const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
         crossImportSourceVault.ledger.forEach(entry => {
           if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
           if (['自己支付', '公費分攤'].includes(entry.ownerType || '自己支付')) return;
@@ -995,19 +995,8 @@
           const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
           const fp = getLedgerEntryFingerprint(entry);
           if (existingLinkedIds.has(baseOriginId) || existingFps.has(fp)) return;
-          const linkedId = 'link-' + baseOriginId;
-          const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
-          const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
-          const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
-          privateVault.ledger.push({
-            id: linkedId, title: entry.title, amountPhp: entry.amountPhp, nativeCurrency: entry.nativeCurrency, amountTwd: entry.amountTwd,
-            date: entry.date, time: entry.time, category: entry.category, ownerType: mirrorOwnerType,
-            selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
-            otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
-            friendName: crossImportSourceUser,
-            note: `由 ${crossImportSourceUser} 帳務自動連動`,
-            photos: entry.photos ? [...entry.photos] : [], updatedAt: new Date().toISOString()
-          });
+          const mirrored = buildMirroredLedgerItem(entry, crossImportSourceUser, null);
+          privateVault.ledger.push(mirrored);
           if (crossImportSourceUser && !privateVault.customLists.memorizedFriends.includes(crossImportSourceUser)) privateVault.customLists.memorizedFriends.push(crossImportSourceUser);
           existingLinkedIds.add(baseOriginId);
           existingFps.add(fp);
@@ -2481,22 +2470,27 @@ ${targetHint}
       }
     }
 
+    function buildPersonalShareObjForUser(pubItem, targetUser) {
+      const participants = Array.isArray(pubItem.participants) && pubItem.participants.length > 0 ? pubItem.participants : [targetUser];
+      const splitCount = Math.max(1, Number(pubItem.splitCount) || participants.length || 2);
+      const sharePhp = Math.round(((Number(pubItem.amountPhp) || 0) / splitCount) * 100) / 100;
+      const hasLockedTwd = pubItem.nativeCurrency === 'TWD' && typeof pubItem.amountTwd === 'number';
+      const shareTwd = hasLockedTwd ? Math.round((pubItem.amountTwd / splitCount) * 100) / 100 : undefined;
+      return {
+        id: 'pubshare-' + pubItem.id, title: `[公帳分攤] ${pubItem.title}`, amountPhp: sharePhp, nativeCurrency: hasLockedTwd ? 'TWD' : 'PHP', amountTwd: shareTwd,
+        date: pubItem.date, time: pubItem.time || '12:00', category: pubItem.category || '飲食', ownerType: '公費分攤', friendName: '',
+        note: `公帳總額 ${hasLockedTwd ? `NT$${Math.round(pubItem.amountTwd).toLocaleString()}` : `₱${Math.round(Number(pubItem.amountPhp) || 0).toLocaleString()}`} ÷ ${splitCount}人（${participants.join('、')}）`,
+        photos: pubItem.photos ? [...pubItem.photos] : [], updatedAt: pubItem.updatedAt || new Date().toISOString()
+      };
+    }
+
     function upsertPersonalShareFromPublicItem(pubItem) {
       if (!pubItem || (pubItem.entryType || 'expense') !== 'expense') return;
       if (!Array.isArray(privateVault.ledger)) privateVault.ledger = [];
       const linkedId = 'pubshare-' + pubItem.id;
       const participants = Array.isArray(pubItem.participants) && pubItem.participants.length > 0 ? pubItem.participants : [activeUserName];
-      const splitCount = Math.max(1, Number(pubItem.splitCount) || participants.length || 2);
-      const sharePhp = Math.round(((Number(pubItem.amountPhp) || 0) / splitCount) * 100) / 100;
-      const hasLockedTwd = pubItem.nativeCurrency === 'TWD' && typeof pubItem.amountTwd === 'number';
-      const shareTwd = hasLockedTwd ? Math.round((pubItem.amountTwd / splitCount) * 100) / 100 : undefined;
-      const personalObj = {
-        id: linkedId, title: `[公帳分攤] ${pubItem.title}`, amountPhp: sharePhp, nativeCurrency: hasLockedTwd ? 'TWD' : 'PHP', amountTwd: shareTwd,
-        date: pubItem.date, time: pubItem.time || '12:00', category: pubItem.category || '飲食', ownerType: '公費分攤', friendName: '',
-        note: `公帳總額 ${hasLockedTwd ? `NT$${Math.round(pubItem.amountTwd).toLocaleString()}` : `₱${Math.round(Number(pubItem.amountPhp) || 0).toLocaleString()}`} ÷ ${splitCount}人（${participants.join('、')}）`,
-        photos: pubItem.photos ? [...pubItem.photos] : [], updatedAt: new Date().toISOString()
-      };
       if (participants.includes(activeUserName)) {
+        const personalObj = buildPersonalShareObjForUser(pubItem, activeUserName);
         const idx = privateVault.ledger.findIndex(i => i.id === linkedId);
         if (idx >= 0) privateVault.ledger[idx] = personalObj; else privateVault.ledger.push(personalObj);
       } else {
@@ -2515,16 +2509,7 @@ ${targetHint}
       const participants = Array.isArray(pubItem.participants) && pubItem.participants.length > 0 ? pubItem.participants : [];
       if (wantPersonalShare && (pubItem.entryType || 'expense') === 'expense' && participants.includes(targetUser)) {
         const linkedId = 'pubshare-' + pubItem.id;
-        const splitCount = Math.max(1, Number(pubItem.splitCount) || participants.length || 2);
-        const sharePhp = Math.round(((Number(pubItem.amountPhp) || 0) / splitCount) * 100) / 100;
-        const hasLockedTwd = pubItem.nativeCurrency === 'TWD' && typeof pubItem.amountTwd === 'number';
-        const shareTwd = hasLockedTwd ? Math.round((pubItem.amountTwd / splitCount) * 100) / 100 : undefined;
-        const personalObj = {
-          id: linkedId, title: `[公帳分攤] ${pubItem.title}`, amountPhp: sharePhp, nativeCurrency: hasLockedTwd ? 'TWD' : 'PHP', amountTwd: shareTwd,
-          date: pubItem.date, time: pubItem.time || '12:00', category: pubItem.category || '飲食', ownerType: '公費分攤', friendName: '',
-          note: `公帳總額 ${hasLockedTwd ? `NT$${Math.round(pubItem.amountTwd).toLocaleString()}` : `₱${Math.round(Number(pubItem.amountPhp) || 0).toLocaleString()}`} ÷ ${splitCount}人（${participants.join('、')}）`,
-          photos: pubItem.photos ? [...pubItem.photos] : [], updatedAt: new Date().toISOString()
-        };
+        const personalObj = buildPersonalShareObjForUser(pubItem, targetUser);
         const lIdx = targetVault.ledger.findIndex(i => i.id === linkedId);
         if (lIdx >= 0) targetVault.ledger[lIdx] = personalObj; else targetVault.ledger.push(personalObj);
       }
@@ -2845,6 +2830,24 @@ ${targetHint}
       renderTempLedgerPhotoStrip(); updateLedgerLiveConversion();
     }
 
+    function buildMirroredLedgerItem(entry, sourceUserName, prevFriendEntry = null) {
+      const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
+      const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
+      const targetFriendEntryId = 'link-' + baseOriginId;
+      const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
+      const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
+      const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
+      return {
+        id: targetFriendEntryId, title: entry.title, amountPhp: entry.amountPhp, nativeCurrency: entry.nativeCurrency, amountTwd: entry.amountTwd,
+        date: entry.date, time: entry.time, category: entry.category, ownerType: mirrorOwnerType,
+        selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
+        otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
+        friendName: sourceUserName,
+        note: prevFriendEntry?.note && !prevFriendEntry.note.includes('帳務自動連動') ? prevFriendEntry.note : `由 ${sourceUserName} 帳務自動連動`,
+        photos: entry.photos ? [...entry.photos] : [], updatedAt: entry.updatedAt || new Date().toISOString()
+      };
+    }
+
     async function syncLinkedLedgerEntryToFriendUser(entry) {
       if (!entry || !entry.id || String(entry.id).startsWith('pubshare-') || String(entry.id).startsWith('link-')) return false;
       const friendName = (entry?.friendName || '').trim();
@@ -2854,21 +2857,9 @@ ${targetHint}
       const friendVault = await getOrLoadUserVault(friendName);
       const baseOriginId = String(entry.id).replace(/^(link-)+/, '');
       const targetFriendEntryId = 'link-' + baseOriginId;
-      const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
-      const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
-      const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
-      const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
       const existingIdx = friendVault.ledger.findIndex(i => i && i.id === targetFriendEntryId);
       const prevFriendEntry = existingIdx >= 0 ? friendVault.ledger[existingIdx] : null;
-      const syncedEntry = {
-        id: targetFriendEntryId, title: entry.title, amountPhp: entry.amountPhp, nativeCurrency: entry.nativeCurrency, amountTwd: entry.amountTwd,
-        date: entry.date, time: entry.time, category: entry.category, ownerType: mirrorOwnerType,
-        selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
-        otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
-        friendName: activeUserName,
-        note: prevFriendEntry?.note && !prevFriendEntry.note.includes('帳務自動連動') ? prevFriendEntry.note : `由 ${activeUserName} 帳務自動連動`,
-        photos: entry.photos ? [...entry.photos] : [], updatedAt: entry.updatedAt || new Date().toISOString()
-      };
+      const syncedEntry = buildMirroredLedgerItem(entry, activeUserName, prevFriendEntry);
       if (existingIdx >= 0) friendVault.ledger[existingIdx] = syncedEntry;
       else friendVault.ledger.push(syncedEntry);
       friendVault.updatedAt = new Date().toISOString();
@@ -2935,7 +2926,7 @@ ${targetHint}
       };
       if (editId) { const idx = privateVault.ledger.findIndex(i => i.id === editId); if (idx >= 0) privateVault.ledger[idx] = obj; }
       else privateVault.ledger.push(obj);
-      const syncedToFriend = !editId ? await syncLinkedLedgerEntryToFriendUser(obj) : false;
+      const syncedToFriend = await syncLinkedLedgerEntryToFriendUser(obj);
       await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
       showToast(syncedToFriend ? `已儲存並同步給「${friendName}」` : (editId ? '已更新自己頁面的帳務明細' : '已新增一筆帳務'));
     }
@@ -5457,6 +5448,7 @@ ${targetHint}
     }
 
     let cloudSyncInFlight = false;
+    let pendingCloudSyncRequested = false;
     let cloudPollTimer = null;
     let guestPollTimer = null;
 
@@ -5502,7 +5494,11 @@ ${targetHint}
     async function smartSyncPrivateVault(silent = false) {
       const token = privateVault?.settings?.githubToken;
       const gistId = privateVault?.settings?.privateGistId;
-      if (!token || !gistId || cloudSyncInFlight) return;
+      if (!token || !gistId) return;
+      if (cloudSyncInFlight) {
+        pendingCloudSyncRequested = true;
+        return;
+      }
       cloudSyncInFlight = true;
       updateSyncBadge('syncing', '同步中');
       try {
@@ -5556,27 +5552,15 @@ ${targetHint}
           if (!otherRaw) continue;
           try {
             const otherVault = JSON.parse(otherRaw);
-            const mirrorMap = { 'AA平分': '別人先付', '幫朋友代墊': '別人先付', '自己先付': '別人先付', '別人先付': '自己先付', '朋友請客/贈與': '朋友請客/贈與' };
             (otherVault.ledger || []).forEach(entry => {
               if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
               if (['自己支付', '公費分攤'].includes(entry.ownerType || '自己支付')) return;
               if ((entry.friendName || '').trim() !== activeUserName) return;
               const linkedId = 'link-' + String(entry.id).replace(/^(link-)+/, '');
               if (deletedSet.has(linkedId)) return;
-              const mirrorOwnerType = mirrorMap[entry.ownerType] || entry.ownerType;
-              const isFullForMe = entry.ownerType === '幫朋友代墊' || (entry.ownerType === '自己先付' && entry.selfPaidSplit === 'full');
-              const isFullForOther = entry.ownerType === '別人先付' && entry.otherPaidSplit === 'full';
               const idx = privateVault.ledger.findIndex(l => l.id === linkedId);
               const prev = idx >= 0 ? privateVault.ledger[idx] : null;
-              const syncedObj = {
-                id: linkedId, title: entry.title, amountPhp: entry.amountPhp, nativeCurrency: entry.nativeCurrency, amountTwd: entry.amountTwd,
-                date: entry.date, time: entry.time, category: entry.category, ownerType: mirrorOwnerType,
-                selfPaidSplit: mirrorOwnerType === '自己先付' ? (isFullForOther ? 'full' : 'half') : undefined,
-                otherPaidSplit: isFullForMe ? 'full' : (mirrorOwnerType === '別人先付' ? 'half' : undefined),
-                friendName: otherUser,
-                note: prev?.note && !prev.note.includes('帳務自動連動') ? prev.note : `由 ${otherUser} 帳務自動連動`,
-                photos: entry.photos ? [...entry.photos] : [], updatedAt: entry.updatedAt || new Date().toISOString()
-              };
+              const syncedObj = buildMirroredLedgerItem(entry, otherUser, prev);
               if (idx >= 0) {
                 if (Date.parse(syncedObj.updatedAt) > Date.parse(prev.updatedAt || '1970-01-01')) privateVault.ledger[idx] = syncedObj;
               } else {
@@ -5589,6 +5573,9 @@ ${targetHint}
               if (!isPublicLedgerRelevantToUser(pubItem, activeUserName)) return;
               const pIdx = privateVault.publicLedger.findIndex(p => p.id === pubItem.id);
               if (pIdx < 0) privateVault.publicLedger.push(JSON.parse(JSON.stringify(pubItem)));
+              else if (Date.parse(pubItem.updatedAt || '1970-01-01') > Date.parse(privateVault.publicLedger[pIdx].updatedAt || '1970-01-01')) {
+                privateVault.publicLedger[pIdx] = JSON.parse(JSON.stringify(pubItem));
+              }
               if (pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !deletedSet.has('pubshare-' + pubItem.id)) {
                 upsertPersonalShareFromPublicItem(pubItem);
               }
@@ -5603,11 +5590,75 @@ ${targetHint}
           [myCloudFile]: { content: JSON.stringify(sanitizeVaultForCloudSync(privateVault)) },
           'philstudy_profiles.json': { content: JSON.stringify({ userProfiles: sanitizeUserProfilesList(userProfiles), userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() }) }
         };
+
         for (const u of userProfiles) {
           if (u === activeUserName) continue;
           const uFile = getCloudVaultFilenameForUser(u);
-          if (dirtyOtherUsersSet.has(u) || !files[uFile]) {
-            const uVault = await getOrLoadUserVault(u);
+          let uVault = null;
+          if (files[uFile]?.content) {
+            try { uVault = { ...DEFAULT_PRIVATE_VAULT, ...JSON.parse(files[uFile].content) }; } catch {}
+          }
+          if (!uVault) uVault = await getOrLoadUserVault(u);
+          if (!Array.isArray(uVault.ledger)) uVault.ledger = [];
+          if (!Array.isArray(uVault.publicLedger)) uVault.publicLedger = [];
+          const uDeletedSet = new Set(uVault.deletedIds || []);
+          let uModified = dirtyOtherUsersSet.has(u) || !files[uFile];
+
+          if (dirtyOtherUsersSet.has(u)) {
+            const localUVault = await LocalDB.get(getVaultStorageKeyForUser(u));
+            if (localUVault) {
+              uVault.ledger = mergeByIdWithTombstones(localUVault.ledger, uVault.ledger, uDeletedSet);
+              uVault.publicLedger = mergeByIdWithTombstones(localUVault.publicLedger, uVault.publicLedger, uDeletedSet);
+              if (localUVault.customLists) uVault.customLists = JSON.parse(JSON.stringify(localUVault.customLists));
+            }
+          }
+
+          (privateVault.ledger || []).forEach(entry => {
+            if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
+            if (['自己支付', '公費分攤'].includes(entry.ownerType || '自己支付')) return;
+            if ((entry.friendName || '').trim() !== u) return;
+            const linkedId = 'link-' + String(entry.id).replace(/^(link-)+/, '');
+            if (uDeletedSet.has(linkedId)) return;
+            const idx = uVault.ledger.findIndex(l => l && l.id === linkedId);
+            const prev = idx >= 0 ? uVault.ledger[idx] : null;
+            const mirrored = buildMirroredLedgerItem(entry, activeUserName, prev);
+            if (idx < 0) {
+              uVault.ledger.push(mirrored);
+              uModified = true;
+            } else if (Date.parse(mirrored.updatedAt) > Date.parse(prev.updatedAt || '1970-01-01')) {
+              uVault.ledger[idx] = mirrored;
+              uModified = true;
+            }
+          });
+
+          (privateVault.publicLedger || []).forEach(pubItem => {
+            if (!pubItem || !pubItem.id || uDeletedSet.has(pubItem.id)) return;
+            if (!isPublicLedgerRelevantToUser(pubItem, u)) return;
+            const pIdx = uVault.publicLedger.findIndex(p => p && p.id === pubItem.id);
+            if (pIdx < 0) {
+              uVault.publicLedger.push(JSON.parse(JSON.stringify(pubItem)));
+              uModified = true;
+            } else if (Date.parse(pubItem.updatedAt || '1970-01-01') > Date.parse(uVault.publicLedger[pIdx].updatedAt || '1970-01-01')) {
+              uVault.publicLedger[pIdx] = JSON.parse(JSON.stringify(pubItem));
+              uModified = true;
+            }
+            if (pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !uDeletedSet.has('pubshare-' + pubItem.id)) {
+              const shareId = 'pubshare-' + pubItem.id;
+              const shareObj = buildPersonalShareObjForUser(pubItem, u);
+              const lIdx = uVault.ledger.findIndex(l => l && l.id === shareId);
+              if (lIdx < 0) {
+                uVault.ledger.push(shareObj);
+                uModified = true;
+              } else if (Date.parse(shareObj.updatedAt) > Date.parse(uVault.ledger[lIdx].updatedAt || '1970-01-01')) {
+                uVault.ledger[lIdx] = shareObj;
+                uModified = true;
+              }
+            }
+          });
+
+          if (uModified) {
+            uVault.updatedAt = new Date().toISOString();
+            await LocalDB.set(getVaultStorageKeyForUser(u), uVault);
             patchFiles[uFile] = { content: JSON.stringify(sanitizeVaultForCloudSync(uVault)) };
           }
         }
@@ -5626,6 +5677,10 @@ ${targetHint}
         if (!silent) showToast('同步失敗，已先儲存於本機');
       } finally {
         cloudSyncInFlight = false;
+        if (pendingCloudSyncRequested) {
+          pendingCloudSyncRequested = false;
+          setTimeout(() => smartSyncPrivateVault(true).catch(() => {}), 300);
+        }
       }
     }
 
