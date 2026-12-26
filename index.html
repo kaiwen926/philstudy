@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -220,27 +221,21 @@
     <div id="sheetBody" class="p-5 overflow-y-auto overflow-x-hidden space-y-4"></div>
   </div>
 
-  <div id="imageLightbox" onclick="if (event.target === this) closeImageLightbox();" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
-    <div onclick="event.stopPropagation()" class="w-full h-full flex flex-col overflow-hidden relative">
-      <div class="px-5 py-3.5 bg-black/50 backdrop-blur-md text-white flex items-center justify-between gap-2 shrink-0 z-20 absolute top-0 inset-x-0">
-        <div>
-          <span id="lightboxCounter" class="text-xs font-mono font-extrabold text-coralSoft">1 / 1</span>
-          <h4 id="lightboxCaption" class="text-sm font-extrabold text-white">照片檢視</h4>
-        </div>
-        <button onclick="closeImageLightbox()" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+  <div id="imageLightbox" onclick="closeImageLightbox()" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8 transition-opacity">
+    <div class="relative flex flex-col items-center justify-center max-w-[92vw] max-h-[82vh]">
+      <div onclick="event.stopPropagation()" class="relative rounded-2xl overflow-hidden shadow-2xl border border-white/20 bg-black/40 flex items-center justify-center">
+        <img id="lightboxImg" src="" alt="Preview" class="max-w-[90vw] max-h-[74vh] w-auto h-auto object-contain block select-none" />
+        <button type="button" onclick="closeImageLightbox()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white/90 flex items-center justify-center backdrop-blur-md transition" title="關閉">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
-      </div>
-      <div class="relative flex-1 bg-black flex items-center justify-center overflow-hidden w-full h-full">
-        <img id="lightboxImg" src="" alt="Preview" class="w-full h-full object-cover" />
-        <button id="lightboxPrevBtn" onclick="stepLightbox(-1)" class="absolute left-3 w-10 h-10 rounded-full bg-white/85 text-ink flex items-center justify-center shadow z-20">
+        <button id="lightboxPrevBtn" type="button" onclick="stepLightbox(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition">
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
-        <button id="lightboxNextBtn" onclick="stepLightbox(1)" class="absolute right-3 w-10 h-10 rounded-full bg-white/85 text-ink flex items-center justify-center shadow z-20">
+        <button id="lightboxNextBtn" type="button" onclick="stepLightbox(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition">
           <i data-lucide="chevron-right" class="w-5 h-5"></i>
         </button>
       </div>
-      <div id="lightboxThumbStrip" class="p-3 bg-black/60 backdrop-blur-md flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 z-20 absolute bottom-0 inset-x-0"></div>
+      <div id="lightboxCounter" onclick="event.stopPropagation()" class="mt-2.5 px-3 py-1 rounded-full bg-black/45 text-white/90 text-[11px] font-mono font-bold backdrop-blur-md">1 / 1</div>
     </div>
   </div>
 
@@ -823,7 +818,7 @@
     async function handleUserAvatarFileUpload(input, previewId) {
       const file = input.files?.[0];
       if (!file) return;
-      const compressed = await compressSingleImage(file, 240, 0.8);
+      const compressed = await compressSingleImage(file, 320, 0.85);
       tempCustomAvatarDataUrl = compressed;
       const prevEl = document.getElementById(previewId);
       if (prevEl) prevEl.innerHTML = `<img src="${compressed}" class="w-11 h-11 rounded-full object-cover ring-2 ring-lagoonDark" />`;
@@ -834,7 +829,7 @@
       const otherUsers = userProfiles.filter(u => u !== activeUserName);
       openBottomSheet('選擇、改名或條件代入使用者資料', `
         <div class="space-y-4">
-          <p class="text-xs text-muted leading-relaxed">每位使用者皆擁有獨立的記帳本、課表、單字庫與行李清單；只有指定給該使用者的分帳／代墊／請客，或有參與的公帳才會同步給該使用者。</p>
+          <p class="text-xs text-muted leading-relaxed">每位使用者皆擁有獨立的記帳本、課表、單字庫與行李清單；只有指定給該使用者的分帳／代墊／請客，或共同公帳會雙向同步。</p>
           <div class="space-y-2">
             ${userProfiles.map((u, idx) => `
               <div class="p-3 rounded-2xl bg-white hairline flex items-center justify-between gap-2">
@@ -903,6 +898,17 @@
 
     function getCloudVaultFilenameForUser(userName) { return userName === '我' ? 'philstudy_private.json' : `philstudy_user_${encodeURIComponent(userName)}.json`; }
 
+    async function readGistFileContentSafe(fileObj) {
+      if (!fileObj) return '';
+      if (fileObj.truncated && fileObj.raw_url) {
+        try {
+          const r = await fetch(fileObj.raw_url, { cache: 'no-store' });
+          if (r.ok) return await r.text();
+        } catch {}
+      }
+      return fileObj.content || '';
+    }
+
     async function fetchRemoteVaultForUser(userName) {
       const token = privateVault?.settings?.githubToken;
       const gistId = privateVault?.settings?.privateGistId;
@@ -914,7 +920,7 @@
         });
         if (!res.ok) return null;
         const gist = await res.json();
-        const raw = gist?.files?.[cloudFile]?.content;
+        const raw = await readGistFileContentSafe(gist?.files?.[cloudFile]);
         return raw ? JSON.parse(raw) : null;
       } catch { return null; }
     }
@@ -959,7 +965,7 @@
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impSchedule" class="rounded accent-[#6A8FA3]" /><span>2. 每週課表</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impVocab" class="rounded accent-[#6A8FA3]" /><span>3. 每日單字庫</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impLedger" class="rounded accent-[#6A8FA3]" /><span>4. 記帳本（僅代入與我有關的分帳、代墊與請客）</span></label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPublicLedger" class="rounded accent-[#6A8FA3]" /><span>5. 公帳（與我有關的共同公費池收支）</span></label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPublicLedger" class="rounded accent-[#6A8FA3]" /><span>5. 公帳（共同公費池收支）</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impFood" class="rounded accent-[#6A8FA3]" /><span>6. 美食地圖</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impShop" class="rounded accent-[#6A8FA3]" /><span>7. 必買伴手禮</span></label>
             <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="impPack" class="rounded accent-[#6A8FA3]" /><span>8. 行李清單（不含照片）</span></label>
@@ -1522,7 +1528,7 @@ ${targetHint}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">車牌號碼 / 聯絡電話</label>
-              <input type="text" name="plateOrContact" value="${existing?.plateOrContact || ''}" placeholder="如：ABC 1234 / +63..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono font-bold" />
+              <input type="text" name="plateOrContact" value="${existing?.plateOrContact || ''}" placeholder="如：ABC 1234 / +63..." class="w-full px.3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono font-bold" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -3672,13 +3678,39 @@ ${targetHint}
       await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
     }
 
+    let translatorSourceLang = 'zh-TW';
+    let translatorTargetLang = 'en';
+    let translatorPhraseCat = '點餐結帳';
+    let translatorOutputText = '';
+    let translatorOutputSub = '';
+
+    const TRAVEL_PHRASEBOOK = [
+      { cat: '點餐結帳', zh: '請問有中文或有圖片的菜單嗎？', en: 'Do you have a menu with pictures?', ceb: 'Naa moy menu nga naay hulagway?', tl: 'Mayroon po ba kayong menu na may larawan?' },
+      { cat: '點餐結帳', zh: '不要太甜，請幫我少冰／去冰。', en: 'Not too sweet, less ice please.', ceb: 'Ayaw kaayo tam-isa, gamay lang nga yelo palihug.', tl: 'Huwag masyadong matamis, konting yelo lang po.' },
+      { cat: '點餐結帳', zh: '請不要加香菜或辣，謝謝。', en: 'No spicy and no cilantro, thank you.', ceb: 'Ayaw butangi og halang, salamat.', tl: 'Walang anghang at walang wansoy, salamat.' },
+      { cat: '點餐結帳', zh: '不好意思，我們要結帳（買單）。', en: 'Excuse me, bill out please.', ceb: 'Palihug ko sa bill.', tl: 'Excuse me, bill out na po.' },
+      { cat: '搭車問路', zh: '請載我們到這個地點，謝謝。', en: 'Please take us to this location, thank you.', ceb: 'Palihug ihatod mi ani nga lugar, salamat.', tl: 'Pakidala po kami sa lugar na ito, salamat.' },
+      { cat: '搭車問路', zh: '請在前面路口靠邊停車就可以。', en: 'Please drop us off right at the corner ahead.', ceb: 'Lugar lang sa unahan sa kanto.', tl: 'Para na lang po sa kanto sa unahan.' },
+      { cat: '搭車問路', zh: '請問這附近有換匯所或提款機嗎？', en: 'Where is the nearest money changer or ATM?', ceb: 'Asa dapit ang pinakaduol nga money changer o ATM?', tl: 'Saan po ang pinakamalapit na money changer o ATM?' },
+      { cat: '購物殺價', zh: '請問這個多少錢？可以算便宜一點嗎？', en: 'How much is this? Can you give me a discount?', ceb: 'Tagpila ni? Pwede mangayo og discount?', tl: 'Magkano po ito? Pwede bang makatawad?' },
+      { cat: '購物殺價', zh: '我先看看就好，謝謝你。', en: 'I am just looking around, thank you.', ceb: 'Tan-aw tan-aw lang sa ko, salamat.', tl: 'Titingin-tingin lang muna ako, salamat.' },
+      { cat: '按摩SPA', zh: '力道剛剛好，請加強肩頸與背部。', en: 'The pressure is good. Please focus on my shoulders and back.', ceb: 'Sakto ra ang kusog. Palihug focus sa abaga ug likod.', tl: 'Tamang-tama ang diin. Pakipokus sa balikat at likod.' },
+      { cat: '按摩SPA', zh: '有點太痛了，請幫我輕一點。', en: 'A little too hard, softer please.', ceb: 'Sakit gamay, hinay-hinay lang palihug.', tl: 'Medyo masakit, pakihinaan nang konti.' },
+      { cat: '緊急求助', zh: '我身體不太舒服，需要去醫院或藥局。', en: 'I do not feel well. I need to go to a pharmacy or hospital.', ceb: 'Lain akong pamati, kinahanglan ko moadto sa botika o ospital.', tl: 'Masama ang pakiramdam ko, kailangan kong pumunta sa botika o ospital.' }
+    ];
+
     function renderStudyWorkspace(container) {
       ensureMultiWeekSchedule();
-      const subTabs = [{ id: 'schedule', label: '每週課表' }, { id: 'vocab', label: '每日單字' }, { id: 'quiz', label: '測驗遊戲' }];
+      const subTabs = [
+        { id: 'schedule', label: '每週課表' },
+        { id: 'vocab', label: '每日單字' },
+        { id: 'translate', label: '旅行翻譯' },
+        { id: 'quiz', label: '測驗遊戲' }
+      ];
       container.innerHTML = `
         <div class="fade-in">
           <div class="sticky top-[54px] z-20 bg-canvas/95 backdrop-blur-xl hairline-b px-3 sm:px-5 lg:rounded-b-2xl flex items-center justify-between gap-2">
-            <div class="flex items-center gap-4 sm:gap-6 min-w-0">
+            <div class="flex items-center gap-3.5 sm:gap-6 overflow-x-auto no-scrollbar min-w-0">
               ${subTabs.map(t => `<button onclick="switchStudySub('${t.id}')" class="editorial-tab text-xs sm:text-[13.5px] whitespace-nowrap shrink-0 ${activeStudySub === t.id ? 'active' : ''}">${t.label}</button>`).join('')}
             </div>
             ${activeStudySub === 'schedule' ? `
@@ -3698,7 +3730,197 @@ ${targetHint}
         if (scheduleMatrixMode) renderTimetableMatrixGrid(subEl);
         else renderMergedWeeklyTimetable(subEl);
       } else if (activeStudySub === 'vocab') renderDailyVocabSubView(subEl);
+      else if (activeStudySub === 'translate') renderTravelTranslatorSubView(subEl);
       else if (activeStudySub === 'quiz') renderVocabQuizGame(subEl);
+    }
+
+    function swapTranslatorLanguages() {
+      if (translatorTargetLang === 'ceb' || translatorTargetLang === 'tl') {
+        translatorSourceLang = 'zh-TW';
+        translatorTargetLang = 'en';
+      } else {
+        const tmp = translatorSourceLang;
+        translatorSourceLang = translatorTargetLang;
+        translatorTargetLang = tmp;
+      }
+      renderMainWorkspace();
+      lucide.createIcons();
+    }
+
+    function speakTextWithLang(text, langCode = 'en-US') {
+      if (!text || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = langCode;
+      window.speechSynthesis.speak(u);
+    }
+
+    function openLargeShowCardModal(mainText, subText = '') {
+      openBottomSheet('大字卡溝通展示（給司機／店員看）', `
+        <div class="p-6 rounded-3xl bg-white hairline text-center space-y-4">
+          <div class="text-2xl sm:text-3xl font-black text-ink leading-snug select-all">${mainText}</div>
+          ${subText ? `<div class="text-sm font-bold text-muted">${subText}</div>` : ''}
+          <div class="flex items-center justify-center gap-2 pt-2">
+            <button type="button" onclick="speakTextWithLang('${mainText.replace(/'/g, "\\'")}', 'en-US')" class="px-4 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-extrabold inline-flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i><span>語音朗讀</span></button>
+            <button type="button" onclick="copyTextFallback('${mainText.replace(/'/g, "\\'")}')" class="px-4 py-2.5 rounded-2xl bg-canvas hairline text-xs font-extrabold text-ink">複製文字</button>
+          </div>
+        </div>
+      `, 'Flash Card');
+    }
+
+    async function runTravelTranslation(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('travelTransInput');
+      const btn = document.getElementById('travelTransSubmitBtn');
+      const raw = (inp?.value || '').trim();
+      if (!raw) { showToast('請輸入要翻譯的中文或英文句子'); return; }
+      if (btn) { btn.disabled = true; btn.textContent = '翻譯中...'; }
+
+      const geminiKey = (privateVault?.settings?.geminiApiKey || '').trim();
+      const targetNames = { en: '自然道地的日常英文', 'zh-TW': '台灣繁體中文', ceb: '菲律賓宿霧語 (Cebuano / Bisaya)', tl: '菲律賓他加祿語 (Tagalog)' };
+
+      try {
+        if (geminiKey) {
+          const prompt = `請將以下文字精準翻譯成「${targetNames[translatorTargetLang] || '英文'}」，並同時附上簡短實用的英文或中文對照說明。只回傳純 JSON：
+原文：「${raw}」
+{"translated":"翻譯結果","subNote":"發音提示或另一種常用說法"}`;
+          const gRes = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, 7500, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            const txt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const jm = txt.match(/\{[\s\S]*\}/);
+            if (jm) {
+              const parsed = JSON.parse(jm[0]);
+              translatorOutputText = (parsed.translated || '').trim();
+              translatorOutputSub = (parsed.subNote || '').trim();
+              renderMainWorkspace(); lucide.createIcons();
+              return;
+            }
+          }
+        }
+
+        const apiTarget = translatorTargetLang === 'ceb' ? 'ceb' : (translatorTargetLang === 'tl' ? 'tl' : translatorTargetLang);
+        const res = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(raw)}&langpair=${encodeURIComponent(translatorSourceLang)}|${encodeURIComponent(apiTarget)}`, 5500);
+        if (res.ok) {
+          const data = await res.json();
+          translatorOutputText = (data?.responseData?.translatedText || '').trim();
+          translatorOutputSub = translatorTargetLang === 'ceb' ? '宿霧當地語言（Cebuano / Bisaya）' : (translatorTargetLang === 'tl' ? '菲律賓官方語言（Tagalog）' : '');
+        } else {
+          translatorOutputText = '翻譯服務暫時無回應，請稍後再試';
+        }
+      } catch {
+        translatorOutputText = '網路連線異常，請確認網路狀態';
+      } finally {
+        renderMainWorkspace(); lucide.createIcons();
+      }
+    }
+
+    async function saveTranslatedWordToVocab() {
+      const inpVal = (document.getElementById('travelTransInput')?.value || '').trim();
+      if (!translatorOutputText) return;
+      const enWord = translatorTargetLang === 'en' ? translatorOutputText : inpVal;
+      const zhMeaning = translatorTargetLang === 'zh-TW' ? translatorOutputText : inpVal;
+      if (!enWord) return;
+      privateVault.vocabList.unshift({
+        id: 'voc-' + Date.now(),
+        word: enWord,
+        pos: '',
+        meaning: zhMeaning,
+        example: '',
+        exampleZh: '',
+        meaningsList: [{ pos: '', meaning: zhMeaning, example: '', exampleZh: '' }],
+        topic: '跳島旅遊',
+        studyDate: todayStr(),
+        note: '由旅行翻譯一鍵收藏',
+        photos: [],
+        mastered: false,
+        updatedAt: new Date().toISOString()
+      });
+      await persistPrivateVault();
+      showToast(`已將「${enWord}」存入每日單字庫！`);
+    }
+
+    function renderTravelTranslatorSubView(container) {
+      const phraseCats = ['點餐結帳', '搭車問路', '購物殺價', '按摩SPA', '緊急求助'];
+      const filteredPhrases = TRAVEL_PHRASEBOOK.filter(p => p.cat === translatorPhraseCat);
+      const savedInputVal = document.getElementById('travelTransInput')?.value || '';
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="app-card p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-1">
+                <select onchange="translatorSourceLang=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-canvas hairline text-xs font-extrabold text-ink">
+                  <option value="zh-TW" ${translatorSourceLang === 'zh-TW' ? 'selected' : ''}>🇹🇼 繁體中文</option>
+                  <option value="en" ${translatorSourceLang === 'en' ? 'selected' : ''}>🇺🇸 英文 English</option>
+                </select>
+                <button type="button" onclick="swapTranslatorLanguages()" class="p-2 rounded-xl bg-lagoonSoft text-lagoonDark hover:bg-lagoonDark hover:text-white transition shrink-0" title="互換語言">
+                  <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+                </button>
+                <select onchange="translatorTargetLang=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-canvas hairline text-xs font-extrabold text-ink">
+                  <option value="en" ${translatorTargetLang === 'en' ? 'selected' : ''}>🇺🇸 英文 English</option>
+                  <option value="zh-TW" ${translatorTargetLang === 'zh-TW' ? 'selected' : ''}>🇹🇼 繁體中文</option>
+                  <option value="ceb" ${translatorTargetLang === 'ceb' ? 'selected' : ''}>🇵🇭 宿霧語 Cebuano</option>
+                  <option value="tl" ${translatorTargetLang === 'tl' ? 'selected' : ''}>🇵🇭 他加祿語 Tagalog</option>
+                </select>
+              </div>
+            </div>
+
+            <form onsubmit="runTravelTranslation(event)" class="space-y-2.5">
+              <textarea id="travelTransInput" rows="2" placeholder="輸入想說的中文或看不懂的英文／菜單..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-medium leading-relaxed">${savedInputVal}</textarea>
+              <div class="flex items-center gap-2">
+                <button type="submit" id="travelTransSubmitBtn" class="flex-1 py-3 rounded-2xl bg-lagoonDark text-white text-xs sm:text-sm font-extrabold shadow-2xs">立即翻譯</button>
+                ${savedInputVal || translatorOutputText ? `<button type="button" onclick="document.getElementById('travelTransInput').value=''; translatorOutputText=''; translatorOutputSub=''; renderMainWorkspace(); lucide.createIcons();" class="px-3.5 py-3 rounded-2xl bg-canvas hairline text-xs font-bold text-muted">清空</button>` : ''}
+              </div>
+            </form>
+
+            ${translatorOutputText ? `
+              <div class="p-3.5 rounded-2xl bg-lagoonSoft/60 border border-lagoon/25 space-y-2.5 fade-in">
+                <div class="text-base sm:text-lg font-black text-ink leading-snug select-all">${translatorOutputText}</div>
+                ${translatorOutputSub ? `<div class="text-xs font-bold text-lagoonDark">${translatorOutputSub}</div>` : ''}
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <button type="button" onclick="speakTextWithLang('${translatorOutputText.replace(/'/g, "\\'")}', '${translatorTargetLang === 'zh-TW' ? 'zh-TW' : 'en-US'}')" class="px-3 py-1.5 rounded-xl bg-lagoonDark text-white text-xs font-extrabold inline-flex items-center gap-1"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i><span>語音朗讀</span></button>
+                  <button type="button" onclick="openLargeShowCardModal('${translatorOutputText.replace(/'/g, "\\'")}', '${(document.getElementById('travelTransInput')?.value || '').replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink inline-flex items-center gap-1"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span>大字展示</span></button>
+                  <button type="button" onclick="copyTextFallback('${translatorOutputText.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink">複製</button>
+                  ${(translatorTargetLang === 'en' || translatorSourceLang === 'en') ? `<button type="button" onclick="saveTranslatedWordToVocab()" class="px-3 py-1.5 rounded-xl bg-coralSoft text-coralDark text-xs font-extrabold">+ 存入單字庫</button>` : ''}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-ink">🇵🇭 菲律賓遊學與跳島實用會話急救包</h3>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              ${phraseCats.map(c => `
+                <button type="button" onclick="translatorPhraseCat='${c}'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition ${translatorPhraseCat === c ? 'bg-coral text-white shadow-2xs' : 'bg-white hairline text-muted hover:text-ink'}">${c}</button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${filteredPhrases.map(item => `
+                <div class="app-card p-3.5 space-y-2">
+                  <div class="text-xs font-extrabold text-lagoonDark">${item.zh}</div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="text-sm font-black text-ink leading-snug">${item.en}</div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" onclick="speakTextWithLang('${item.en.replace(/'/g, "\\'")}', 'en-US')" class="p-1.5 rounded-lg bg-lagoonSoft text-lagoonDark" title="英文發音"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>
+                      <button type="button" onclick="openLargeShowCardModal('${item.en.replace(/'/g, "\\'")}', '${item.zh.replace(/'/g, "\\'")}')" class="p-1.5 rounded-lg bg-canvas text-ink" title="大字展示"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>
+                  <div class="pt-1 border-t border-black/5 space-y-0.5 text-[11px] text-muted">
+                    <div>🏝️ <strong>宿霧語：</strong>${item.ceb}</div>
+                    <div>🇵🇭 <strong>他加祿語：</strong>${item.tl}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function formatMergedDaysTitle(daysArr) {
@@ -5473,7 +5695,7 @@ ${targetHint}
       return copy;
     }
 
-    async function compressSingleImage(file, maxDim = 960, quality = 0.72) {
+    async function compressSingleImage(file, maxDim = 1600, quality = 0.82) {
       return await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -5486,7 +5708,10 @@ ${targetHint}
             }
             const canvas = document.createElement('canvas');
             canvas.width = w; canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = () => resolve(ev.target.result);
@@ -5559,24 +5784,27 @@ ${targetHint}
         const gist = await res.json();
         const files = gist?.files || {};
 
-        if (files['philstudy_profiles.json']?.content) {
+        if (files['philstudy_profiles.json']) {
           try {
-            const profData = JSON.parse(files['philstudy_profiles.json'].content);
-            if (Array.isArray(profData.removedUsers)) profData.removedUsers.forEach(u => removedUsersSet.add(u));
-            if (profData.userAvatarsMap) Object.assign(userAvatarsMap, profData.userAvatarsMap);
-            if (Array.isArray(profData.userProfiles)) {
-              userProfiles = sanitizeUserProfilesList([...userProfiles, ...profData.userProfiles]);
-              if (!userProfiles.includes(activeUserName)) activeUserName = userProfiles[0];
-              localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
-              localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
-              localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
-              localStorage.setItem(REMOVED_USERS_KEY, JSON.stringify(Array.from(removedUsersSet)));
+            const profRaw = await readGistFileContentSafe(files['philstudy_profiles.json']);
+            if (profRaw) {
+              const profData = JSON.parse(profRaw);
+              if (Array.isArray(profData.removedUsers)) profData.removedUsers.forEach(u => removedUsersSet.add(u));
+              if (profData.userAvatarsMap) Object.assign(userAvatarsMap, profData.userAvatarsMap);
+              if (Array.isArray(profData.userProfiles)) {
+                userProfiles = sanitizeUserProfilesList([...userProfiles, ...profData.userProfiles]);
+                if (!userProfiles.includes(activeUserName)) activeUserName = userProfiles[0];
+                localStorage.setItem(USER_LIST_KEY, JSON.stringify(userProfiles));
+                localStorage.setItem(ACTIVE_USER_KEY, activeUserName);
+                localStorage.setItem(USER_AVATARS_KEY, JSON.stringify(userAvatarsMap));
+                localStorage.setItem(REMOVED_USERS_KEY, JSON.stringify(Array.from(removedUsersSet)));
+              }
             }
           } catch {}
         }
 
         const myCloudFile = getCloudVaultFilename();
-        const remoteRaw = files[myCloudFile]?.content;
+        const remoteRaw = await readGistFileContentSafe(files[myCloudFile]);
         const deletedSet = new Set(privateVault.deletedIds || []);
         if (remoteRaw) {
           try {
@@ -5594,13 +5822,33 @@ ${targetHint}
           } catch {}
         }
 
+        const sharedPoolRaw = await readGistFileContentSafe(files['philstudy_public_pool.json']);
+        if (sharedPoolRaw) {
+          try {
+            const poolData = JSON.parse(sharedPoolRaw);
+            if (Array.isArray(poolData.deletedIds)) {
+              poolData.deletedIds.forEach(id => deletedSet.add(id));
+              privateVault.deletedIds = Array.from(deletedSet);
+            }
+            if (Array.isArray(poolData.publicLedger)) {
+              privateVault.publicLedger = mergeByIdWithTombstones(privateVault.publicLedger, poolData.publicLedger, deletedSet);
+            }
+          } catch {}
+        }
+
         for (const otherUser of userProfiles) {
           if (otherUser === activeUserName) continue;
           const otherFile = getCloudVaultFilenameForUser(otherUser);
-          const otherRaw = files[otherFile]?.content;
+          const otherRaw = await readGistFileContentSafe(files[otherFile]);
           if (!otherRaw) continue;
           try {
             const otherVault = JSON.parse(otherRaw);
+            if (Array.isArray(otherVault.deletedIds)) {
+              otherVault.deletedIds.forEach(id => {
+                if (String(id).startsWith('pub-')) deletedSet.add(id);
+              });
+              privateVault.deletedIds = Array.from(deletedSet);
+            }
             (otherVault.ledger || []).forEach(entry => {
               if (!entry || !entry.id || String(entry.id).startsWith('link-') || String(entry.id).startsWith('pubshare-') || (entry.note || '').includes('帳務自動連動')) return;
               if (['自己支付', '公費分攤'].includes(entry.ownerType || '自己支付')) return;
@@ -5624,19 +5872,25 @@ ${targetHint}
               else if (Date.parse(pubItem.updatedAt || '1970-01-01') > Date.parse(privateVault.publicLedger[pIdx].updatedAt || '1970-01-01')) {
                 privateVault.publicLedger[pIdx] = JSON.parse(JSON.stringify(pubItem));
               }
-              if (isPublicLedgerRelevantToUser(pubItem, activeUserName) && pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !deletedSet.has('pubshare-' + pubItem.id)) {
-                upsertPersonalShareFromPublicItem(pubItem);
-              }
             });
           } catch {}
         }
+
+        privateVault.publicLedger = (privateVault.publicLedger || []).filter(p => p && p.id && !deletedSet.has(p.id));
+        privateVault.publicLedger.forEach(pubItem => {
+          if (isPublicLedgerRelevantToUser(pubItem, activeUserName) && pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !deletedSet.has('pubshare-' + pubItem.id)) {
+            upsertPersonalShareFromPublicItem(pubItem);
+          }
+        });
 
         repairSelfPointingLinkedEntries();
         ensureDefaultPackingItemsProtected();
         await LocalDB.set(getVaultStorageKey(), privateVault);
 
+        const sharedPoolDeletedIds = Array.from(deletedSet).filter(id => String(id).startsWith('pub-'));
         const patchFiles = {
           [myCloudFile]: { content: JSON.stringify(sanitizeVaultForCloudSync(privateVault)) },
+          'philstudy_public_pool.json': { content: JSON.stringify({ publicLedger: privateVault.publicLedger || [], deletedIds: sharedPoolDeletedIds, updatedAt: new Date().toISOString() }) },
           'philstudy_profiles.json': { content: JSON.stringify({ userProfiles: sanitizeUserProfilesList(userProfiles), userAvatarsMap, removedUsers: Array.from(removedUsersSet), updatedAt: new Date().toISOString() }) }
         };
 
@@ -5644,13 +5898,15 @@ ${targetHint}
           if (u === activeUserName) continue;
           const uFile = getCloudVaultFilenameForUser(u);
           let uVault = null;
-          if (files[uFile]?.content) {
-            try { uVault = { ...DEFAULT_PRIVATE_VAULT, ...JSON.parse(files[uFile].content) }; } catch {}
+          const uRaw = await readGistFileContentSafe(files[uFile]);
+          if (uRaw) {
+            try { uVault = { ...DEFAULT_PRIVATE_VAULT, ...JSON.parse(uRaw) }; } catch {}
           }
           if (!uVault) uVault = await getOrLoadUserVault(u);
           if (!Array.isArray(uVault.ledger)) uVault.ledger = [];
           if (!Array.isArray(uVault.publicLedger)) uVault.publicLedger = [];
-          const uDeletedSet = new Set(uVault.deletedIds || []);
+          const uDeletedSet = new Set([...(uVault.deletedIds || []), ...sharedPoolDeletedIds]);
+          uVault.deletedIds = Array.from(uDeletedSet);
           let uModified = dirtyOtherUsersSet.has(u) || !files[uFile];
 
           if (dirtyOtherUsersSet.has(u)) {
@@ -5686,16 +5942,12 @@ ${targetHint}
             }
           });
 
+          const beforePubLen = uVault.publicLedger.length;
+          uVault.publicLedger = mergeByIdWithTombstones(uVault.publicLedger, privateVault.publicLedger, uDeletedSet);
+          if (uVault.publicLedger.length !== beforePubLen) uModified = true;
+
           (privateVault.publicLedger || []).forEach(pubItem => {
             if (!pubItem || !pubItem.id || uDeletedSet.has(pubItem.id)) return;
-            const pIdx = uVault.publicLedger.findIndex(p => p && p.id === pubItem.id);
-            if (pIdx < 0) {
-              uVault.publicLedger.push(JSON.parse(JSON.stringify(pubItem)));
-              uModified = true;
-            } else if (Date.parse(pubItem.updatedAt || '1970-01-01') > Date.parse(uVault.publicLedger[pIdx].updatedAt || '1970-01-01')) {
-              uVault.publicLedger[pIdx] = JSON.parse(JSON.stringify(pubItem));
-              uModified = true;
-            }
             if (isPublicLedgerRelevantToUser(pubItem, u) && pubItem.syncedToPersonal && (pubItem.entryType || 'expense') === 'expense' && !uDeletedSet.has('pubshare-' + pubItem.id)) {
               const shareId = 'pubshare-' + pubItem.id;
               const shareObj = buildPersonalShareObjForUser(pubItem, u);
@@ -5718,17 +5970,18 @@ ${targetHint}
         }
         dirtyOtherUsersSet.clear();
 
-        await fetch(`https://api.github.com/gists/${gistId}`, {
+        const patchRes = await fetch(`https://api.github.com/gists/${gistId}`, {
           method: 'PATCH',
           headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ files: patchFiles })
         });
+        if (!patchRes.ok) throw new Error('Gist patch failed');
 
         updateSyncBadge('ready', '已同步');
         if (!silent) showToast('雲端同步完成！');
       } catch (err) {
         updateSyncBadge('error', '離線');
-        if (!silent) showToast('同步失敗，已先儲存於本機');
+        if (!silent) showToast('同步失敗（可能網路不穩或單檔照片過多），已先儲存於本機');
       } finally {
         cloudSyncInFlight = false;
         if (pendingCloudSyncRequested) {
@@ -5758,7 +6011,7 @@ ${targetHint}
         const res = await fetch(`https://api.github.com/gists/${trip.gistId}?_t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const g = await res.json();
-        const raw = g?.files?.['philstudy_trip.json']?.content;
+        const raw = await readGistFileContentSafe(g?.files?.['philstudy_trip.json']);
         if (raw) {
           const updated = JSON.parse(raw);
           updated.gistId = trip.gistId;
@@ -5842,12 +6095,15 @@ ${targetHint}
     }
 
     function updateLightboxView() {
-      document.getElementById('lightboxImg').src = lightboxImages[lightboxIndex] || '';
-      document.getElementById('lightboxCounter').textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
-      document.getElementById('lightboxCaption').textContent = lightboxTitle;
-      document.getElementById('lightboxPrevBtn').classList.toggle('hidden', lightboxImages.length <= 1);
-      document.getElementById('lightboxNextBtn').classList.toggle('hidden', lightboxImages.length <= 1);
-      document.getElementById('lightboxThumbStrip').innerHTML = lightboxImages.map((src, idx) => `<img src="${src}" onclick="lightboxIndex=${idx}; updateLightboxView();" class="w-12 h-12 rounded-xl object-cover cursor-pointer shrink-0 ${idx === lightboxIndex ? 'ring-2 ring-white' : 'opacity-50'}" />`).join('');
+      const imgEl = document.getElementById('lightboxImg');
+      const cntEl = document.getElementById('lightboxCounter');
+      if (imgEl) imgEl.src = lightboxImages[lightboxIndex] || '';
+      if (cntEl) {
+        cntEl.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+        cntEl.classList.toggle('hidden', lightboxImages.length <= 1);
+      }
+      document.getElementById('lightboxPrevBtn')?.classList.toggle('hidden', lightboxImages.length <= 1);
+      document.getElementById('lightboxNextBtn')?.classList.toggle('hidden', lightboxImages.length <= 1);
     }
 
     function stepLightbox(dir) { lightboxIndex = (lightboxIndex + dir + lightboxImages.length) % lightboxImages.length; updateLightboxView(); }
@@ -5911,7 +6167,7 @@ ${targetHint}
             return;
           }
         } else if (!isGuestIsolatedSession && activeBottomTab === 'study') {
-          const studySubs = ['schedule', 'vocab', 'quiz'];
+          const studySubs = ['schedule', 'vocab', 'translate', 'quiz'];
           const curIdx = studySubs.indexOf(activeStudySub);
           const nextIdx = curIdx + dir;
           if (curIdx >= 0 && nextIdx >= 0 && nextIdx < studySubs.length) {
@@ -5963,7 +6219,7 @@ ${targetHint}
           const res = await fetch(`https://api.github.com/gists/${sharedTripGistId}?_t=${Date.now()}`, { cache: 'no-store' });
           if (res.ok) {
             const g = await res.json();
-            const raw = g?.files?.['philstudy_trip.json']?.content;
+            const raw = await readGistFileContentSafe(g?.files?.['philstudy_trip.json']);
             if (raw) {
               const tripObj = JSON.parse(raw);
               tripObj.gistId = sharedTripGistId;
