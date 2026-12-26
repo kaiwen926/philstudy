@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -1109,6 +1110,7 @@
       privateVault.settings.usdToPhp = sharedUsdPhp;
       privateVault.settings.phpToTwd = sharedUsdTwd / sharedUsdPhp;
       repairSelfPointingLinkedEntries();
+      ensureDefaultPackingItemsProtected();
       ensureMultiWeekSchedule();
       await LocalDB.set(getVaultStorageKey(), privateVault);
       updateSyncBadge('ready', '本機');
@@ -2951,7 +2953,45 @@ ${targetHint}
       });
     }
 
+    function getMissingDefaultPackingItemsCount() {
+      if (!privateVault) return 0;
+      const items = privateVault.packingItems || [];
+      const existingIds = new Set(items.map(i => i.id));
+      const existingNames = new Set(items.map(i => (i.name || '').trim()));
+      return DEFAULT_PRIVATE_VAULT.packingItems.filter(d => !existingIds.has(d.id) && !existingNames.has(d.name)).length;
+    }
+
+    function ensureDefaultPackingItemsProtected() {
+      if (!privateVault) return false;
+      if (!Array.isArray(privateVault.packingItems)) privateVault.packingItems = [];
+      if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
+      if (!Array.isArray(privateVault.customLists.packingCats)) privateVault.customLists.packingCats = [...DEFAULT_PRIVATE_VAULT.customLists.packingCats];
+      const deletedSet = new Set(privateVault.deletedIds || []);
+      const existingIds = new Set(privateVault.packingItems.map(i => i.id));
+      const existingNames = new Set(privateVault.packingItems.map(i => (i.name || '').trim()));
+      let changed = false;
+
+      DEFAULT_PRIVATE_VAULT.customLists.packingCats.forEach(cat => {
+        if (!privateVault.customLists.packingCats.includes(cat)) {
+          privateVault.customLists.packingCats.push(cat);
+          changed = true;
+        }
+      });
+
+      DEFAULT_PRIVATE_VAULT.packingItems.forEach(defItem => {
+        if (deletedSet.has(defItem.id)) return;
+        if (!existingIds.has(defItem.id) && !existingNames.has(defItem.name)) {
+          privateVault.packingItems.push({ ...defItem });
+          existingIds.add(defItem.id);
+          existingNames.add(defItem.name);
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
     function renderPackingSubView(container) {
+      ensureDefaultPackingItemsProtected();
       const items = privateVault.packingItems || [];
       const checks = getDevicePackingChecks();
       const cats = ['ALL', ...Array.from(new Set([...(privateVault.customLists.packingCats || []), ...items.map(i => i.cat)]))];
@@ -2959,6 +2999,7 @@ ${targetHint}
       const checkedCount = items.filter(i => checks[i.id]).length;
       const pct = items.length > 0 ? Math.round((checkedCount / items.length) * 100) : 0;
       const isComplete = items.length > 0 && pct === 100;
+      const missingDefaultCount = getMissingDefaultPackingItemsCount();
 
       container.innerHTML = `
         <div class="space-y-3 pb-6">
@@ -2971,7 +3012,10 @@ ${targetHint}
                 <span class="text-xs sm:text-sm font-black text-ink">打包進度</span>
                 <span class="px-2 py-0.5 rounded-full ${isComplete ? 'bg-gradient-to-r from-lagoonDark to-coral text-white celebrate-100' : 'bg-lagoonDark text-white'} text-[10.5px] font-mono font-extrabold">${isComplete ? 'ALL PACKED · 100%' : `${checkedCount}/${items.length} · ${pct}%`}</span>
               </div>
-              <button onclick="openPackingItemFormSheet()" class="px-3 py-1 rounded-xl bg-ink text-white text-[11px] font-extrabold shrink-0 shadow-2xs active:scale-95">+ 新增</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${missingDefaultCount > 0 ? `<button type="button" onclick="restoreDefaultPackingItems()" class="px-2.5 py-1 rounded-xl bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold shrink-0 shadow-2xs active:scale-95">復原 (${missingDefaultCount})</button>` : ''}
+                <button onclick="openPackingItemFormSheet()" class="px-3 py-1 rounded-xl bg-ink text-white text-[11px] font-extrabold shrink-0 shadow-2xs active:scale-95">+ 新增</button>
+              </div>
             </div>
             <div class="w-full h-3 rounded-full bg-white/95 border border-slate-200/80 overflow-hidden p-0.5">
               <div class="h-full rounded-full transition-all duration-500 ${isComplete ? 'pack-bar-100' : 'pack-bar-gradient'}" style="width:${pct}%"></div>
@@ -5589,6 +5633,7 @@ ${targetHint}
         }
 
         repairSelfPointingLinkedEntries();
+        ensureDefaultPackingItemsProtected();
         await LocalDB.set(getVaultStorageKey(), privateVault);
 
         const patchFiles = {
@@ -5900,6 +5945,7 @@ ${targetHint}
         });
       }
       repairSelfPointingLinkedEntries();
+      ensureDefaultPackingItemsProtected();
       ensureMultiWeekSchedule();
 
       const storedTrips = await LocalDB.get('trips_map');
