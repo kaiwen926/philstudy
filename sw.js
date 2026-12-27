@@ -1,5 +1,5 @@
-javascript
-const CACHE_NAME = 'philstudy-fast-v7';
+```javascript
+const CACHE_NAME = 'philstudy-fast-v8';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -60,3 +60,4 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+```
