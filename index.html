@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -142,6 +143,7 @@
       box-shadow: 0 10px 24px -6px rgba(16, 35, 48, 0.22);
       transform: scale(1.015); z-index: 30; position: relative;
     }
+    button svg, a svg { pointer-events: none; }
   </style>
 </head>
 <body class="antialiased selection:bg-lagoonSoft selection:text-lagoonDark">
@@ -213,28 +215,43 @@
         <div id="sheetSubtitle" class="text-[10px] font-extrabold tracking-widest text-lagoonDark uppercase">WORKSPACE</div>
         <h3 id="sheetTitle" class="text-base font-extrabold text-ink mt-0.5">標題</h3>
       </div>
-      <button onclick="closeBottomSheet()" class="w-8 h-8 rounded-full bg-white hairline flex items-center justify-center text-muted hover:text-ink">
+      <button type="button" onclick="closeBottomSheet()" class="w-8 h-8 rounded-full bg-white hairline flex items-center justify-center text-muted hover:text-ink">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
     <div id="sheetBody" class="p-5 overflow-y-auto overflow-x-hidden space-y-4"></div>
   </div>
 
-  <div id="imageLightbox" onclick="closeImageLightbox()" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8 transition-opacity">
-    <div class="relative flex flex-col items-center justify-center max-w-[92vw] max-h-[82vh]">
-      <div onclick="event.stopPropagation()" class="relative rounded-2xl overflow-hidden shadow-2xl border border-white/20 bg-black/40 flex items-center justify-center">
-        <img id="lightboxImg" src="" alt="Preview" class="max-w-[90vw] max-h-[74vh] w-auto h-auto object-contain block select-none" />
-        <button type="button" onclick="closeImageLightbox()" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white/90 flex items-center justify-center backdrop-blur-md transition" title="關閉">
+  <div id="imageLightbox" onclick="closeImageLightbox()" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-0.5 sm:p-1.5 transition-opacity">
+    <div class="relative flex flex-col items-center justify-center max-w-[99vw] max-h-[96vh]">
+      <div onclick="event.stopPropagation()" class="relative rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-black/30 flex items-center justify-center">
+        <img id="lightboxImg" src="" alt="Preview" class="max-w-[98.5vw] max-h-[92vh] w-auto h-auto object-contain block select-none" />
+        <button type="button" onclick="closeImageLightbox()" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white/95 flex items-center justify-center backdrop-blur-md transition" title="關閉">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
-        <button id="lightboxPrevBtn" type="button" onclick="stepLightbox(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition">
-          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        <button id="lightboxPrevBtn" type="button" onclick="stepLightbox(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
         </button>
-        <button id="lightboxNextBtn" type="button" onclick="stepLightbox(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition">
-          <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        <button id="lightboxNextBtn" type="button" onclick="stepLightbox(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-md transition">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
         </button>
       </div>
-      <div id="lightboxCounter" onclick="event.stopPropagation()" class="mt-2.5 px-3 py-1 rounded-full bg-black/45 text-white/90 text-[11px] font-mono font-bold backdrop-blur-md">1 / 1</div>
+      <div id="lightboxCounter" onclick="event.stopPropagation()" class="mt-1.5 px-2.5 py-0.5 rounded-full bg-black/45 text-white/90 text-[11px] font-mono font-bold backdrop-blur-md">1 / 1</div>
+    </div>
+  </div>
+
+  <div id="bigTranslateOverlay" onclick="closeBigTranslateCard()" class="hidden fixed inset-0 z-50 bg-ink/85 backdrop-blur-lg flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="w-full max-w-lg rounded-3xl bg-white p-6 space-y-4 shadow-2xl text-center">
+      <div class="flex items-center justify-between">
+        <span id="bigTransLangBadge" class="px-3 py-1 rounded-full bg-lagoonSoft text-lagoonDark text-xs font-extrabold">目標語言</span>
+        <button type="button" onclick="closeBigTranslateCard()" class="w-8 h-8 rounded-full bg-canvas hairline flex items-center justify-center text-muted hover:text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="bigTransMainText" class="text-2xl sm:text-3xl font-black text-ink leading-snug py-4 break-words"></div>
+      <div id="bigTransSubText" class="text-xs sm:text-sm font-bold text-muted"></div>
+      <div class="flex items-center justify-center gap-2 pt-2">
+        <button type="button" id="bigTransSpeakBtn" class="px-5 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-extrabold inline-flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i><span>播放發音</span></button>
+        <button type="button" onclick="closeBigTranslateCard()" class="px-5 py-2.5 rounded-2xl bg-canvas hairline text-xs font-extrabold text-ink">關閉</button>
+      </div>
     </div>
   </div>
 
@@ -292,6 +309,35 @@
       }
     };
 
+    const GLOBAL_CLOUD_CREDS_KEY = 'philstudy_global_cloud_creds_v1';
+    function saveGlobalCloudCreds(settings) {
+      if (!settings) return;
+      try {
+        const cur = JSON.parse(localStorage.getItem(GLOBAL_CLOUD_CREDS_KEY) || '{}');
+        const next = {
+          githubToken: (settings.githubToken || cur.githubToken || '').trim(),
+          privateGistId: (settings.privateGistId || cur.privateGistId || '').trim(),
+          geminiApiKey: (settings.geminiApiKey || cur.geminiApiKey || '').trim(),
+          usdToTwd: Number(settings.usdToTwd) || cur.usdToTwd || 32.5,
+          usdToPhp: Number(settings.usdToPhp) || cur.usdToPhp || 56.0
+        };
+        localStorage.setItem(GLOBAL_CLOUD_CREDS_KEY, JSON.stringify(next));
+      } catch {}
+    }
+    function applyGlobalCloudCredsToVault(vaultObj) {
+      if (!vaultObj) return false;
+      if (!vaultObj.settings) vaultObj.settings = {};
+      try {
+        const saved = JSON.parse(localStorage.getItem(GLOBAL_CLOUD_CREDS_KEY) || '{}');
+        let changed = false;
+        if (!vaultObj.settings.githubToken && saved.githubToken) { vaultObj.settings.githubToken = saved.githubToken; changed = true; }
+        if (!vaultObj.settings.privateGistId && saved.privateGistId) { vaultObj.settings.privateGistId = saved.privateGistId; changed = true; }
+        if (!vaultObj.settings.geminiApiKey && saved.geminiApiKey) { vaultObj.settings.geminiApiKey = saved.geminiApiKey; changed = true; }
+        if (vaultObj.settings.githubToken || vaultObj.settings.privateGistId) saveGlobalCloudCreds(vaultObj.settings);
+        return changed;
+      } catch { return false; }
+    }
+
     const DEVICE_PACKING_KEY = 'philstudy_device_packing_checks_v1';
     function getDevicePackingChecks() {
       try { return JSON.parse(localStorage.getItem(DEVICE_PACKING_KEY) || '{}'); } catch { return {}; }
@@ -339,6 +385,45 @@
     const CHART_COLORS = ['#6A8FA3', '#D48A6A', '#C49B45', '#5B6AA8', '#6B9E78', '#A66E8E', '#568EA3', '#8C7A6B'];
     const todayStr = () => new Date().toISOString().slice(0, 10);
     const nowTimeStr = () => new Date().toTimeString().slice(0, 5);
+
+    const MULTI_LANG_OPTIONS = [
+      { code: 'zh-TW', short: '🇹🇼 繁中', label: '🇹🇼 繁體中文', tts: 'zh-TW', api: 'zh-TW' },
+      { code: 'en',    short: '🇺🇸 英文', label: '🇺🇸 英文 English', tts: 'en-US', api: 'en' },
+      { code: 'ko',    short: '🇰🇷 韓文', label: '🇰🇷 韓文 한국어', tts: 'ko-KR', api: 'ko' },
+      { code: 'ja',    short: '🇯🇵 日文', label: '🇯🇵 日文 日本語', tts: 'ja-JP', api: 'ja' },
+      { code: 'vi',    short: '🇻🇳 越南', label: '🇻🇳 越南文 Tiếng Việt', tts: 'vi-VN', api: 'vi' },
+      { code: 'th',    short: '🇹🇭 泰文', label: '🇹🇭 泰文 ภาษาไทย', tts: 'th-TH', api: 'th' },
+      { code: 'ceb',   short: '🇵🇭 宿霧', label: '🇵🇭 宿霧語 Cebuano', tts: 'fil-PH', api: 'ceb' },
+      { code: 'tl',    short: '🇵🇭 菲律賓', label: '🇵🇭 菲律賓語 Tagalog', tts: 'fil-PH', api: 'tl' },
+      { code: 'es',    short: '🇪🇸 西文', label: '🇪🇸 西班牙文 Español', tts: 'es-ES', api: 'es' },
+      { code: 'id',    short: '🇮🇩 印尼', label: '🇮🇩 印尼文 Indonesia', tts: 'id-ID', api: 'id' }
+    ];
+
+    const TRAVEL_PHRASEBOOK = {
+      '點餐結帳': [
+        { zh: '請問有中文或有圖片的菜單嗎？', en: 'Do you have a menu with pictures?', ceb: 'Naa moy menu nga naay hulagway?', tl: 'Mayroon po ba kayong menu na may larawan?', ko: '사진이 있는 메뉴판 있나요?', ja: '写真付きのメニューはありますか？', vi: 'Có thực đơn có hình ảnh không?', th: 'มีเมนูที่มีรูปภาพไหมครับ/คะ?' },
+        { zh: '不要太甜，請幫我少冰／去冰。', en: 'Not too sweet, less ice please.', ceb: 'Ayaw kaayo tam-is, gamay lang ice.', tl: 'Huwag masyadong matamis, kaunting yelo lang.', ko: '너무 달지 않게, 얼음은 적게 주세요.', ja: '甘さ控えめで、氷は少なめにしてください。', vi: 'Đừng ngọt quá, cho ít đá thôi nhé.', th: 'หวานน้อย ใส่น้ำแข็งน้อยครับ/ค่ะ' },
+        { zh: '不好意思，我們要結帳（買單）。', en: 'Excuse me, bill out please.', ceb: 'Excuse me, mag-bill out na mi.', tl: 'Excuse me, pa-bill out na po.', ko: '실례합니다, 계산서 좀 주세요.', ja: 'すみません、お会計をお願いします。', vi: 'Xin lỗi, cho chúng tôi tính tiền.', th: 'ขอโทษครับ/ค่ะ เก็บเงินด้วยครับ/ค่ะ' }
+      ],
+      '搭車問路': [
+        { zh: '請載我們到這個地址，謝謝。', en: 'Please take us to this address, thank you.', ceb: 'Palihug ihatod mi ani nga lugar, salamat.', tl: 'Pakidala po kami sa address na ito, salamat.', ko: '이 주소로 가주세요, 감사합니다.', ja: 'この住所までお願いします、ありがとうございます。', vi: 'Làm ơn chở chúng tôi đến địa chỉ này, cảm ơn.', th: 'กรุณาไปส่งที่อยู่นี้ ขอบคุณครับ/ค่ะ' },
+        { zh: '請問這裡可以刷卡還是只收現金？', en: 'Do you accept credit cards or cash only?', ceb: 'Modawat mog card o cash ra?', tl: 'Tumatanggap ba kayo ng card o cash lang?', ko: '카드 결제 되나요, 아니면 현금만 되나요?', ja: 'クレジットカードは使えますか？現金のみですか？', vi: 'Ở đây có nhận thẻ không hay chỉ tiền mặt?', th: 'รับบัตรเครดิตไหม หรือรับเฉพาะเงินสด?' },
+        { zh: '請問最近的便利商店／換匯所在哪裡？', en: 'Where is the nearest money changer?', ceb: 'Asa ang pinakaduol nga money changer?', tl: 'Saan po ang pinakamalapit na money changer?', ko: '가장 가까운 환전소가 어디인가요?', ja: '一番近い両替所はどこですか？', vi: 'Quầy đổi tiền gần nhất ở đâu vậy?', th: 'ร้านแลกเงินที่ใกล้ที่สุดอยู่ที่ไหนครับ/คะ?' }
+      ],
+      '同行聊天': [
+        { zh: '我們幾點在大廳集合出發？', en: 'What time do we meet in the lobby?', ceb: 'Unsang orasa ta magkita sa lobby?', tl: 'Anong oras tayo magkikita sa lobby?', ko: '몇 시에 로비에서 만날까요?', ja: '何時にロビーに集合しますか？', vi: 'Mấy giờ chúng ta gặp nhau ở sảnh?', th: 'เราจะเจอกันที่ล็อบบี้กี่โมง?' },
+        { zh: '這道菜超好吃！你要不要試試看？', en: 'This dish is delicious! Do you want to try?', ceb: 'Lami kaayo ni! Ganahan ka motilaw?', tl: 'Ang sarap nito! Gusto mo bang tikman?', ko: '이 음식 정말 맛있어요! 한번 드셔보실래요?', ja: 'この料理すごく美味しいよ！食べてみる？', vi: 'Món này ngon lắm! Bạn muốn thử không?', th: 'จานนี้อร่อยมาก! อยากลองชิมไหม?' },
+        { zh: '可以幫我們拍一張合照嗎？謝謝你！', en: 'Could you take a group photo for us? Thank you!', ceb: 'Pwede mi magpahulagway nimo? Salamat!', tl: 'Pwede po bang magpakuha ng litrato? Salamat!', ko: '단체 사진 한 장만 찍어주실 수 있나요? 감사합니다!', ja: '集合写真を撮っていただけますか？ありがとうございます！', vi: 'Bạn chụp giúp chúng tôi một tấm ảnh nhé? Cảm ơn!', th: 'ช่วยถ่ายรูปหมู่ให้พวกเราหน่อยได้ไหมครับ/คะ? ขอบคุณ!' }
+      ],
+      '購物殺價': [
+        { zh: '請問這個多少錢？可以算便宜一點嗎？', en: 'How much is this? Can you give a discount?', ceb: 'Tagpila ni? Pwede makahangyo?', tl: 'Magkano po ito? Pwede bang tumawad?', ko: '이거 얼마예요? 조금 깎아주실 수 있나요?', ja: 'これはいくらですか？少し安くしてもらえますか？', vi: 'Cái này bao nhiêu tiền? Bớt chút được không?', th: 'อันนี้ราคาเท่าไหร่ครับ/คะ ลดราคาได้ไหม?' },
+        { zh: '我先看看就好，謝謝你。', en: 'I am just looking around, thank you.', ceb: 'Mutan-aw lang sa ko, salamat.', tl: 'Titingin-tingin lang muna ako, salamat.', ko: '그냥 둘러보는 중이에요, 감사합니다.', ja: 'ちょっと見ているだけです、ありがとうございます。', vi: 'Tôi chỉ xem qua thôi, cảm ơn bạn.', th: 'ขอดูก่อนนะครับ/คะ ขอบคุณครับ/ค่ะ' }
+      ],
+      '按摩SPA': [
+        { zh: '力道剛剛好，請加強肩膀和背部。', en: 'The pressure is good, please focus on shoulders and back.', ceb: 'Sakto ra ang kusog, palihug sa abaga ug likod.', tl: 'Tamang-tama ang diin, pakipokus sa balikat at likod.', ko: '압이 딱 좋아요, 어깨랑 등을 집중적으로 해주세요.', ja: '力加減はちょうどいいです、肩と背中を重点的にお願いします。', vi: 'Lực vừa rồi, làm ơn tập trung vào vai và lưng.', th: 'น้ำหนักกำลังดี ช่วยเน้นที่ไหล่กับหลังหน่อยครับ/ค่ะ' },
+        { zh: '太用力了，請輕一點點，謝謝。', en: 'Too strong, a little softer please.', ceb: 'Sobra ra kakusog, hinay-hinay lang palihug.', tl: 'Masyadong malakas, pakihinaan nang kaunti.', ko: '너무 세요, 조금만 약하게 해주세요.', ja: '少し強すぎます、もう少し弱めでお願いします。', vi: 'Mạnh quá rồi, làm nhẹ lại một chút nhé.', th: 'แรงเกินไป ช่วยเบาลงอีกนิดครับ/ค่ะ' }
+      ]
+    };
 
     const DEFAULT_PRIVATE_VAULT = {
       updatedAt: '2026-01-01T00:00:00.000Z',
@@ -661,6 +746,13 @@
     let vocabDateFilter = 'ALL';
     let wrongWordIds = new Set();
 
+    let transFromLang = 'zh-TW';
+    let transToLang = 'en';
+    let transInputText = '';
+    let transOutputText = '';
+    let transLoading = false;
+    let phraseCatFilter = '點餐結帳';
+
     let tempLedgerPhotos = [];
     let tempFoodPhotos = [];
     let tempShopPhotos = [];
@@ -817,7 +909,7 @@
     async function handleUserAvatarFileUpload(input, previewId) {
       const file = input.files?.[0];
       if (!file) return;
-      const compressed = await compressSingleImage(file, 320, 0.85);
+      const compressed = await compressSingleImage(file, 320, 0.82);
       tempCustomAvatarDataUrl = compressed;
       const prevEl = document.getElementById(previewId);
       if (prevEl) prevEl.innerHTML = `<img src="${compressed}" class="w-11 h-11 rounded-full object-cover ring-2 ring-lagoonDark" />`;
@@ -883,7 +975,7 @@
               </div>
             </div>
             <div class="flex gap-2">
-              <input type="text" required placeholder="輸入新使用者名字（例如：淨渝、Ken）..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+              <input type="text" required placeholder="輸入新使用者名字（例如：淨渝、Ken）..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
               <button type="submit" class="px-4 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-bold shrink-0">新增並切換</button>
             </div>
           </form>
@@ -1087,7 +1179,7 @@
       if (activeUserName === oldName) activeUserName = newName;
       saveUserProfilesState();
       if (existingData && oldName !== newName) { await LocalDB.set(newKey, existingData); dirtyOtherUsersSet.add(newName); }
-      updateSyncBadge('ready', '本機');
+      updateSyncBadge('ready', (privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) ? '已同步' : '本機');
       openUserProfileSwitcherSheet();
       renderAppShell();
       lucide.createIcons();
@@ -1107,21 +1199,24 @@
       privateVault = stored ? { ...DEFAULT_PRIVATE_VAULT, ...stored } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
       if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       if (!privateVault.settings) privateVault.settings = {};
-      if (!privateVault.settings.githubToken && sharedToken) privateVault.settings.githubToken = sharedToken;
-      if (!privateVault.settings.privateGistId && sharedGist) privateVault.settings.privateGistId = sharedGist;
-      if (!privateVault.settings.geminiApiKey && sharedGemini) privateVault.settings.geminiApiKey = sharedGemini;
+      if (sharedToken) privateVault.settings.githubToken = sharedToken;
+      if (sharedGist) privateVault.settings.privateGistId = sharedGist;
+      if (sharedGemini) privateVault.settings.geminiApiKey = sharedGemini;
+      applyGlobalCloudCredsToVault(privateVault);
       privateVault.settings.usdToTwd = sharedUsdTwd;
       privateVault.settings.usdToPhp = sharedUsdPhp;
       privateVault.settings.phpToTwd = sharedUsdTwd / sharedUsdPhp;
+      saveGlobalCloudCreds(privateVault.settings);
       repairSelfPointingLinkedEntries();
       ensureDefaultPackingItemsProtected();
       ensureMultiWeekSchedule();
       await LocalDB.set(getVaultStorageKey(), privateVault);
-      updateSyncBadge('ready', '本機');
+      const hasCloud = !!(privateVault.settings.githubToken && privateVault.settings.privateGistId);
+      updateSyncBadge(hasCloud ? 'syncing' : 'ready', hasCloud ? '同步中' : '本機');
       closeBottomSheet();
       renderAppShell();
       lucide.createIcons();
-      if (sharedToken && sharedGist) smartSyncPrivateVault(true).then(() => { renderMainWorkspace(); lucide.createIcons(); }).catch(() => {});
+      if (hasCloud) smartSyncPrivateVault(true).then(() => { renderMainWorkspace(); lucide.createIcons(); }).catch(() => {});
       showToast(`已切換至「${activeUserName}」的專屬空間`);
     }
 
@@ -1223,12 +1318,6 @@
       if (p.startsWith('pronoun') || p === 'pron') return 'pron.';
       if (p.startsWith('phrase') || p === 'phr') return 'phr.';
       return p.endsWith('.') ? p : `${p.slice(0, 3)}.`;
-    }
-
-    async function autoGenerateWordDetails(word) {
-      const list = await autoGenerateMultipleWordDetails(word, [], '');
-      const first = list[0] || { pos: '', meaning: '（請確認中文釋義）', example: '', exampleZh: '' };
-      return { pos: first.pos, zh: first.meaning, en: first.example, enZh: first.exampleZh };
     }
 
     async function autoGenerateMultipleWordDetails(word, existingPosList = [], targetPos = '') {
@@ -1527,7 +1616,7 @@ ${targetHint}
             </div>
             <div>
               <label class="block text-xs font-bold text-muted mb-1">車牌號碼 / 聯絡電話</label>
-              <input type="text" name="plateOrContact" value="${existing?.plateOrContact || ''}" placeholder="如：ABC 1234 / +63..." class="w-full px.3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono font-bold" />
+              <input type="text" name="plateOrContact" value="${existing?.plateOrContact || ''}" placeholder="如：ABC 1234 / +63..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-mono font-bold" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -2635,7 +2724,7 @@ ${targetHint}
               ${allCandidateMembers.map(m => `<label class="cursor-pointer"><input type="checkbox" name="pubMembers" value="${m.replace(/"/g, '&quot;')}" ${selectedMembersSet.has(m) ? 'checked' : ''} onchange="updatePublicSelectedMembersCount()" class="sr-only peer" /><div class="px-3 py-1.5 rounded-full bg-canvas hairline text-xs font-extrabold text-muted peer-checked:bg-lagoonDark peer-checked:text-white transition inline-flex items-center gap-1.5"><span>${m}</span></div></label>`).join('')}
             </div>
             <div class="flex gap-1.5 pt-1">
-              <input type="text" id="quickPubMemberInput" placeholder="新增其他參與人名字..." class="flex-1 px-3 py-1.5 rounded-xl bg-canvas hairline text-xs font-bold" />
+              <input type="text" id="quickPubMemberInput" placeholder="新增其他參與人名字..." class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-canvas hairline text-xs font-bold" />
               <button type="button" onclick="addQuickPublicMemberPill()" class="px-3 py-1.5 rounded-xl bg-canvas hairline text-xs font-extrabold text-ink shrink-0">+ 加入</button>
             </div>
             <div id="pubMembersHint" class="text-[11px] text-muted">${curType === 'deposit' ? '勾選幾位成員，就會幫每位成員各建立一筆存入紀錄' : '勾選參與分攤的使用者，儲存後自動算入各自的個人帳'}</div>
@@ -3677,39 +3766,13 @@ ${targetHint}
       await persistPrivateVault(); renderMainWorkspace(); lucide.createIcons();
     }
 
-    let translatorSourceLang = 'zh-TW';
-    let translatorTargetLang = 'en';
-    let translatorPhraseCat = '點餐結帳';
-    let translatorOutputText = '';
-    let translatorOutputSub = '';
-
-    const TRAVEL_PHRASEBOOK = [
-      { cat: '點餐結帳', zh: '請問有中文或有圖片的菜單嗎？', en: 'Do you have a menu with pictures?', ceb: 'Naa moy menu nga naay hulagway?', tl: 'Mayroon po ba kayong menu na may larawan?' },
-      { cat: '點餐結帳', zh: '不要太甜，請幫我少冰／去冰。', en: 'Not too sweet, less ice please.', ceb: 'Ayaw kaayo tam-isa, gamay lang nga yelo palihug.', tl: 'Huwag masyadong matamis, konting yelo lang po.' },
-      { cat: '點餐結帳', zh: '請不要加香菜或辣，謝謝。', en: 'No spicy and no cilantro, thank you.', ceb: 'Ayaw butangi og halang, salamat.', tl: 'Walang anghang at walang wansoy, salamat.' },
-      { cat: '點餐結帳', zh: '不好意思，我們要結帳（買單）。', en: 'Excuse me, bill out please.', ceb: 'Palihug ko sa bill.', tl: 'Excuse me, bill out na po.' },
-      { cat: '搭車問路', zh: '請載我們到這個地點，謝謝。', en: 'Please take us to this location, thank you.', ceb: 'Palihug ihatod mi ani nga lugar, salamat.', tl: 'Pakidala po kami sa lugar na ito, salamat.' },
-      { cat: '搭車問路', zh: '請在前面路口靠邊停車就可以。', en: 'Please drop us off right at the corner ahead.', ceb: 'Lugar lang sa unahan sa kanto.', tl: 'Para na lang po sa kanto sa unahan.' },
-      { cat: '搭車問路', zh: '請問這附近有換匯所或提款機嗎？', en: 'Where is the nearest money changer or ATM?', ceb: 'Asa dapit ang pinakaduol nga money changer o ATM?', tl: 'Saan po ang pinakamalapit na money changer o ATM?' },
-      { cat: '購物殺價', zh: '請問這個多少錢？可以算便宜一點嗎？', en: 'How much is this? Can you give me a discount?', ceb: 'Tagpila ni? Pwede mangayo og discount?', tl: 'Magkano po ito? Pwede bang makatawad?' },
-      { cat: '購物殺價', zh: '我先看看就好，謝謝你。', en: 'I am just looking around, thank you.', ceb: 'Tan-aw tan-aw lang sa ko, salamat.', tl: 'Titingin-tingin lang muna ako, salamat.' },
-      { cat: '按摩SPA', zh: '力道剛剛好，請加強肩頸與背部。', en: 'The pressure is good. Please focus on my shoulders and back.', ceb: 'Sakto ra ang kusog. Palihug focus sa abaga ug likod.', tl: 'Tamang-tama ang diin. Pakipokus sa balikat at likod.' },
-      { cat: '按摩SPA', zh: '有點太痛了，請幫我輕一點。', en: 'A little too hard, softer please.', ceb: 'Sakit gamay, hinay-hinay lang palihug.', tl: 'Medyo masakit, pakihinaan nang konti.' },
-      { cat: '緊急求助', zh: '我身體不太舒服，需要去醫院或藥局。', en: 'I do not feel well. I need to go to a pharmacy or hospital.', ceb: 'Lain akong pamati, kinahanglan ko moadto sa botika o ospital.', tl: 'Masama ang pakiramdam ko, kailangan kong pumunta sa botika o ospital.' }
-    ];
-
     function renderStudyWorkspace(container) {
       ensureMultiWeekSchedule();
-      const subTabs = [
-        { id: 'schedule', label: '每週課表' },
-        { id: 'vocab', label: '每日單字' },
-        { id: 'translate', label: '旅行翻譯' },
-        { id: 'quiz', label: '測驗遊戲' }
-      ];
+      const subTabs = [{ id: 'schedule', label: '每週課表' }, { id: 'vocab', label: '每日單字' }, { id: 'translate', label: '旅行翻譯' }, { id: 'quiz', label: '測驗遊戲' }];
       container.innerHTML = `
         <div class="fade-in">
           <div class="sticky top-[54px] z-20 bg-canvas/95 backdrop-blur-xl hairline-b px-3 sm:px-5 lg:rounded-b-2xl flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3.5 sm:gap-6 overflow-x-auto no-scrollbar min-w-0">
+            <div class="flex items-center gap-3.5 sm:gap-6 min-w-0 overflow-x-auto no-scrollbar">
               ${subTabs.map(t => `<button onclick="switchStudySub('${t.id}')" class="editorial-tab text-xs sm:text-[13.5px] whitespace-nowrap shrink-0 ${activeStudySub === t.id ? 'active' : ''}">${t.label}</button>`).join('')}
             </div>
             ${activeStudySub === 'schedule' ? `
@@ -3729,101 +3792,132 @@ ${targetHint}
         if (scheduleMatrixMode) renderTimetableMatrixGrid(subEl);
         else renderMergedWeeklyTimetable(subEl);
       } else if (activeStudySub === 'vocab') renderDailyVocabSubView(subEl);
-      else if (activeStudySub === 'translate') renderTravelTranslatorSubView(subEl);
+      else if (activeStudySub === 'translate') renderMultiLangTranslatorSubView(subEl, { showSaveVocab: true, showPhrasebook: true });
       else if (activeStudySub === 'quiz') renderVocabQuizGame(subEl);
     }
 
+    function getLangMeta(code) {
+      return MULTI_LANG_OPTIONS.find(l => l.code === code) || MULTI_LANG_OPTIONS[0];
+    }
+
+    function speakTextInLang(text, langCode = 'en') {
+      if (!text || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const meta = getLangMeta(langCode);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = meta.tts || 'en-US';
+      window.speechSynthesis.speak(u);
+    }
+
+    function openBigTranslateCard(mainText, subText, langCode) {
+      const overlay = document.getElementById('bigTranslateOverlay');
+      if (!overlay) return;
+      const meta = getLangMeta(langCode);
+      document.getElementById('bigTransLangBadge').textContent = meta.label;
+      document.getElementById('bigTransMainText').textContent = mainText || '';
+      document.getElementById('bigTransSubText').textContent = subText || '';
+      const spkBtn = document.getElementById('bigTransSpeakBtn');
+      if (spkBtn) spkBtn.onclick = () => speakTextInLang(mainText, langCode);
+      overlay.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeBigTranslateCard() {
+      document.getElementById('bigTranslateOverlay')?.classList.add('hidden');
+    }
+
     function swapTranslatorLanguages() {
-      if (translatorTargetLang === 'ceb' || translatorTargetLang === 'tl') {
-        translatorSourceLang = 'zh-TW';
-        translatorTargetLang = 'en';
-      } else {
-        const tmp = translatorSourceLang;
-        translatorSourceLang = translatorTargetLang;
-        translatorTargetLang = tmp;
+      const tmp = transFromLang;
+      transFromLang = transToLang;
+      transToLang = tmp;
+      if (transOutputText) {
+        const oldIn = transInputText;
+        transInputText = transOutputText;
+        transOutputText = oldIn;
       }
       renderMainWorkspace();
       lucide.createIcons();
     }
 
-    function speakTextWithLang(text, langCode = 'en-US') {
-      if (!text || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = langCode;
-      window.speechSynthesis.speak(u);
+    function quickSelectTargetLang(code) {
+      if (transFromLang === code) {
+        transFromLang = transToLang;
+      }
+      transToLang = code;
+      renderMainWorkspace();
+      lucide.createIcons();
+      if (transInputText.trim()) runMultiLangTranslation();
     }
 
-    function openLargeShowCardModal(mainText, subText = '') {
-      openBottomSheet('大字卡溝通展示（給司機／店員看）', `
-        <div class="p-6 rounded-3xl bg-white hairline text-center space-y-4">
-          <div class="text-2xl sm:text-3xl font-black text-ink leading-snug select-all">${mainText}</div>
-          ${subText ? `<div class="text-sm font-bold text-muted">${subText}</div>` : ''}
-          <div class="flex items-center justify-center gap-2 pt-2">
-            <button type="button" onclick="speakTextWithLang('${mainText.replace(/'/g, "\\'")}', 'en-US')" class="px-4 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-extrabold inline-flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i><span>語音朗讀</span></button>
-            <button type="button" onclick="copyTextFallback('${mainText.replace(/'/g, "\\'")}')" class="px-4 py-2.5 rounded-2xl bg-canvas hairline text-xs font-extrabold text-ink">複製文字</button>
-          </div>
-        </div>
-      `, 'Flash Card');
-    }
+    async function runMultiLangTranslation() {
+      const inpEl = document.getElementById('multiTransTextarea');
+      if (inpEl) transInputText = inpEl.value;
+      const q = (transInputText || '').trim();
+      if (!q) { showToast('請先輸入要翻譯的文字'); return; }
+      if (transFromLang === transToLang) {
+        transOutputText = q;
+        renderMainWorkspace();
+        lucide.createIcons();
+        return;
+      }
+      transLoading = true;
+      renderMainWorkspace();
+      lucide.createIcons();
 
-    async function runTravelTranslation(e) {
-      if (e) e.preventDefault();
-      const inp = document.getElementById('travelTransInput');
-      const btn = document.getElementById('travelTransSubmitBtn');
-      const raw = (inp?.value || '').trim();
-      if (!raw) { showToast('請輸入要翻譯的中文或英文句子'); return; }
-      if (btn) { btn.disabled = true; btn.textContent = '翻譯中...'; }
-
+      const fromMeta = getLangMeta(transFromLang);
+      const toMeta = getLangMeta(transToLang);
       const geminiKey = (privateVault?.settings?.geminiApiKey || '').trim();
-      const targetNames = { en: '自然道地的日常英文', 'zh-TW': '台灣繁體中文', ceb: '菲律賓宿霧語 (Cebuano / Bisaya)', tl: '菲律賓他加祿語 (Tagalog)' };
 
       try {
         if (geminiKey) {
-          const prompt = `請將以下文字精準翻譯成「${targetNames[translatorTargetLang] || '英文'}」，並同時附上簡短實用的英文或中文對照說明。只回傳純 JSON：
-原文：「${raw}」
-{"translated":"翻譯結果","subNote":"發音提示或另一種常用說法"}`;
+          const prompt = `你是精通多國語言的旅遊翻譯助手。請將以下「${fromMeta.label}」文字自然、道地地翻譯成「${toMeta.label}」，只輸出翻譯結果本身，不要加任何解釋或引號：\n${q}`;
           const gRes = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, 7500, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
           });
           if (gRes.ok) {
             const gData = await gRes.json();
-            const txt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const jm = txt.match(/\{[\s\S]*\}/);
-            if (jm) {
-              const parsed = JSON.parse(jm[0]);
-              translatorOutputText = (parsed.translated || '').trim();
-              translatorOutputSub = (parsed.subNote || '').trim();
-              renderMainWorkspace(); lucide.createIcons();
+            const ans = (gData?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+            if (ans) {
+              transOutputText = ans;
+              transLoading = false;
+              renderMainWorkspace();
+              lucide.createIcons();
               return;
             }
           }
         }
 
-        const apiTarget = translatorTargetLang === 'ceb' ? 'ceb' : (translatorTargetLang === 'tl' ? 'tl' : translatorTargetLang);
-        const res = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(raw)}&langpair=${encodeURIComponent(translatorSourceLang)}|${encodeURIComponent(apiTarget)}`, 5500);
+        const apiUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q.slice(0, 450))}&langpair=${encodeURIComponent(fromMeta.api)}|${encodeURIComponent(toMeta.api)}`;
+        const res = await fetchWithTimeout(apiUrl, 6000);
         if (res.ok) {
           const data = await res.json();
-          translatorOutputText = (data?.responseData?.translatedText || '').trim();
-          translatorOutputSub = translatorTargetLang === 'ceb' ? '宿霧當地語言（Cebuano / Bisaya）' : (translatorTargetLang === 'tl' ? '菲律賓官方語言（Tagalog）' : '');
+          const translated = (data?.responseData?.translatedText || '').trim();
+          if (translated) {
+            transOutputText = translated;
+          } else {
+            showToast('暫時無法取得翻譯，請稍後再試');
+          }
         } else {
-          translatorOutputText = '翻譯服務暫時無回應，請稍後再試';
+          showToast('翻譯服務連線失敗，請檢查網路');
         }
       } catch {
-        translatorOutputText = '網路連線異常，請確認網路狀態';
+        showToast('翻譯逾時，請再試一次');
       } finally {
-        renderMainWorkspace(); lucide.createIcons();
+        transLoading = false;
+        renderMainWorkspace();
+        lucide.createIcons();
       }
     }
 
     async function saveTranslatedWordToVocab() {
-      const inpVal = (document.getElementById('travelTransInput')?.value || '').trim();
-      if (!translatorOutputText) return;
-      const enWord = translatorTargetLang === 'en' ? translatorOutputText : inpVal;
-      const zhMeaning = translatorTargetLang === 'zh-TW' ? translatorOutputText : inpVal;
-      if (!enWord) return;
-      privateVault.vocabList.unshift({
+      const src = (transInputText || '').trim();
+      const dst = (transOutputText || '').trim();
+      if (!src || !dst) return;
+      const isSrcEn = transFromLang === 'en';
+      const enWord = isSrcEn ? src : (transToLang === 'en' ? dst : src);
+      const zhMeaning = isSrcEn ? dst : src;
+      const obj = {
         id: 'voc-' + Date.now(),
         word: enWord,
         pos: '',
@@ -3837,87 +3931,111 @@ ${targetHint}
         photos: [],
         mastered: false,
         updatedAt: new Date().toISOString()
-      });
+      };
+      if (!Array.isArray(privateVault.vocabList)) privateVault.vocabList = [];
+      privateVault.vocabList.unshift(obj);
       await persistPrivateVault();
       showToast(`已將「${enWord}」存入每日單字庫！`);
     }
 
-    function renderTravelTranslatorSubView(container) {
-      const phraseCats = ['點餐結帳', '搭車問路', '購物殺價', '按摩SPA', '緊急求助'];
-      const filteredPhrases = TRAVEL_PHRASEBOOK.filter(p => p.cat === translatorPhraseCat);
-      const savedInputVal = document.getElementById('travelTransInput')?.value || '';
+    function renderMultiLangTranslatorSubView(container, opts = { showSaveVocab: false, showPhrasebook: true }) {
+      const phraseCats = Object.keys(TRAVEL_PHRASEBOOK);
+      const phrases = TRAVEL_PHRASEBOOK[phraseCatFilter] || TRAVEL_PHRASEBOOK['點餐結帳'];
+      const quickLangCodes = ['en', 'ko', 'ja', 'vi', 'th', 'ceb', 'tl', 'zh-TW'];
 
       container.innerHTML = `
-        <div class="space-y-4">
-          <div class="app-card p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-1">
-                <select onchange="translatorSourceLang=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-canvas hairline text-xs font-extrabold text-ink">
-                  <option value="zh-TW" ${translatorSourceLang === 'zh-TW' ? 'selected' : ''}>🇹🇼 繁體中文</option>
-                  <option value="en" ${translatorSourceLang === 'en' ? 'selected' : ''}>🇺🇸 英文 English</option>
-                </select>
-                <button type="button" onclick="swapTranslatorLanguages()" class="p-2 rounded-xl bg-lagoonSoft text-lagoonDark hover:bg-lagoonDark hover:text-white transition shrink-0" title="互換語言">
-                  <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
-                </button>
-                <select onchange="translatorTargetLang=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-canvas hairline text-xs font-extrabold text-ink">
-                  <option value="en" ${translatorTargetLang === 'en' ? 'selected' : ''}>🇺🇸 英文 English</option>
-                  <option value="zh-TW" ${translatorTargetLang === 'zh-TW' ? 'selected' : ''}>🇹🇼 繁體中文</option>
-                  <option value="ceb" ${translatorTargetLang === 'ceb' ? 'selected' : ''}>🇵🇭 宿霧語 Cebuano</option>
-                  <option value="tl" ${translatorTargetLang === 'tl' ? 'selected' : ''}>🇵🇭 他加祿語 Tagalog</option>
-                </select>
-              </div>
+        <div class="space-y-3.5 pb-6 overflow-x-hidden">
+          <div class="app-card p-3.5 sm:p-4 space-y-3 overflow-hidden">
+            <div class="grid grid-cols-[minmax(0,1fr)_36px_minmax(0,1fr)] items-center gap-1.5 w-full">
+              <select onchange="transFromLang=this.value; renderMainWorkspace(); lucide.createIcons();"
+                class="w-full min-w-0 px-2.5 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink truncate">
+                ${MULTI_LANG_OPTIONS.map(l => `<option value="${l.code}" ${transFromLang === l.code ? 'selected' : ''}>${l.short}</option>`).join('')}
+              </select>
+              <button type="button" onclick="swapTranslatorLanguages()"
+                class="w-9 h-9 rounded-full bg-lagoonSoft text-lagoonDark flex items-center justify-center shrink-0 active:scale-90 transition" title="互換語言">
+                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+              </button>
+              <select onchange="transToLang=this.value; renderMainWorkspace(); lucide.createIcons();"
+                class="w-full min-w-0 px-2.5 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink truncate">
+                ${MULTI_LANG_OPTIONS.map(l => `<option value="${l.code}" ${transToLang === l.code ? 'selected' : ''}>${l.short}</option>`).join('')}
+              </select>
             </div>
 
-            <form onsubmit="runTravelTranslation(event)" class="space-y-2.5">
-              <textarea id="travelTransInput" rows="2" placeholder="輸入想說的中文或看不懂的英文／菜單..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm font-medium leading-relaxed">${savedInputVal}</textarea>
-              <div class="flex items-center gap-2">
-                <button type="submit" id="travelTransSubmitBtn" class="flex-1 py-3 rounded-2xl bg-lagoonDark text-white text-xs sm:text-sm font-extrabold shadow-2xs">立即翻譯</button>
-                ${savedInputVal || translatorOutputText ? `<button type="button" onclick="document.getElementById('travelTransInput').value=''; translatorOutputText=''; translatorOutputSub=''; renderMainWorkspace(); lucide.createIcons();" class="px-3.5 py-3 rounded-2xl bg-canvas hairline text-xs font-bold text-muted">清空</button>` : ''}
-              </div>
-            </form>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${quickLangCodes.map(code => {
+                const m = getLangMeta(code);
+                const isTarget = transToLang === code;
+                return `<button type="button" onclick="quickSelectTargetLang('${code}')" class="py-1.5 px-1 rounded-xl text-[11px] font-extrabold truncate text-center transition ${isTarget ? 'bg-lagoonDark text-white shadow-2xs' : 'bg-canvas hairline text-muted hover:text-ink'}">${m.short}</button>`;
+              }).join('')}
+            </div>
 
-            ${translatorOutputText ? `
-              <div class="p-3.5 rounded-2xl bg-lagoonSoft/60 border border-lagoon/25 space-y-2.5 fade-in">
-                <div class="text-base sm:text-lg font-black text-ink leading-snug select-all">${translatorOutputText}</div>
-                ${translatorOutputSub ? `<div class="text-xs font-bold text-lagoonDark">${translatorOutputSub}</div>` : ''}
-                <div class="flex flex-wrap items-center gap-2 pt-1">
-                  <button type="button" onclick="speakTextWithLang('${translatorOutputText.replace(/'/g, "\\'")}', '${translatorTargetLang === 'zh-TW' ? 'zh-TW' : 'en-US'}')" class="px-3 py-1.5 rounded-xl bg-lagoonDark text-white text-xs font-extrabold inline-flex items-center gap-1"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i><span>語音朗讀</span></button>
-                  <button type="button" onclick="openLargeShowCardModal('${translatorOutputText.replace(/'/g, "\\'")}', '${(document.getElementById('travelTransInput')?.value || '').replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink inline-flex items-center gap-1"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span>大字展示</span></button>
-                  <button type="button" onclick="copyTextFallback('${translatorOutputText.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl bg-white hairline text-xs font-extrabold text-ink">複製</button>
-                  ${(translatorTargetLang === 'en' || translatorSourceLang === 'en') ? `<button type="button" onclick="saveTranslatedWordToVocab()" class="px-3 py-1.5 rounded-xl bg-coralSoft text-coralDark text-xs font-extrabold">+ 存入單字庫</button>` : ''}
+            <div class="relative">
+              <textarea id="multiTransTextarea" rows="3" oninput="transInputText=this.value" placeholder="輸入想翻譯的中文、英文、韓文、日文、越南文或泰文..."
+                class="w-full p-3 pr-8 rounded-2xl bg-white hairline text-xs sm:text-sm leading-relaxed">${transInputText}</textarea>
+              ${transInputText ? `<button type="button" onclick="transInputText=''; transOutputText=''; renderMainWorkspace(); lucide.createIcons();" class="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-canvas text-muted hover:text-ink text-xs font-bold flex items-center justify-center">×</button>` : ''}
+            </div>
+
+            <button type="button" onclick="runMultiLangTranslation()" ${transLoading ? 'disabled' : ''}
+              class="w-full py-3 rounded-2xl bg-lagoonDark text-white text-xs sm:text-sm font-extrabold shadow-2xs active:scale-[0.99] transition">
+              ${transLoading ? '正在翻譯中...' : `立即翻譯成 ${getLangMeta(transToLang).short}`}
+            </button>
+
+            ${transOutputText ? `
+              <div class="p-3.5 rounded-2xl bg-lagoonSoft/60 border border-lagoon/30 space-y-2.5 fade-in">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-extrabold text-lagoonDark">${getLangMeta(transToLang).label}</span>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="speakTextInLang(transOutputText, transToLang)" class="p-1.5 rounded-xl bg-white hairline text-lagoonDark" title="播放發音"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="openBigTranslateCard(transOutputText, transInputText, transToLang)" class="p-1.5 rounded-xl bg-white hairline text-ink" title="大字展示給對方看"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="copyTextFallback(transOutputText)" class="px-2.5 py-1 rounded-xl bg-white hairline text-[11px] font-extrabold text-ink">複製</button>
+                  </div>
                 </div>
+                <div class="text-base sm:text-lg font-black text-ink leading-snug break-words">${transOutputText}</div>
+                ${(opts.showSaveVocab && !isGuestIsolatedSession) ? `
+                  <div class="pt-1 border-t border-black/5">
+                    <button type="button" onclick="saveTranslatedWordToVocab()" class="px-3 py-1 rounded-xl bg-white hairline text-[11px] font-extrabold text-lagoonDark hover:bg-lagoonDark hover:text-white transition">+ 存入每日單字庫</button>
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
           </div>
 
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-ink">🇵🇭 菲律賓遊學與跳島實用會話急救包</h3>
-            </div>
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              ${phraseCats.map(c => `
-                <button type="button" onclick="translatorPhraseCat='${c}'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition ${translatorPhraseCat === c ? 'bg-coral text-white shadow-2xs' : 'bg-white hairline text-muted hover:text-ink'}">${c}</button>
-              `).join('')}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              ${filteredPhrases.map(item => `
-                <div class="app-card p-3.5 space-y-2">
-                  <div class="text-xs font-extrabold text-lagoonDark">${item.zh}</div>
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="text-sm font-black text-ink leading-snug">${item.en}</div>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="speakTextWithLang('${item.en.replace(/'/g, "\\'")}', 'en-US')" class="p-1.5 rounded-lg bg-lagoonSoft text-lagoonDark" title="英文發音"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>
-                      <button type="button" onclick="openLargeShowCardModal('${item.en.replace(/'/g, "\\'")}', '${item.zh.replace(/'/g, "\\'")}')" class="p-1.5 rounded-lg bg-canvas text-ink" title="大字展示"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></button>
+          ${opts.showPhrasebook ? `
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs sm:text-sm font-extrabold text-ink">🌏 多國旅遊實用會話急救包</h3>
+                <span class="text-[10.5px] font-bold text-muted">點喇叭發音 / 點放大給對方看</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1">
+                ${phraseCats.map(c => `<button type="button" onclick="phraseCatFilter='${c}'; renderMainWorkspace(); lucide.createIcons();" class="py-1.5 px-1 rounded-xl text-[10.5px] font-extrabold truncate text-center transition ${phraseCatFilter === c ? 'bg-coral text-white shadow-2xs' : 'bg-white hairline text-muted hover:text-ink'}">${c}</button>`).join('')}
+              </div>
+              <div class="space-y-2">
+                ${phrases.map(item => {
+                  const targetPhrase = item[transToLang] || item.en;
+                  const targetLangForCard = item[transToLang] ? transToLang : 'en';
+                  return `
+                    <div class="app-card p-3.5 space-y-2">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="space-y-1 flex-1 min-w-0">
+                          <div class="text-xs font-bold text-lagoonDark">${item.zh}</div>
+                          <div class="text-sm font-black text-ink leading-snug break-words">${targetPhrase}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button type="button" onclick="speakTextInLang('${targetPhrase.replace(/'/g, "\\'")}', '${targetLangForCard}')" class="p-2 rounded-xl bg-lagoonSoft text-lagoonDark"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                          <button type="button" onclick="openBigTranslateCard('${targetPhrase.replace(/'/g, "\\'")}', '${item.zh.replace(/'/g, "\\'")}', '${targetLangForCard}')" class="p-2 rounded-xl bg-canvas hairline text-ink"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
+                        </div>
+                      </div>
+                      <div class="pt-1.5 border-t border-black/5 text-[11px] text-muted space-y-0.5">
+                        ${targetLangForCard !== 'en' ? `<div>🇺🇸 英文：${item.en}</div>` : ''}
+                        <div>🇵🇭 宿霧語：${item.ceb}</div>
+                        <div>🇵🇭 菲律賓語：${item.tl}</div>
+                      </div>
                     </div>
-                  </div>
-                  <div class="pt-1 border-t border-black/5 space-y-0.5 text-[11px] text-muted">
-                    <div>🏝️ <strong>宿霧語：</strong>${item.ceb}</div>
-                    <div>🇵🇭 <strong>他加祿語：</strong>${item.tl}</div>
-                  </div>
-                </div>
-              `).join('')}
+                  `;
+                }).join('')}
+              </div>
             </div>
-          </div>
+          ` : ''}
         </div>
       `;
     }
@@ -4321,14 +4439,14 @@ ${targetHint}
       container.innerHTML = `
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-1">
-              <select onchange="vocabDateFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <select onchange="vocabDateFilter=this.value; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink min-w-0">
                 <option value="ALL" ${vocabDateFilter === 'ALL' ? 'selected' : ''}>全部日期 (${list.length})</option>
                 ${dates.map(d => `<option value="${d}" ${vocabDateFilter === d ? 'selected' : ''}>${d}</option>`).join('')}
               </select>
               <input type="date" value="${vocabDateFilter === 'ALL' ? '' : vocabDateFilter}" onchange="vocabDateFilter=this.value||'ALL'; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1.5 rounded-xl bg-white hairline text-xs font-bold text-ink" />
             </div>
-            <button onclick="openCategoryMemoryManagerSheet('wordTopics')" class="text-xs font-bold text-lagoonDark">管理分類</button>
+            <button onclick="openCategoryMemoryManagerSheet('wordTopics')" class="text-xs font-bold text-lagoonDark shrink-0">管理分類</button>
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${topics.map(tp => `<button onclick="vocabFilterMode='${tp.replace(/'/g, "\\'")}'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1 rounded-full text-xs font-extrabold shrink-0 ${vocabFilterMode === tp ? 'bg-lagoonDark text-white' : 'bg-white hairline text-muted'}">${tp === 'ALL' ? '全部主題' : tp}</button>`).join('')}</div>
           ${filtered.length === 0 ? `<div class="app-card p-8 text-center space-y-2"><div class="text-sm font-extrabold text-ink">目前尚無單字紀錄</div><p class="text-xs text-muted">點擊右上角「+ 單字」即可開始記錄今日單字與多組解釋造句！</p></div>` : `
@@ -4338,9 +4456,9 @@ ${targetHint}
                 return `
                   <div class="app-card p-3.5 space-y-2.5 ${v.mastered ? 'bg-lagoonSoft/30' : ''}">
                     <div class="flex items-start justify-between gap-2">
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-base font-black text-ink">${v.word}</span>
-                        <button onclick="speakEnglish('${v.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-canvas text-lagoonDark"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="text-base font-black text-ink break-words">${v.word}</span>
+                        <button onclick="speakEnglish('${v.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-canvas text-lagoonDark shrink-0"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button>
                       </div>
                       <div class="flex items-center gap-1 shrink-0">
                         <button onclick="toggleVocabMastered('${v.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${v.mastered ? 'bg-lagoonDark text-white' : 'bg-canvas hairline text-muted'}">${v.mastered ? '✓ 已熟記' : '標記熟記'}</button>
@@ -4409,17 +4527,17 @@ ${targetHint}
         <div class="p-3 rounded-2xl bg-white hairline space-y-2 relative">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-black text-lagoonDark">釋義與造句 #${idx + 1}</span>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" id="aiSingleMeaningBtn_${idx}" onclick="runSingleVocabMeaningAi(${idx})" class="px-2 py-0.5 rounded-lg bg-lagoonSoft text-lagoonDark text-[10.5px] font-extrabold hover:bg-lagoonDark hover:text-white transition">✨ AI 生成此組</button>
               ${tempVocabMeanings.length > 1 ? `<button type="button" onclick="removeVocabMeaningSlot(${idx})" class="px-2 py-0.5 rounded-lg bg-coralSoft text-coralDark text-[10.5px] font-extrabold">移除</button>` : ''}
             </div>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <div><label class="block text-[10.5px] font-bold text-muted mb-0.5">詞性</label>${renderComboInput({ id: `vocabPos_${idx}`, name: `pos_${idx}`, value: item.pos || '', placeholder: 'n. / v.', options: ['n.', 'v.', 'adj.', 'adv.', 'prep.', 'conj.', 'phr.'], extraAttrs: `oninput="tempVocabMeanings[${idx}].pos = this.value"`, onSelectExtra: `tempVocabMeanings[${idx}].pos = this.value;`, inputClass: 'w-full pl-2.5 pr-10 py-2 rounded-xl bg-canvas hairline text-xs font-mono' })}</div>
-            <div class="col-span-2"><label class="block text-[10.5px] font-bold text-muted mb-0.5">中文解釋 #${idx + 1} *</label><input type="text" id="vocabZh_${idx}" value="${String(item.meaning || '').replace(/"/g, '&quot;')}" oninput="tempVocabMeanings[${idx}].meaning = this.value" placeholder="輸入多個中文解釋..." class="w-full px-3 py-2 rounded-xl bg-canvas hairline text-xs font-bold" /></div>
+            <div class="min-w-0"><label class="block text-[10.5px] font-bold text-muted mb-0.5">詞性</label>${renderComboInput({ id: `vocabPos_${idx}`, name: `pos_${idx}`, value: item.pos || '', placeholder: 'n./v.', options: ['n.', 'v.', 'adj.', 'adv.', 'prep.', 'conj.', 'phr.'], extraAttrs: `oninput="tempVocabMeanings[${idx}].pos = this.value"`, onSelectExtra: `tempVocabMeanings[${idx}].pos = this.value;`, inputClass: 'w-full pl-2 pr-9 py-2 rounded-xl bg-canvas hairline text-xs font-mono' })}</div>
+            <div class="col-span-2 min-w-0"><label class="block text-[10.5px] font-bold text-muted mb-0.5">中文解釋 #${idx + 1} *</label><input type="text" id="vocabZh_${idx}" value="${String(item.meaning || '').replace(/"/g, '&quot;')}" oninput="tempVocabMeanings[${idx}].meaning = this.value" placeholder="輸入中文解釋..." class="w-full min-w-0 px-3 py-2 rounded-xl bg-canvas hairline text-xs font-bold" /></div>
           </div>
-          <div><label class="block text-[10.5px] font-bold text-muted mb-0.5">英文造句 #${idx + 1}</label><input type="text" id="vocabEx_${idx}" value="${String(item.example || '').replace(/"/g, '&quot;')}" oninput="tempVocabMeanings[${idx}].example = this.value" placeholder="輸入英文例句..." class="w-full px-3 py-2 rounded-xl bg-canvas hairline text-xs" /></div>
-          <div><label class="block text-[10.5px] font-bold text-muted mb-0.5">造句中文翻譯 #${idx + 1}</label><input type="text" id="vocabExZh_${idx}" value="${String(item.exampleZh || '').replace(/"/g, '&quot;')}" oninput="tempVocabMeanings[${idx}].exampleZh = this.value" placeholder="例句翻譯..." class="w-full px-3 py-2 rounded-xl bg-canvas hairline text-xs text-muted" /></div>
+          <div><label class="block text-[10.5px] font-bold text-muted mb-0.5">英文造句 #${idx + 1}</label><input type="text" id="vocabEx_${idx}" value="${String(item.example || '').replace(/"/g, '&quot;')}" oninput="tempVocabMeanings[${idx}].example = this.value" placeholder="輸入英文例句..." class="w-full min-w-0 px-3 py-2 rounded-xl bg-canvas hairline text-xs" /></div>
+          <div><label class="block text-[10.5px] font-bold text-muted mb-0.5">造句中文翻譯 #${idx + 1}</label><input type="text" id="vocabExZh_${idx}" value="${String(item.exampleZh || '').replace(/"/g, '&quot;')}" oninput="tempVocabMeanings[${idx}].exampleZh = this.value" placeholder="例句翻譯..." class="w-full min-w-0 px-3 py-2 rounded-xl bg-canvas hairline text-xs text-muted" /></div>
         </div>
       `).join('');
       if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -4431,12 +4549,12 @@ ${targetHint}
       const word = (document.getElementById('vocabWordInput')?.value || '').trim();
       if (!word) { showToast('請先輸入英文單字'); return; }
       const btn = document.getElementById('addAiMeaningSlotBtn');
-      if (btn) { btn.disabled = true; btn.textContent = '✨ AI 正在生成另一種詞性與造句...'; }
+      if (btn) { btn.disabled = true; btn.textContent = '✨ AI 正在生成另一種詞性...'; }
       try {
         const existingPos = tempVocabMeanings.map(m => m.pos).filter(Boolean);
         const generated = await autoGenerateMultipleWordDetails(word, existingPos, '');
         if (generated && generated.length > 0) { tempVocabMeanings.push(generated[0]); renderVocabMeaningSlotsHtml(); showToast(`已用 AI 新增「${generated[0].pos || '新詞性'}」解釋與造句！`); }
-      } finally { if (btn) { btn.disabled = false; btn.textContent = '+ ✨ AI 自動新增另一種詞性解釋與造句'; } }
+      } finally { if (btn) { btn.disabled = false; btn.textContent = '+ ✨ AI 自動新增另一種詞性解釋'; } }
     }
 
     async function runSingleVocabMeaningAi(idx) {
@@ -4471,20 +4589,20 @@ ${targetHint}
       const topics = privateVault.customLists.wordTopics || ['生活會話'];
       tempGenericPhotos = existing?.photos ? [...existing.photos] : [];
       tempVocabMeanings = existing ? JSON.parse(JSON.stringify(getVocabMeaningsList(existing))) : [{ pos: '', meaning: '', example: '', exampleZh: '' }];
-      openBottomSheet(existing ? '編輯單字與多組解釋造句' : '新增今日單字（支援一字多義＋AI 多詞性生成）', `
+      openBottomSheet(existing ? '編輯單字與多組解釋造句' : '新增今日單字（支援一字多義）', `
         <form onsubmit="submitVocabForm(event, '${editId}')" class="space-y-3.5">
-          <div class="flex gap-2">
-            <input type="text" id="vocabWordInput" name="word" required value="${existing ? existing.word : ''}" oninput="handleVocabWordInput(this.value)" placeholder="輸入英文單字..." class="flex-1 px-4 py-3 rounded-2xl bg-white hairline text-base font-black" />
-            <button type="button" id="aiWordBtn" onclick="runVocabAiFill()" class="px-3.5 py-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0">✨ AI 多義生成</button>
+          <div class="flex items-center gap-2 w-full">
+            <input type="text" id="vocabWordInput" name="word" required value="${existing ? existing.word : ''}" oninput="handleVocabWordInput(this.value)" placeholder="輸入英文單字..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-white hairline text-sm sm:text-base font-black" />
+            <button type="button" id="aiWordBtn" onclick="runVocabAiFill()" class="px-3 py-2.5 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0 whitespace-nowrap">✨ AI 生成</button>
           </div>
           <div id="vocabMeaningsEditorList" class="space-y-2.5"></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" id="addAiMeaningSlotBtn" onclick="addVocabMeaningSlotWithAi()" class="w-full py-2.5 px-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">+ ✨ AI 自動新增另一種詞性解釋與造句</button>
+            <button type="button" id="addAiMeaningSlotBtn" onclick="addVocabMeaningSlotWithAi()" class="w-full py-2.5 px-3 rounded-2xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold hover:bg-lagoonDark hover:text-white transition">+ ✨ AI 自動新增另一種詞性解釋</button>
             <button type="button" onclick="addVocabMeaningSlot()" class="w-full py-2.5 px-3 rounded-2xl border border-dashed border-lagoon/50 bg-lagoonSoft/30 text-lagoonDark text-xs font-extrabold hover:bg-lagoonSoft transition">+ 手動新增空白欄位</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-xs font-bold text-muted mb-1">主題分類</label>${renderComboInput({ id: 'vocabTopicInp', name: 'topic', value: existing ? existing.topic : topics[0], placeholder: '分類', options: topics, inputClass: 'w-full pl-3.5 pr-14 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}</div>
-            <div><label class="block text-xs font-bold text-muted mb-1">學習日期</label><input type="date" name="studyDate" value="${existing ? (existing.studyDate || todayStr()) : todayStr()}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
+            <div class="min-w-0"><label class="block text-xs font-bold text-muted mb-1">主題分類</label>${renderComboInput({ id: 'vocabTopicInp', name: 'topic', value: existing ? existing.topic : topics[0], placeholder: '分類', options: topics, inputClass: 'w-full pl-3.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}</div>
+            <div class="min-w-0"><label class="block text-xs font-bold text-muted mb-1">學習日期</label><input type="date" name="studyDate" value="${existing ? (existing.studyDate || todayStr()) : todayStr()}" class="w-full min-w-0 px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
           </div>
           <div><label class="block text-xs font-bold text-muted mb-1">補充筆記 / 同義詞</label><input type="text" name="note" value="${existing?.note || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" /></div>
           <div><label class="block text-xs font-bold text-muted mb-1">課本 / 筆記照片（可多選）</label><input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" /><div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div></div>
@@ -4502,7 +4620,7 @@ ${targetHint}
       try {
         const list = await autoGenerateMultipleWordDetails(word, [], '');
         if (list && list.length > 0) { tempVocabMeanings = list; renderVocabMeaningSlotsHtml(); showToast(`已生成 ${list.length} 組詞性釋義與真實例句！`); }
-      } finally { if (btn) { btn.textContent = '✨ AI 多義生成'; btn.disabled = false; } }
+      } finally { if (btn) { btn.textContent = '✨ AI 生成'; btn.disabled = false; } }
     }
 
     async function submitVocabForm(e, editId = '') {
@@ -4524,7 +4642,8 @@ ${targetHint}
       await persistPrivateVault(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
     }
 
-    let quizScore = 0, quizStreak = 0, quizGameMode = 'choice', quizTopicFilter = 'ALL', flashcardIndex = 0, flashcardFlipped = false, currentQuizWordId = '';
+    let quizScore = 0, quizStreak = 0, quizGameMode = 'choice', quizTopicFilter = 'ALL', quizDateFilter = 'ALL', flashcardIndex = 0, flashcardFlipped = false, currentQuizWordId = '';
+    let itineraryCardTransState = {};
 
     function getPetStageInfo(points) {
       if (points >= 300) return { stage: 5, name: '海島神獸鳳凰', emoji: '🦅', next: 500, desc: '詞彙大師！稱霸宿霧與薄荷島全英語對話' };
@@ -4534,26 +4653,49 @@ ${targetHint}
       return { stage: 1, name: '海島神秘蛋', emoji: '🥚', next: 20, desc: '答題累積積分，孵化你的專屬遊學海島寵！' };
     }
 
+    function pickNextQuizWordId(activePool) {
+      if (!activePool || activePool.length === 0) return '';
+      if (activePool.length === 1) return activePool[0].id;
+      const candidates = activePool.filter(w => w.id !== currentQuizWordId);
+      const list = candidates.length > 0 ? candidates : activePool;
+      return list[Math.floor(Math.random() * list.length)].id;
+    }
+
     function renderVocabQuizGame(container) {
       const allWords = privateVault.vocabList || [];
       if (allWords.length === 0) {
         container.innerHTML = `<div class="app-card p-8 text-center space-y-2"><div class="text-sm font-extrabold text-ink">單字庫目前是空的</div><p class="text-xs text-muted">請先至「每日單字」新增單字，即可開始四選一、拼寫、造句 AI 批改與翻卡測驗！</p></div>`;
         return;
       }
+      const dates = Array.from(new Set(allWords.map(v => v.studyDate).filter(Boolean))).sort().reverse();
       const topics = ['ALL', ...(wrongWordIds.size > 0 ? ['WRONG'] : []), ...Array.from(new Set(allWords.map(v => v.topic).filter(Boolean)))];
-      const pool = quizTopicFilter === 'WRONG' ? allWords.filter(v => wrongWordIds.has(v.id)) : (quizTopicFilter === 'ALL' ? allWords : allWords.filter(v => v.topic === quizTopicFilter));
+      const pool = allWords.filter(v => {
+        if (quizDateFilter !== 'ALL' && v.studyDate !== quizDateFilter) return false;
+        if (quizTopicFilter === 'WRONG') return wrongWordIds.has(v.id);
+        if (quizTopicFilter !== 'ALL' && v.topic !== quizTopicFilter) return false;
+        return true;
+      });
       const activePool = pool.length > 0 ? pool : allWords;
+      if (!currentQuizWordId || !activePool.some(w => w.id === currentQuizWordId)) {
+        currentQuizWordId = activePool[Math.floor(Math.random() * activePool.length)].id;
+      }
       const pet = getPetStageInfo(quizScore);
 
       container.innerHTML = `
         <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <select onchange="quizTopicFilter=this.value; flashcardIndex=0; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink">
-              <option value="ALL" ${quizTopicFilter === 'ALL' ? 'selected' : ''}>全部測驗主題 (${allWords.length})</option>
-              ${wrongWordIds.size > 0 ? `<option value="WRONG" ${quizTopicFilter === 'WRONG' ? 'selected' : ''}>錯題合集 (${wrongWordIds.size})</option>` : ''}
-              ${topics.filter(t => t !== 'ALL' && t !== 'WRONG').map(t => `<option value="${t}" ${quizTopicFilter === t ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
-            <div class="px-3 py-1.5 rounded-full bg-lagoonSoft text-lagoonDark text-xs font-extrabold shrink-0">${pet.emoji} ×${pet.stage} · ${quizScore}分 · ${quizStreak}連勝🔥</div>
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="grid grid-cols-2 gap-1.5 flex-1 min-w-0">
+              <select onchange="quizTopicFilter=this.value; flashcardIndex=0; currentQuizWordId=''; renderMainWorkspace(); lucide.createIcons();" class="w-full min-w-0 px-2.5 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink truncate">
+                <option value="ALL" ${quizTopicFilter === 'ALL' ? 'selected' : ''}>全部主題 (${allWords.length})</option>
+                ${wrongWordIds.size > 0 ? `<option value="WRONG" ${quizTopicFilter === 'WRONG' ? 'selected' : ''}>錯題合集 (${wrongWordIds.size})</option>` : ''}
+                ${topics.filter(t => t !== 'ALL' && t !== 'WRONG').map(t => `<option value="${t}" ${quizTopicFilter === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+              <select onchange="quizDateFilter=this.value; flashcardIndex=0; currentQuizWordId=''; renderMainWorkspace(); lucide.createIcons();" class="w-full min-w-0 px-2.5 py-2 rounded-xl bg-white hairline text-xs font-extrabold text-ink truncate">
+                <option value="ALL" ${quizDateFilter === 'ALL' ? 'selected' : ''}>全部單字日期</option>
+                ${dates.map(d => `<option value="${d}" ${quizDateFilter === d ? 'selected' : ''}>${d}</option>`).join('')}
+              </select>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-full bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold shrink-0">${pet.emoji} ×${pet.stage} · ${quizScore}分 · ${quizStreak}連勝🔥</div>
           </div>
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             ${[{ id: 'choice', label: '四選一' }, { id: 'spell', label: '拼寫挑戰' }, { id: 'sentence', label: '造句AI批改' }, { id: 'flashcard', label: '翻卡快記' }, { id: 'pet', label: '海島寵' }].map(m => `
@@ -4600,8 +4742,7 @@ ${targetHint}
         return;
       }
 
-      const target = activePool[Math.floor(Math.random() * activePool.length)];
-      currentQuizWordId = target.id;
+      const target = activePool.find(w => w.id === currentQuizWordId) || activePool[0];
       const targetMeaningsSummary = getVocabMeaningsList(target).map(m => `${m.pos ? m.pos + ' ' : ''}${m.meaning}`).join(' ｜ ');
 
       if (quizGameMode === 'spell') {
@@ -4610,8 +4751,8 @@ ${targetHint}
             <div class="flex items-center justify-between"><span class="text-xs font-bold text-muted">看中文拼出英文單字</span><button onclick="speakEnglish('${target.word.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-lagoonSoft text-lagoonDark text-xs font-bold">聽發音提示</button></div>
             <div class="text-base sm:text-lg font-black text-ink">${targetMeaningsSummary}</div>
             <form onsubmit="checkSpellAnswer(event, '${target.id}')" class="flex gap-2">
-              <input type="text" id="spellInput" required autocomplete="off" placeholder="輸入英文拼字..." class="flex-1 px-4 py-3 rounded-2xl bg-canvas hairline text-sm font-bold" />
-              <button type="submit" class="px-5 py-3 rounded-2xl bg-lagoonDark text-white text-xs font-bold">送出</button>
+              <input type="text" id="spellInput" required autocomplete="off" placeholder="輸入英文拼字..." class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-canvas hairline text-sm font-bold" />
+              <button type="submit" class="px-5 py-3 rounded-2xl bg-lagoonDark text-white text-xs font-bold shrink-0">送出</button>
             </form>
             <div id="spellFeedback" class="text-xs font-bold"></div>
           </div>
@@ -4623,8 +4764,8 @@ ${targetHint}
         stage.innerHTML = `
           <div class="app-card p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-xs font-extrabold text-lagoonDark">指定單字嚴謹造句批改（檢查目標單字詞性、全句拼字、文法時態與標點符號）</div>
-              <button type="button" onclick="renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg bg-canvas hairline text-[11px] font-bold text-muted shrink-0">換一題</button>
+              <div class="text-xs font-extrabold text-lagoonDark">指定單字嚴謹造句批改（題目已鎖定，不會自動跳題）</div>
+              <button type="button" onclick="currentQuizWordId = pickNextQuizWordId(${JSON.stringify(activePool.map(w => ({ id: w.id })))}); renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg bg-canvas hairline text-[11px] font-bold text-muted shrink-0">換一題</button>
             </div>
             <div class="p-3 rounded-2xl bg-canvas/80 space-y-1">
               <div class="flex items-center gap-2"><span class="text-xl font-black text-ink">${target.word}</span><button type="button" onclick="speakEnglish('${target.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-white hairline text-lagoonDark"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button></div>
@@ -4644,7 +4785,7 @@ ${targetHint}
       const options = [target, ...distractors].sort(() => Math.random() - 0.5);
       stage.innerHTML = `
         <div class="app-card p-5 space-y-4">
-          <div class="flex items-center justify-between"><span class="text-xs font-bold text-muted">#${target.topic || '單字測驗'}</span><button onclick="speakEnglish('${target.word.replace(/'/g, "\\'")}')" class="p-1.5 rounded-full bg-canvas text-lagoonDark"><i data-lucide="volume-2" class="w-4 h-4"></i></button></div>
+          <div class="flex items-center justify-between"><span class="text-xs font-bold text-muted">#${target.topic || '單字測驗'}${target.studyDate ? ` · ${target.studyDate}` : ''}</span><button onclick="speakEnglish('${target.word.replace(/'/g, "\\'")}')" class="p-1.5 rounded-full bg-canvas text-lagoonDark"><i data-lucide="volume-2" class="w-4 h-4"></i></button></div>
           <div class="text-2xl font-black text-ink text-center py-2">${target.word}</div>
           <div class="grid grid-cols-1 gap-2">
             ${options.map(opt => {
@@ -4657,8 +4798,15 @@ ${targetHint}
     }
 
     function checkChoiceAnswer(chosenId, targetId) {
-      if (chosenId === targetId) { quizScore += 10; quizStreak += 1; wrongWordIds.delete(targetId); showToast('答對了！+10 分'); }
-      else { quizStreak = 0; wrongWordIds.add(targetId); const t = privateVault.vocabList.find(v => v.id === targetId); showToast(`答錯了！正解：${t?.meaning || ''}`); }
+      if (chosenId === targetId) {
+        quizScore += 10; quizStreak += 1; wrongWordIds.delete(targetId); showToast('答對了！+10 分');
+        currentQuizWordId = '';
+      } else {
+        quizStreak = 0; wrongWordIds.add(targetId);
+        const t = privateVault.vocabList.find(v => v.id === targetId);
+        showToast(`答錯了！正解：${t?.meaning || ''}`);
+        currentQuizWordId = '';
+      }
       renderMainWorkspace(); lucide.createIcons();
     }
 
@@ -4669,7 +4817,7 @@ ${targetHint}
       const fb = document.getElementById('spellFeedback');
       if (ans === target.word.toLowerCase()) {
         quizScore += 15; quizStreak += 1; wrongWordIds.delete(targetId); fb.className = 'text-xs font-bold text-emerald-700'; fb.textContent = `完全正確！${target.word} (+15 分)`;
-        setTimeout(() => { renderMainWorkspace(); lucide.createIcons(); }, 900);
+        setTimeout(() => { currentQuizWordId = ''; renderMainWorkspace(); lucide.createIcons(); }, 900);
       } else {
         quizStreak = 0; wrongWordIds.add(targetId); fb.className = 'text-xs font-bold text-coralDark'; fb.textContent = `拼錯囉，正確拼法為：${target.word}`;
       }
@@ -4951,20 +5099,28 @@ ${targetHint}
             ` : ''}
           </div>
 
-          <div class="flex items-center justify-between gap-2">
-            <div class="inline-flex p-1 rounded-2xl bg-white hairline">
-              ${[{ id: 'itinerary', label: '每日行程' }, { id: 'expenses', label: '跳島公費' }, { id: 'packing', label: `跳島行李 (${tripPackPct}%)` }].map(st => `
-                <button onclick="travelSubTab='${st.id}'; renderMainWorkspace(); lucide.createIcons();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${travelSubTab === st.id ? 'bg-lagoonDark text-white' : 'text-muted hover:text-ink'}">${st.label}</button>
+          <div class="space-y-2">
+            <div class="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-white hairline w-full">
+              ${[
+                { id: 'itinerary', label: '每日行程' },
+                { id: 'expenses', label: '跳島公費' },
+                { id: 'packing', label: `帶物品 ${tripPackPct}%` },
+                { id: 'translate', label: '多國翻譯' }
+              ].map(st => `
+                <button onclick="travelSubTab='${st.id}'; renderMainWorkspace(); lucide.createIcons();"
+                  class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-extrabold text-center truncate transition ${travelSubTab === st.id ? 'bg-lagoonDark text-white shadow-2xs' : 'text-muted hover:text-ink'}">${st.label}</button>
               `).join('')}
             </div>
-            ${canEdit ? (
-              travelSubTab === 'itinerary' ? `<button onclick="openTripItineraryFormSheet('${trip.id}')" class="px-3 py-1.5 rounded-xl bg-lagoonDark text-white text-xs font-extrabold">+ 行程</button>`
-              : travelSubTab === 'expenses' ? `<button onclick="openTripExpenseFormSheet('${trip.id}')" class="px-3 py-1.5 rounded-xl bg-coral text-white text-xs font-extrabold">+ 記帳</button>`
-              : `<button onclick="openTripPackingFormSheet('${trip.id}')" class="px-3 py-1.5 rounded-xl bg-ink text-white text-xs font-extrabold">+ 行李</button>`
-            ) : ''}
+            ${(canEdit && travelSubTab !== 'translate') ? `
+              <div class="flex justify-end">
+                ${travelSubTab === 'itinerary' ? `<button onclick="openTripItineraryFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-lagoonDark text-white text-xs font-extrabold">+ 新增每日行程</button>`
+                : travelSubTab === 'expenses' ? `<button onclick="openTripExpenseFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-coral text-white text-xs font-extrabold">+ 新增跳島公費</button>`
+                : `<button onclick="openTripPackingFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-ink text-white text-xs font-extrabold">+ 新增帶物品</button>`}
+              </div>
+            ` : ''}
           </div>
 
-          ${travelSubTab === 'itinerary' ? `
+          ${travelSubTab === 'translate' ? `<div id="tripTranslateContainer"></div>` : travelSubTab === 'itinerary' ? `
             <div class="space-y-2.5">
               ${(trip.itinerary || []).map(it => {
                 const placesList = (Array.isArray(it.placesList) && it.placesList.length > 0)
@@ -5006,6 +5162,39 @@ ${targetHint}
                     ${canEdit ? `<div class="flex items-center gap-1 shrink-0"><button onclick="openTripItineraryFormSheet('${trip.id}', '${it.id}')" class="p-1.5 rounded-lg bg-canvas text-ink"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button><button onclick="deleteTripItinerary('${trip.id}', '${it.id}')" class="p-1.5 rounded-lg bg-canvas text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>` : ''}
                   </div>
                   ${(it.photos && it.photos.length > 0) ? `<div class="flex items-center gap-2 overflow-x-auto no-scrollbar">${it.photos.map((src, idx) => `<img src="${src}" onclick="openImageLightbox('trip_itin', '${trip.id}|${it.id}', ${idx})" class="w-14 h-14 rounded-xl object-cover hairline cursor-pointer shrink-0" />`).join('')}</div>` : ''}
+                  ${(() => {
+                    const st = itineraryCardTransState[it.id] || { lang: 'en', translated: '', loading: false };
+                    return `
+                      <div class="pt-2 border-t border-black/5 space-y-2">
+                        <div class="flex items-center justify-between gap-1.5">
+                          <span class="text-[11px] font-extrabold text-lagoonDark shrink-0">🌏 行程各國翻譯</span>
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <select onchange="itineraryCardTransState['${it.id}'] = { ...(itineraryCardTransState['${it.id}'] || {}), lang: this.value }; translateItineraryCard('${trip.id}', '${it.id}');"
+                              class="px-2 py-1 rounded-xl bg-canvas hairline text-[11px] font-extrabold text-ink min-w-0">
+                              ${MULTI_LANG_OPTIONS.map(l => `<option value="${l.code}" ${st.lang === l.code ? 'selected' : ''}>${l.short}</option>`).join('')}
+                            </select>
+                            <button type="button" onclick="translateItineraryCard('${trip.id}', '${it.id}')" ${st.loading ? 'disabled' : ''}
+                              class="px-2.5 py-1 rounded-xl bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold shrink-0 whitespace-nowrap">
+                              ${st.loading ? '翻譯中...' : '翻譯此行程'}
+                            </button>
+                          </div>
+                        </div>
+                        ${st.translated ? `
+                          <div class="p-2.5 rounded-xl bg-lagoonSoft/55 border border-lagoon/25 space-y-1.5 fade-in">
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="text-[10.5px] font-extrabold text-lagoonDark">${getLangMeta(st.lang).label}</span>
+                              <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="speakTextInLang(itineraryCardTransState['${it.id}'].translated, '${st.lang}')" class="p-1 rounded-lg bg-white hairline text-lagoonDark" title="播放發音"><i data-lucide="volume-2" class="w-3 h-3"></i></button>
+                                <button type="button" onclick="openBigTranslateCard(itineraryCardTransState['${it.id}'].translated, '${(it.place || '').replace(/'/g, "\\'")}', '${st.lang}')" class="p-1 rounded-lg bg-white hairline text-ink" title="大字展示"><i data-lucide="maximize-2" class="w-3 h-3"></i></button>
+                                <button type="button" onclick="delete itineraryCardTransState['${it.id}']; renderMainWorkspace(); lucide.createIcons();" class="px-1.5 py-0.5 rounded-lg bg-white hairline text-[10px] font-bold text-muted">收起</button>
+                              </div>
+                            </div>
+                            <div class="text-xs font-bold text-ink leading-relaxed whitespace-pre-line break-words">${st.translated}</div>
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  })()}
                 </div>
               `;
               }).join('')}
@@ -5032,24 +5221,39 @@ ${targetHint}
               }).join('')}
             </div>
           ` : `
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              ${tripPacking.map(pk => {
-                const cKey = `${trip.id}_${pk.id}`;
-                const done = !!tripPackChecks[cKey];
-                return `
-                  <div class="app-card px-3.5 py-2.5 flex items-center justify-between gap-2 ${done ? 'opacity-65' : ''}">
-                    <label class="flex items-center gap-2.5 flex-1 cursor-pointer">
-                      <input type="checkbox" ${done ? 'checked' : ''} onchange="const m=getDeviceTripPackingChecks(); m['${cKey}']=this.checked; setDeviceTripPackingChecks(m); renderMainWorkspace(); lucide.createIcons();" class="w-4 h-4 rounded accent-[#6A8FA3]" />
-                      <div><div class="text-xs font-extrabold text-ink ${done ? 'line-through text-muted' : ''}">${pk.nameZh || pk.nameEn} ×${pk.qty || 1}</div>${pk.nameEn && pk.nameZh ? `<div class="text-[10.5px] text-muted">${pk.nameEn}</div>` : ''}</div>
-                    </label>
-                    ${canEdit ? `<button onclick="deleteTripPackingItem('${trip.id}', '${pk.id}')" class="p-1 text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
-                  </div>
-                `;
-              }).join('')}
+            <div class="space-y-2.5">
+              <div class="app-card p-3 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-extrabold text-ink">🧳 跳島攜帶物品清單</span>
+                  <span class="font-mono font-extrabold text-lagoonDark">${tripCheckedCount} / ${tripPacking.length} (${tripPackPct}%)</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-canvas overflow-hidden">
+                  <div class="h-full rounded-full pack-bar-gradient transition-all duration-300" style="width:${tripPackPct}%"></div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${tripPacking.map(pk => {
+                  const cKey = `${trip.id}_${pk.id}`;
+                  const done = !!tripPackChecks[cKey];
+                  return `
+                    <div class="app-card px-3.5 py-2.5 flex items-center justify-between gap-2 ${done ? 'opacity-65' : ''}">
+                      <label class="flex items-center gap-2.5 flex-1 cursor-pointer">
+                        <input type="checkbox" ${done ? 'checked' : ''} onchange="const m=getDeviceTripPackingChecks(); m['${cKey}']=this.checked; setDeviceTripPackingChecks(m); renderMainWorkspace(); lucide.createIcons();" class="w-4 h-4 rounded accent-[#6A8FA3]" />
+                        <div><div class="text-xs font-extrabold text-ink ${done ? 'line-through text-muted' : ''}">${pk.nameZh || pk.nameEn} ×${pk.qty || 1}</div>${pk.nameEn && pk.nameZh ? `<div class="text-[10.5px] text-muted">${pk.nameEn}</div>` : ''}</div>
+                      </label>
+                      ${canEdit ? `<button onclick="deleteTripPackingItem('${trip.id}', '${pk.id}')" class="p-1 text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
             </div>
           `}
         </div>
       `;
+      if (travelSubTab === 'translate') {
+        const tBox = document.getElementById('tripTranslateContainer');
+        if (tBox) renderMultiLangTranslatorSubView(tBox, { showSaveVocab: false, showPhrasebook: true });
+      }
     }
 
     function submitTripPasscodeUnlock(e, tripId) {
@@ -5065,6 +5269,66 @@ ${targetHint}
       } else {
         showToast('密碼錯誤，請向主辦人確認行程密碼');
       }
+    }
+
+    async function translateItineraryCard(tripId, itId) {
+      const trip = tripsMap[tripId];
+      const it = (trip?.itinerary || []).find(i => i.id === itId);
+      if (!it) return;
+      const curState = itineraryCardTransState[itId] || { lang: 'en', translated: '', loading: false };
+      const targetLang = curState.lang || 'en';
+      const toMeta = getLangMeta(targetLang);
+
+      const parts = [];
+      if (it.place) parts.push(`行程：${it.place}`);
+      if (it.note) parts.push(`備註：${it.note}`);
+      if (it.breakfast) parts.push(`早餐：${it.breakfast}`);
+      if (it.lunch) parts.push(`午餐：${it.lunch}`);
+      if (it.dinner) parts.push(`晚餐：${it.dinner}`);
+      if (it.hotelName) parts.push(`住宿：${it.hotelName}`);
+      const sourceText = parts.join('\n').trim();
+      if (!sourceText) return;
+
+      itineraryCardTransState[itId] = { lang: targetLang, translated: curState.translated || '', loading: true };
+      renderMainWorkspace();
+      lucide.createIcons();
+
+      const geminiKey = (privateVault?.settings?.geminiApiKey || '').trim();
+      try {
+        if (geminiKey) {
+          const prompt = `請將以下旅遊行程內容自然地翻譯成「${toMeta.label}」，保留換行格式，只輸出翻譯結果本身：\n${sourceText}`;
+          const gRes = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, 7500, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            const ans = (gData?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+            if (ans) {
+              itineraryCardTransState[itId] = { lang: targetLang, translated: ans, loading: false };
+              renderMainWorkspace();
+              lucide.createIcons();
+              return;
+            }
+          }
+        }
+
+        const apiUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(sourceText.slice(0, 450))}&langpair=zh-TW|${encodeURIComponent(toMeta.api)}`;
+        const res = await fetchWithTimeout(apiUrl, 6000);
+        if (res.ok) {
+          const data = await res.json();
+          const ans = (data?.responseData?.translatedText || '').trim();
+          itineraryCardTransState[itId] = { lang: targetLang, translated: ans || sourceText, loading: false };
+        } else {
+          itineraryCardTransState[itId] = { lang: targetLang, translated: '', loading: false };
+          showToast('翻譯連線失敗，請稍後再試');
+        }
+      } catch {
+        itineraryCardTransState[itId] = { lang: targetLang, translated: '', loading: false };
+        showToast('翻譯逾時，請再試一次');
+      }
+      renderMainWorkspace();
+      lucide.createIcons();
     }
 
     function openCreateTripSheet() {
@@ -5106,16 +5370,16 @@ ${targetHint}
       if (!trip) return;
       openBottomSheet('編輯行程標題、日期與密碼', `
         <form onsubmit="submitEditTripMeta(event, '${tripId}')" class="space-y-3.5">
-          <div><label class="block text-xs font-bold text-muted mb-1">行程標題 *</label><input type="text" name="title" required value="${trip.title}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-muted mb-1">行程標題 *</label><input type="text" name="title" required value="${String(trip.title || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
           <div class="grid grid-cols-3 gap-2">
-            <div><label class="block text-xs font-bold text-muted mb-1">目的地</label><input type="text" name="region" value="${trip.region || ''}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
+            <div><label class="block text-xs font-bold text-muted mb-1">目的地</label><input type="text" name="region" value="${String(trip.region || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">出發日</label><input type="date" name="startDate" value="${trip.startDate}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">回程日</label><input type="date" name="endDate" value="${trip.endDate}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
           </div>
           <div class="p-3.5 rounded-2xl bg-lagoonSoft/55 border border-lagoon/25 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <label class="text-xs font-extrabold text-lagoonDark flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5"></i> 分享瀏覽密碼（留空則免密碼）</label>
-              <input type="text" name="passcode" value="${trip.passcode || ''}" placeholder="留空免密碼" class="w-28 px-3 py-1.5 rounded-xl bg-white hairline text-center text-xs font-mono font-black text-ink" />
+              <input type="text" name="passcode" value="${String(trip.passcode || '').replace(/"/g, '&quot;')}" placeholder="留空免密碼" class="w-28 px-3 py-1.5 rounded-xl bg-white hairline text-center text-xs font-mono font-black text-ink" />
             </div>
             <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink">
               <input type="checkbox" name="editableByGuests" ${trip.editableByGuests ? 'checked' : ''} class="rounded accent-[#6A8FA3]" />
@@ -5137,14 +5401,12 @@ ${targetHint}
       const fd = new FormData(e.target);
       const newTitle = (fd.get('title') || '').trim();
       if (!newTitle) { showToast('請輸入行程標題'); return; }
-
       trip.title = newTitle;
       trip.region = (fd.get('region') || '').trim();
       trip.startDate = fd.get('startDate') || trip.startDate;
       trip.endDate = fd.get('endDate') || trip.endDate;
       trip.passcode = (fd.get('passcode') || '').trim();
       trip.editableByGuests = !!fd.get('editableByGuests');
-
       await persistTrip(trip);
       closeBottomSheet();
       renderMainWorkspace();
@@ -5170,9 +5432,9 @@ ${targetHint}
     async function openShareTripSheet(tripId) {
       const trip = tripsMap[tripId];
       if (!trip) return;
+      applyGlobalCloudCredsToVault(privateVault);
       const token = privateVault?.settings?.githubToken;
       let shareUrl = `${window.location.origin}${window.location.pathname}`;
-
       if (token) {
         try {
           if (!trip.gistId) {
@@ -5195,18 +5457,14 @@ ${targetHint}
           }
         } catch {}
       }
-
-      if (trip.gistId) {
-        shareUrl += `?trip=${encodeURIComponent(trip.gistId)}`;
-      }
-
+      if (trip.gistId) shareUrl += `?trip=${encodeURIComponent(trip.gistId)}`;
       openBottomSheet('分享單次跳島行程', `
         <div class="space-y-3.5">
           <p class="text-xs text-muted leading-relaxed">同行夥伴打開此連結後，將進入<strong>單次跳島隔離模式</strong>（僅能檢視${trip.editableByGuests ? '與共同編輯' : ''}此行程，無法看到您的私人課表、單字與記帳本）。</p>
           ${trip.passcode ? `<div class="p-3 rounded-2xl bg-lagoonSoft/60 text-xs font-extrabold text-lagoonDark">🔒 行程密碼：${trip.passcode}（請一併告知同行夥伴）</div>` : ''}
           ${!trip.gistId ? `<div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">⚠️ 尚未在「雲端設定」填入 GitHub Token，因此目前僅產生本機網址；填入 Token 後再點分享即可產生跨手機即時同步連結。</div>` : ''}
           <div class="flex gap-2">
-            <input type="text" readonly value="${shareUrl}" class="flex-1 px-3 py-2.5 rounded-xl bg-white hairline text-xs font-mono" />
+            <input type="text" readonly value="${shareUrl}" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-white hairline text-xs font-mono" />
             <button type="button" onclick="copyTextFallback('${shareUrl}')" class="px-4 py-2.5 rounded-xl bg-lagoonDark text-white text-xs font-bold shrink-0">複製連結</button>
           </div>
         </div>
@@ -5257,7 +5515,7 @@ ${targetHint}
       tempItineraryPlaces = (existing && Array.isArray(existing.placesList) && existing.placesList.length > 0)
         ? JSON.parse(JSON.stringify(existing.placesList))
         : [{ name: existing?.place || '', time: existing?.time || '09:00', url: existing?.placeUrl || '', note: '' }];
-      openBottomSheet(existing ? '編輯跳島行程節點' : '新增跳島行程節點（可建多個地點與飯店連結圖片）', `
+      openBottomSheet(existing ? '編輯跳島行程節點' : '新增跳島行程節點', `
         <form onsubmit="submitTripItineraryForm(event, '${tripId}', '${editId}')" class="space-y-3.5">
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block text-xs font-bold text-muted mb-1">天數</label><input type="text" name="dayLabel" value="${existing?.dayLabel || 'Day 1'}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
@@ -5266,20 +5524,20 @@ ${targetHint}
           </div>
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <label class="text-xs font-extrabold text-ink">行程地點 / 景點清單（可建一個以上）</label>
+              <label class="text-xs font-extrabold text-ink">行程地點 / 景點清單</label>
               <button type="button" onclick="tempItineraryPlaces.push({ name: '', time: '', url: '', note: '' }); renderTempItineraryPlacesEditor();" class="px-2.5 py-1 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold">+ 增加一個地點</button>
             </div>
             <div id="tripPlacesEditorList" class="space-y-2"></div>
           </div>
           <div class="grid grid-cols-3 gap-2">
-            <div><label class="block text-xs font-bold text-muted mb-1">早餐</label><input type="text" name="breakfast" value="${existing?.breakfast || ''}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
-            <div><label class="block text-xs font-bold text-muted mb-1">午餐</label><input type="text" name="lunch" value="${existing?.lunch || ''}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
-            <div><label class="block text-xs font-bold text-muted mb-1">晚餐</label><input type="text" name="dinner" value="${existing?.dinner || ''}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
+            <div><label class="block text-xs font-bold text-muted mb-1">早餐</label><input type="text" name="breakfast" value="${String(existing?.breakfast || '').replace(/"/g, '&quot;')}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
+            <div><label class="block text-xs font-bold text-muted mb-1">午餐</label><input type="text" name="lunch" value="${String(existing?.lunch || '').replace(/"/g, '&quot;')}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
+            <div><label class="block text-xs font-bold text-muted mb-1">晚餐</label><input type="text" name="dinner" value="${String(existing?.dinner || '').replace(/"/g, '&quot;')}" class="w-full px-2.5 py-2 rounded-xl bg-white hairline text-xs" /></div>
           </div>
           <div class="p-3 rounded-2xl bg-coralSoft/45 border border-coral/25 space-y-2">
             <label class="block text-xs font-extrabold text-coralDark">🏨 當晚住宿飯店（支援連結與多張照片）</label>
             <input type="text" name="hotelName" value="${String(existing?.hotelName || '').replace(/"/g, '&quot;')}" placeholder="飯店名稱（如：Henann Resort）" class="w-full px-3.5 py-2.5 rounded-xl bg-white hairline text-xs font-bold" />
-            <input type="text" name="hotelUrl" value="${String(existing?.hotelUrl || '').replace(/"/g, '&quot;')}" placeholder="飯店訂房網址或 Google Maps 連結（選填）" class="w-full px-3.5 py-2.5 rounded-xl bg-white hairline text-xs" />
+            <input type="text" name="hotelUrl" value="${String(existing?.hotelUrl || '').replace(/"/g, '&quot;')}" placeholder="飯店訂房網址或 Google Maps 連結（選填）" class="w-full px-3.5 py-2 rounded-xl bg-white hairline text-xs" />
             <div>
               <label class="block text-[11px] font-bold text-muted mb-1">飯店房型 / 憑證照片（可多選）</label>
               <input type="file" accept="image/*" multiple onchange="handleTripHotelPhotoUpload(this)" class="w-full text-xs text-muted" />
@@ -5344,14 +5602,14 @@ ${targetHint}
       const existing = editId ? (trip?.expenses || []).find(i => i.id === editId) : null;
       openBottomSheet(existing ? '編輯跳島公費' : '新增跳島公費', `
         <form onsubmit="submitTripExpenseForm(event, '${tripId}', '${editId}')" class="space-y-3.5">
-          <div><label class="block text-xs font-bold text-muted mb-1">支出項目 *</label><input type="text" name="title" required value="${existing?.title || ''}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-muted mb-1">支出項目 *</label><input type="text" name="title" required value="${String(existing?.title || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block text-xs font-bold text-muted mb-1">總金額 (PHP) *</label><input type="number" step="0.01" name="amountPhp" required value="${existing?.amountPhp || ''}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-black" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">平分人數</label><input type="number" name="splitCount" min="1" value="${existing?.splitCount || 2}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
-            <div><label class="block text-xs font-bold text-muted mb-1">先付墊款人</label><input type="text" name="paidBy" value="${existing?.paidBy || activeUserName}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
+            <div><label class="block text-xs font-bold text-muted mb-1">先付墊款人</label><input type="text" name="paidBy" value="${String(existing?.paidBy || activeUserName).replace(/"/g, '&quot;')}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
           </div>
           <div><label class="block text-xs font-bold text-muted mb-1">日期</label><input type="date" name="date" value="${existing?.date || trip.startDate}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
-          <div><label class="block text-xs font-bold text-muted mb-1">備註</label><input type="text" name="note" value="${existing?.note || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" /></div>
+          <div><label class="block text-xs font-bold text-muted mb-1">備註</label><input type="text" name="note" value="${String(existing?.note || '').replace(/"/g, '&quot;')}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" /></div>
           <button type="submit" class="w-full py-3.5 rounded-2xl bg-coral text-white text-sm font-bold">儲存跳島公費</button>
         </form>
       `, 'Trip Expense');
@@ -5389,11 +5647,11 @@ ${targetHint}
     }
 
     function openTripPackingFormSheet(tripId) {
-      openBottomSheet('新增跳島專屬行李', `
+      openBottomSheet('新增跳島專屬帶物品', `
         <form onsubmit="submitTripPackingForm(event, '${tripId}')" class="space-y-3.5">
-          <div><label class="block text-xs font-bold text-muted mb-1">物品名稱 *</label><input type="text" name="nameZh" required placeholder="例如：GoPro 防水殼 / 暈船藥" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-muted mb-1">物品名稱 *</label>${renderComboInput({ id: 'tripPackNameInp', name: 'nameZh', required: true, value: '', placeholder: '選擇常見跳島物品或自行輸入...', options: ['泳衣與長袖水母衣', '溯溪防滑膠鞋', '潛水面鏡與呼吸管', '手機防水袋與掛繩', '海洋友善防曬乳', '暈船藥（搭船前30分吃）', '快乾沙灘浴巾', 'GoPro / 運動相機與防水殼', '船艙冷氣薄外套', '小鈔披索與證件影本'], inputClass: 'w-full pl-4 pr-14 py-3 rounded-2xl bg-white hairline text-sm font-bold' })}</div>
           <div><label class="block text-xs font-bold text-muted mb-1">數量</label><input type="number" name="qty" value="1" min="1" class="w-full px-4 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
-          <button type="submit" class="w-full py-3.5 rounded-2xl bg-ink text-white text-sm font-bold">加入跳島行李</button>
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-ink text-white text-sm font-bold">加入跳島帶物品</button>
         </form>
       `, 'Trip Packing');
     }
@@ -5413,6 +5671,7 @@ ${targetHint}
     }
 
     function renderSyncSettingsWorkspace(container) {
+      applyGlobalCloudCredsToVault(privateVault);
       const s = privateVault.settings || {};
       const effRate = getEffectivePhpToTwdRate();
       const hasCloudCreds = !!(s.githubToken && s.privateGistId);
@@ -5458,6 +5717,7 @@ ${targetHint}
     }
 
     function copyCloudSyncBundleCode() {
+      applyGlobalCloudCredsToVault(privateVault);
       const s = privateVault?.settings || {};
       if (!s.githubToken || !s.privateGistId) { showToast('請先填好 GitHub Token 與 Gist ID'); return; }
       const bundle = 'PHILSYNC:' + btoa(unescape(encodeURIComponent(JSON.stringify({ t: s.githubToken, g: s.privateGistId, k: s.geminiApiKey || '' }))));
@@ -5476,8 +5736,10 @@ ${targetHint}
         privateVault.settings.githubToken = decoded.t || '';
         privateVault.settings.privateGistId = decoded.g || '';
         if (decoded.k) privateVault.settings.geminiApiKey = decoded.k;
+        saveGlobalCloudCreds(privateVault.settings);
         await persistPrivateVault();
         await smartSyncPrivateVault(false);
+        startFastMultiUserCloudPolling();
         renderAppShell();
         lucide.createIcons();
       } catch {
@@ -5495,6 +5757,7 @@ ${targetHint}
       const geminiApiKey = fd.get('geminiApiKey').trim();
 
       privateVault.settings = { ...privateVault.settings, usdToTwd, usdToPhp, phpToTwd: usdToTwd / usdToPhp, githubToken, privateGistId, geminiApiKey };
+      saveGlobalCloudCreds(privateVault.settings);
 
       if (githubToken && !privateGistId) {
         try {
@@ -5502,7 +5765,11 @@ ${targetHint}
             method: 'POST', headers: { 'Authorization': `token ${githubToken}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ description: 'PhilStudy Private Cloud Vault', public: false, files: { [getCloudVaultFilename()]: { content: JSON.stringify(sanitizeVaultForCloudSync(privateVault)) } } })
           });
-          if (res.ok) { const created = await res.json(); privateVault.settings.privateGistId = created.id; }
+          if (res.ok) {
+            const created = await res.json();
+            privateVault.settings.privateGistId = created.id;
+            saveGlobalCloudCreds(privateVault.settings);
+          }
         } catch {}
       }
 
@@ -5537,7 +5804,7 @@ ${targetHint}
             `).join('')}
           </div>
           <form onsubmit="addCategoryMemoryItem(event, '${listKey}')" class="flex gap-2 pt-2 border-t border-black/5">
-            <input type="text" required placeholder="輸入新分類名稱..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
+            <input type="text" required placeholder="輸入新分類名稱..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" />
             <button type="submit" class="px-4 py-2.5 rounded-2xl bg-lagoonDark text-white text-xs font-bold shrink-0">+ 新增</button>
           </form>
         </div>
@@ -5694,7 +5961,7 @@ ${targetHint}
       return copy;
     }
 
-    async function compressSingleImage(file, maxDim = 1600, quality = 0.82) {
+    async function compressSingleImage(file, maxDim = 1440, quality = 0.78) {
       return await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -5711,6 +5978,13 @@ ${targetHint}
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, 0, 0, w, h);
+            try {
+              const webp = canvas.toDataURL('image/webp', quality);
+              if (webp && webp.startsWith('data:image/webp')) {
+                resolve(webp);
+                return;
+              }
+            } catch {}
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = () => resolve(ev.target.result);
@@ -5729,6 +6003,7 @@ ${targetHint}
     async function persistPrivateVault() {
       if (!privateVault) return;
       privateVault.updatedAt = new Date().toISOString();
+      applyGlobalCloudCredsToVault(privateVault);
       await LocalDB.set(getVaultStorageKey(), privateVault);
       if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
         smartSyncPrivateVault(true).catch(() => {});
@@ -5740,6 +6015,7 @@ ${targetHint}
       tripObj.updatedAt = new Date().toISOString();
       tripsMap[tripObj.id] = tripObj;
       await LocalDB.set('trips_map', tripsMap);
+      applyGlobalCloudCredsToVault(privateVault);
       const token = privateVault?.settings?.githubToken;
       if (token && tripObj.gistId) {
         try {
@@ -5758,6 +6034,7 @@ ${targetHint}
         if (!silent) showToast('已重新整理最新跳島行程');
         return;
       }
+      applyGlobalCloudCredsToVault(privateVault);
       if (!privateVault?.settings?.githubToken || !privateVault?.settings?.privateGistId) {
         if (!silent) showToast('請先至「雲端設定」貼上同步設定碼或填入 Token 與 Gist ID');
         return;
@@ -5766,6 +6043,7 @@ ${targetHint}
     }
 
     async function smartSyncPrivateVault(silent = false) {
+      applyGlobalCloudCredsToVault(privateVault);
       const token = privateVault?.settings?.githubToken;
       const gistId = privateVault?.settings?.privateGistId;
       if (!token || !gistId) return;
@@ -5980,7 +6258,7 @@ ${targetHint}
         if (!silent) showToast('雲端同步完成！');
       } catch (err) {
         updateSyncBadge('error', '離線');
-        if (!silent) showToast('同步失敗（可能網路不穩或單檔照片過多），已先儲存於本機');
+        if (!silent) showToast('同步失敗（請確認網路或雲端設定），已先儲存於本機');
       } finally {
         cloudSyncInFlight = false;
         if (pendingCloudSyncRequested) {
@@ -5995,7 +6273,8 @@ ${targetHint}
       cloudPollTimer = setInterval(() => {
         if (document.hidden || isGuestIsolatedSession) return;
         smartSyncPrivateVault(true).then(() => {
-          if (document.getElementById('bottomSheet')?.classList.contains('hidden')) {
+          const isQuizActive = activeBottomTab === 'study' && activeStudySub === 'quiz';
+          if (!isQuizActive && document.getElementById('bottomSheet')?.classList.contains('hidden')) {
             renderMainWorkspace();
             if (typeof lucide !== 'undefined') lucide.createIcons();
           }
@@ -6052,19 +6331,34 @@ ${targetHint}
     }
 
     function openBottomSheet(title, bodyHtml, subtitle = 'WORKSPACE') {
-      document.getElementById('sheetTitle').textContent = title;
-      document.getElementById('sheetSubtitle').textContent = subtitle;
-      document.getElementById('sheetBody').innerHTML = bodyHtml;
-      const bd = document.getElementById('sheetBackdrop'), sh = document.getElementById('bottomSheet');
-      bd.classList.remove('hidden'); sh.classList.remove('hidden');
-      requestAnimationFrame(() => { bd.classList.remove('opacity-0'); sh.classList.remove('translate-y-full'); });
+      const titleEl = document.getElementById('sheetTitle');
+      const subEl = document.getElementById('sheetSubtitle');
+      const bodyEl = document.getElementById('sheetBody');
+      const bd = document.getElementById('sheetBackdrop');
+      const sh = document.getElementById('bottomSheet');
+      if (!titleEl || !subEl || !bodyEl || !bd || !sh) return;
+      titleEl.textContent = title;
+      subEl.textContent = subtitle;
+      bodyEl.innerHTML = bodyHtml;
+      bd.classList.remove('hidden');
+      sh.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        bd.classList.remove('opacity-0');
+        sh.classList.remove('translate-y-full');
+      });
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function closeBottomSheet() {
-      const bd = document.getElementById('sheetBackdrop'), sh = document.getElementById('bottomSheet');
-      bd.classList.add('opacity-0'); sh.classList.add('translate-y-full');
-      setTimeout(() => { bd.classList.add('hidden'); sh.classList.add('hidden'); }, 220);
+      const bd = document.getElementById('sheetBackdrop');
+      const sh = document.getElementById('bottomSheet');
+      if (!bd || !sh) return;
+      bd.classList.add('opacity-0');
+      sh.classList.add('translate-y-full');
+      setTimeout(() => {
+        bd.classList.add('hidden');
+        sh.classList.add('hidden');
+      }, 220);
     }
 
     function handleBackdropAutoSaveAndClose() { closeBottomSheet(); }
@@ -6136,6 +6430,7 @@ ${targetHint}
         if (
           !document.getElementById('bottomSheet')?.classList.contains('hidden') ||
           !document.getElementById('imageLightbox')?.classList.contains('hidden') ||
+          !document.getElementById('bigTranslateOverlay')?.classList.contains('hidden') ||
           target.closest('#multiPinGoogleMap, .leaflet-container, .no-scrollbar, input, textarea, select, [data-cat-idx]')
         ) {
           ignoreSwipe = true;
@@ -6193,6 +6488,7 @@ ${targetHint}
       privateVault = storedVault ? { ...DEFAULT_PRIVATE_VAULT, ...storedVault } : JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT));
       if (!Array.isArray(privateVault.publicLedger)) privateVault.publicLedger = [];
       if (!privateVault.customLists) privateVault.customLists = JSON.parse(JSON.stringify(DEFAULT_PRIVATE_VAULT.customLists));
+      applyGlobalCloudCredsToVault(privateVault);
       if (Array.isArray(privateVault.foodSpots)) {
         privateVault.foodSpots.forEach(sp => {
           if (sp && sp.mapUrl) sp.mapUrl = sanitizeCorruptedMapUrl(sp.mapUrl, sp.name);
@@ -6231,7 +6527,8 @@ ${targetHint}
         restoreLastNavState();
       }
 
-      updateSyncBadge('ready', '本機');
+      const hasCloud = !isGuestIsolatedSession && !!(privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId);
+      updateSyncBadge(hasCloud ? 'syncing' : 'ready', hasCloud ? '同步中' : '本機');
       renderAppShell();
       if (typeof lucide !== 'undefined') lucide.createIcons();
 
@@ -6243,7 +6540,7 @@ ${targetHint}
         setTimeout(() => { openFoodFormSheet('', { name: sharedTitle, mapUrl: urlMatch ? urlMatch[0] : combinedShare }); }, 150);
       }
 
-      if (!isGuestIsolatedSession && privateVault?.settings?.githubToken && privateVault?.settings?.privateGistId) {
+      if (hasCloud) {
         smartSyncPrivateVault(true).then(() => { renderMainWorkspace(); if (typeof lucide !== 'undefined') lucide.createIcons(); }).catch(() => {});
         startFastMultiUserCloudPolling();
       }
