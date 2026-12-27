@@ -1,5 +1,5 @@
 ```javascript
-const CACHE_NAME = 'philstudy-fast-v8';
+const CACHE_NAME = 'philstudy-fast-v9';
 const CORE_ASSETS = [
   './',
   './index.html',
