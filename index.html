@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -4660,6 +4661,21 @@ ${targetHint}
       return list[Math.floor(Math.random() * list.length)].id;
     }
 
+    function advanceToNextQuizQuestion() {
+      const allWords = privateVault?.vocabList || [];
+      if (allWords.length === 0) return;
+      const pool = allWords.filter(v => {
+        if (quizDateFilter !== 'ALL' && v.studyDate !== quizDateFilter) return false;
+        if (quizTopicFilter === 'WRONG') return wrongWordIds.has(v.id);
+        if (quizTopicFilter !== 'ALL' && v.topic !== quizTopicFilter) return false;
+        return true;
+      });
+      const activePool = pool.length > 0 ? pool : allWords;
+      currentQuizWordId = pickNextQuizWordId(activePool);
+      renderMainWorkspace();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
     function renderVocabQuizGame(container) {
       const allWords = privateVault.vocabList || [];
       if (allWords.length === 0) {
@@ -4764,7 +4780,7 @@ ${targetHint}
           <div class="app-card p-5 space-y-3.5">
             <div class="flex items-center justify-between gap-2">
               <div class="text-xs font-extrabold text-lagoonDark">指定單字嚴謹造句批改（題目已鎖定，不會自動跳題）</div>
-              <button type="button" onclick="currentQuizWordId = pickNextQuizWordId(${JSON.stringify(activePool.map(w => ({ id: w.id })))}); renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1 rounded-lg bg-canvas hairline text-[11px] font-bold text-muted shrink-0">換一題</button>
+              <button type="button" onclick="advanceToNextQuizQuestion()" class="px-2.5 py-1 rounded-lg bg-canvas hairline text-[11px] font-bold text-muted hover:text-ink shrink-0">換一題</button>
             </div>
             <div class="p-3 rounded-2xl bg-canvas/80 space-y-1">
               <div class="flex items-center gap-2"><span class="text-xl font-black text-ink">${target.word}</span><button type="button" onclick="speakEnglish('${target.word.replace(/'/g, "\\'")}')" class="p-1 rounded-full bg-white hairline text-lagoonDark"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></button></div>
@@ -4966,12 +4982,13 @@ ${targetHint}
       if (result.passed) {
         quizScore += 20; quizStreak += 1; wrongWordIds.delete(targetId);
         fbEl.innerHTML = `
-          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5 fade-in">
-            <div class="flex items-center justify-between">
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5 fade-in">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-xs sm:text-sm font-black text-emerald-800">🎉 完美通過！得分 ${result.score} 分（+20 積分）</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">無拼字／文法／標點錯誤</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shrink-0">全對通過</span>
             </div>
             ${result.betterSentence ? `<div class="text-xs text-emerald-900 pt-1">💡 進階道地表達參考：<strong>${result.betterSentence}</strong>${result.betterSentenceZh ? `<div class="text-[11px] text-emerald-700 mt-0.5">${result.betterSentenceZh}</div>` : ''}</div>` : ''}
+            <button type="button" onclick="advanceToNextQuizQuestion()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-2xs active:scale-[0.99] transition">下一題 →</button>
           </div>
         `;
       } else {
