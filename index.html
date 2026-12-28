@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -591,6 +592,7 @@
       id: 'trip-bohol-demo',
       gistId: '',
       title: '薄荷島 Bohol 跳島兩日遊',
+      titleEn: 'Bohol 2-Day Island Hopping Tour',
       region: '薄荷島 Panglao',
       startDate: '2026-07-18',
       endDate: '2026-07-19',
@@ -743,6 +745,7 @@
     let scheduleMatrixMode = false;
     let vocabFilterMode = 'ALL';
     let vocabDateFilter = 'ALL';
+    let lastVocabStudyDate = '';
     let wrongWordIds = new Set();
 
     let transFromLang = 'zh-TW';
@@ -1721,6 +1724,7 @@ ${targetHint}
                       <span class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold">${sp.city}</span>
                       <span class="text-[11px] font-mono text-muted">${sp.startDate} ~ ${sp.endDate}</span>
                     </div>
+                    <div class="text-[9.5px] font-extrabold tracking-widest text-lagoonDark uppercase pt-0.5">LANGUAGE ACADEMY · 語言學校</div>
                     <h2 class="text-sm sm:text-base font-extrabold text-ink flex items-center gap-1.5"><span class="truncate">${sp.schoolName}</span><i data-lucide="pencil" class="w-3 h-3 text-muted shrink-0"></i></h2>
                     <div class="text-[11px] text-muted truncate">${sp.courseType || ''}</div>
                   </div>
@@ -2194,17 +2198,20 @@ ${targetHint}
           <div class="sticky top-[94px] z-20 rounded-2xl bg-gradient-to-r from-[#EBF2F5] via-[#F9FAFB] to-[#F9EFEA] border border-[#D4DFDD] px-3 sm:px-4 py-2.5 shadow-sm space-y-2">
             <div class="grid grid-cols-3 gap-1.5 items-start">
               <div class="min-w-0">
-                <div class="text-[10px] sm:text-[10.5px] font-extrabold text-lagoonDark whitespace-nowrap">實際花費</div>
+                <div class="text-[8.5px] font-extrabold tracking-wider text-lagoonDark/80 uppercase leading-none">NET SPENT</div>
+                <div class="text-[10px] sm:text-[10.5px] font-extrabold text-lagoonDark whitespace-nowrap mt-0.5">實際花費</div>
                 <div style="${getResponsiveAmountFontStyle(netSummary.main)}" class="font-black tracking-tight text-ink mt-0.5 leading-tight whitespace-nowrap">${netSummary.main}</div>
                 ${netSummary.sub ? `<div class="text-[10px] font-extrabold text-lagoonDark mt-0.5 whitespace-nowrap">${netSummary.sub}</div>` : ''}
               </div>
               <div class="min-w-0 text-center border-x border-black/5 px-1">
-                <div class="text-[10px] sm:text-[10.5px] font-extrabold text-emerald-700 whitespace-nowrap">待收款</div>
+                <div class="text-[8.5px] font-extrabold tracking-wider text-emerald-700/80 uppercase leading-none">RECEIVABLE</div>
+                <div class="text-[10px] sm:text-[10.5px] font-extrabold text-emerald-700 whitespace-nowrap mt-0.5">待收款</div>
                 <div style="${getResponsiveAmountFontStyle(recSummary.main)}" class="font-black tracking-tight text-emerald-700 mt-0.5 leading-tight whitespace-nowrap">${recSummary.main}</div>
                 ${recSummary.sub ? `<div class="text-[10px] font-extrabold text-emerald-700/85 mt-0.5 whitespace-nowrap">${recSummary.sub}</div>` : ''}
               </div>
               <div class="min-w-0 text-right">
-                <div class="text-[10px] sm:text-[10.5px] font-extrabold text-coralDark whitespace-nowrap">我的欠款</div>
+                <div class="text-[8.5px] font-extrabold tracking-wider text-coralDark/80 uppercase leading-none">PAYABLE</div>
+                <div class="text-[10px] sm:text-[10.5px] font-extrabold text-coralDark whitespace-nowrap mt-0.5">我的欠款</div>
                 <div style="${getResponsiveAmountFontStyle(debtSummary.main)}" class="font-black tracking-tight text-coralDark mt-0.5 leading-tight whitespace-nowrap">${debtSummary.main}</div>
                 ${debtSummary.sub ? `<div class="text-[10px] font-extrabold text-coralDark/85 mt-0.5 whitespace-nowrap">${debtSummary.sub}</div>` : ''}
               </div>
@@ -3101,7 +3108,10 @@ ${targetHint}
                 <button type="button" ondblclick="resetDevicePackingChecks()" ontouchend="handlePackingIconDoubleTap(event)" class="w-6 h-6 rounded-lg ${isComplete ? 'bg-gradient-to-br from-lagoonDark to-coral text-white celebrate-100' : 'bg-lagoonDark text-white'} flex items-center justify-center shadow-2xs active:scale-90 transition cursor-pointer shrink-0">
                   <i data-lucide="${isComplete ? 'sparkles' : 'luggage'}" class="w-3.5 h-3.5"></i>
                 </button>
-                <span class="text-xs sm:text-sm font-black text-ink">打包進度</span>
+                <div>
+                  <div class="text-[8.5px] font-extrabold tracking-widest text-lagoonDark uppercase leading-none">PACKING CHECKLIST</div>
+                  <span class="text-xs sm:text-sm font-black text-ink">打包進度</span>
+                </div>
                 <span class="px-2 py-0.5 rounded-full ${isComplete ? 'bg-gradient-to-r from-lagoonDark to-coral text-white celebrate-100' : 'bg-lagoonDark text-white'} text-[10.5px] font-mono font-extrabold">${isComplete ? 'ALL PACKED · 100%' : `${checkedCount}/${items.length} · ${pct}%`}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -4586,6 +4596,7 @@ ${targetHint}
     function openVocabFormSheet(editId = '') {
       const existing = editId ? (privateVault.vocabList || []).find(v => v.id === editId) : null;
       const topics = privateVault.customLists.wordTopics || ['生活會話'];
+      const defaultStudyDate = existing ? (existing.studyDate || todayStr()) : (lastVocabStudyDate || (vocabDateFilter !== 'ALL' ? vocabDateFilter : todayStr()));
       tempGenericPhotos = existing?.photos ? [...existing.photos] : [];
       tempVocabMeanings = existing ? JSON.parse(JSON.stringify(getVocabMeaningsList(existing))) : [{ pos: '', meaning: '', example: '', exampleZh: '' }];
       openBottomSheet(existing ? '編輯單字與多組解釋造句' : '新增今日單字（支援一字多義）', `
@@ -4601,7 +4612,7 @@ ${targetHint}
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div class="min-w-0"><label class="block text-xs font-bold text-muted mb-1">主題分類</label>${renderComboInput({ id: 'vocabTopicInp', name: 'topic', value: existing ? existing.topic : topics[0], placeholder: '分類', options: topics, inputClass: 'w-full pl-3.5 pr-12 py-2.5 rounded-2xl bg-white hairline text-xs font-bold' })}</div>
-            <div class="min-w-0"><label class="block text-xs font-bold text-muted mb-1">學習日期</label><input type="date" name="studyDate" value="${existing ? (existing.studyDate || todayStr()) : todayStr()}" class="w-full min-w-0 px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
+            <div class="min-w-0"><label class="block text-xs font-bold text-muted mb-1">學習日期（自動記憶）</label><input type="date" name="studyDate" value="${defaultStudyDate}" class="w-full min-w-0 px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
           </div>
           <div><label class="block text-xs font-bold text-muted mb-1">補充筆記 / 同義詞</label><input type="text" name="note" value="${existing?.note || ''}" class="w-full px-3.5 py-2.5 rounded-2xl bg-white hairline text-xs" /></div>
           <div><label class="block text-xs font-bold text-muted mb-1">課本 / 筆記照片（可多選）</label><input type="file" accept="image/*" multiple onchange="handleGenericPhotoUpload(this)" class="w-full text-xs text-muted" /><div id="tempGenericPhotoStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2"></div></div>
@@ -4631,9 +4642,11 @@ ${targetHint}
       if (validMeanings.length === 0) { showToast('請至少填寫一組中文釋義'); return; }
       const primary = validMeanings[0];
       const existing = editId ? privateVault.vocabList.find(v => v.id === editId) : null;
+      const chosenStudyDate = fd.get('studyDate') || todayStr();
+      lastVocabStudyDate = chosenStudyDate;
       const obj = {
         id: editId || ('voc-' + Date.now()), word: fd.get('word').trim(), pos: primary.pos, meaning: primary.meaning, example: primary.example, exampleZh: primary.exampleZh,
-        meaningsList: validMeanings, topic, studyDate: fd.get('studyDate') || todayStr(), note: (fd.get('note') || '').trim(),
+        meaningsList: validMeanings, topic, studyDate: chosenStudyDate, note: (fd.get('note') || '').trim(),
         photos: [...tempGenericPhotos], mastered: existing?.mastered || false, updatedAt: new Date().toISOString()
       };
       if (editId) { const idx = privateVault.vocabList.findIndex(v => v.id === editId); if (idx >= 0) privateVault.vocabList[idx] = obj; }
@@ -5076,28 +5089,34 @@ ${targetHint}
             <div class="flex items-start justify-between gap-2">
               <div ${canEdit ? `onclick="openEditTripMetaSheet('${trip.id}')"` : ''} class="${canEdit ? 'cursor-pointer' : ''} space-y-1.5 flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">${trip.region || '跳島旅遊'}</span>
-                  ${hasPasscode ? `<span class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold inline-flex items-center gap-1"><i data-lucide="lock" class="w-2.5 h-2.5"></i> 密碼：${trip.passcode}</span>` : `<span class="px-2 py-0.5 rounded-full bg-canvas hairline text-muted text-[10px] font-bold">免密碼</span>`}
-                </div>
-                <div class="text-[11px] font-mono text-muted leading-snug space-y-0.5">
-                  <div>起：${trip.startDate}</div>
-                  <div>迄：${trip.endDate}</div>
-                </div>
-                <h2 class="text-base sm:text-lg font-extrabold text-ink leading-snug break-words">
-                  <span>${trip.title}</span>${canEdit ? ` <i data-lucide="pencil" class="w-3.5 h-3.5 text-muted inline-block align-baseline ml-1"></i>` : ''}
+          <div class="app-card p-3.5 sm:p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span class="px-2 py-0.5 rounded-full bg-coralSoft text-coralDark text-[10px] font-extrabold">${trip.region || '跳島旅遊'}</span>
+                ${hasPasscode ? `<span class="px-2 py-0.5 rounded-full bg-lagoonSoft text-lagoonDark text-[10px] font-extrabold inline-flex items-center gap-1"><i data-lucide="lock" class="w-2.5 h-2.5"></i> ${trip.passcode}</span>` : `<span class="px-2 py-0.5 rounded-full bg-canvas hairline text-muted text-[10px] font-bold">免密碼</span>`}
+                <span class="text-[10.5px] font-mono text-muted">${trip.startDate} ~ ${trip.endDate}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0 flex-wrap">
+                ${!isGuestIsolatedSession ? `
+                  <button type="button" onclick="event.stopPropagation(); openShareTripSheet('${trip.id}')" class="px-2 py-1 rounded-lg bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold inline-flex items-center gap-1"><i data-lucide="share-2" class="w-3 h-3"></i> 分享</button>
+                  <button type="button" onclick="event.stopPropagation(); deleteTripEntirely('${trip.id}')" class="p-1 rounded-lg bg-coralSoft text-coralDark hover:bg-red-500 hover:text-white transition" title="刪除此行程"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                ` : ''}
+                <button type="button" onclick="event.stopPropagation(); tripTransfersExpanded = !tripTransfersExpanded; if(tripTransfersExpanded) tripFlightsExpanded = false; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-1 rounded-lg text-[10.5px] font-extrabold inline-flex items-center gap-1 ${tripTransfersExpanded ? 'bg-ink text-white' : 'bg-coralSoft text-coralDark'}"><i data-lucide="car" class="w-3 h-3"></i> ${tripTransfers.length}</button>
+                <button type="button" onclick="event.stopPropagation(); tripFlightsExpanded = !tripFlightsExpanded; if(tripFlightsExpanded) tripTransfersExpanded = false; renderMainWorkspace(); lucide.createIcons();" class="px-2 py-1 rounded-lg text-[10.5px] font-extrabold inline-flex items-center gap-1 ${tripFlightsExpanded ? 'bg-ink text-white' : 'bg-lagoonDark text-white'}"><i data-lucide="plane" class="w-3 h-3"></i> ${tripFlights.length}</button>
+                ${canEdit ? `<button type="button" id="tripTitleAiBtn_${trip.id}" onclick="event.stopPropagation(); generateTripTitleEnAi('${trip.id}')" class="px-2 py-1 rounded-lg bg-lagoonSoft text-lagoonDark text-[10.5px] font-extrabold hover:bg-lagoonDark hover:text-white transition inline-flex items-center gap-1"><i data-lucide="sparkles" class="w-3 h-3"></i><span>${trip.titleEn ? '重翻英文' : 'AI 翻譯'}</span></button>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2.5 pt-1 border-t border-black/5">
+              <div ${canEdit ? `onclick="event.stopPropagation(); openEditTripMetaSheet('${trip.id}')"` : ''} class="${canEdit ? 'cursor-pointer' : ''} min-w-0">
+                <div class="text-[8.5px] font-extrabold tracking-widest text-coralDark uppercase leading-none mb-1">ISLAND HOPPING</div>
+                <h2 class="text-sm sm:text-base font-extrabold text-ink leading-snug break-words">
+                  <span>${trip.title}</span>${canEdit ? ` <i data-lucide="pencil" class="w-3 h-3 text-muted inline-block align-baseline ml-0.5"></i>` : ''}
                 </h2>
               </div>
-              <div class="flex flex-col gap-1.5 shrink-0">
-                ${!isGuestIsolatedSession ? `
-                  <div class="flex items-center gap-1">
-                    <button onclick="openShareTripSheet('${trip.id}')" class="px-2.5 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold flex items-center justify-center gap-1"><i data-lucide="share-2" class="w-3.5 h-3.5"></i> 分享</button>
-                    <button onclick="deleteTripEntirely('${trip.id}')" class="p-1.5 rounded-xl bg-coralSoft text-coralDark hover:bg-red-500 hover:text-white transition" title="刪除此行程"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                  </div>
-                ` : ''}
-                <div class="flex items-center gap-1">
-                  <button onclick="tripTransfersExpanded = !tripTransfersExpanded; if(tripTransfersExpanded) tripFlightsExpanded = false; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1 ${tripTransfersExpanded ? 'bg-ink text-white' : 'bg-coralSoft text-coralDark'}"><i data-lucide="car" class="w-3 h-3"></i> ${tripTransfers.length} 接送</button>
-                  <button onclick="tripFlightsExpanded = !tripFlightsExpanded; if(tripFlightsExpanded) tripTransfersExpanded = false; renderMainWorkspace(); lucide.createIcons();" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1 ${tripFlightsExpanded ? 'bg-ink text-white' : 'bg-lagoonDark text-white'}"><i data-lucide="plane" class="w-3 h-3"></i> ${tripFlights.length} 票券</button>
-                </div>
+              <div class="min-w-0 pl-2.5 border-l border-black/10 flex flex-col justify-center">
+                <div class="text-[8.5px] font-extrabold tracking-widest text-lagoonDark uppercase leading-none mb-1">ENGLISH TITLE</div>
+                ${trip.titleEn ? `<div class="text-xs sm:text-sm font-serif italic font-bold text-lagoonDark leading-snug break-words">${trip.titleEn}</div>` : `<div class="text-[11px] text-muted italic">點擊上方 AI 翻譯</div>`}
               </div>
             </div>
             ${tripTransfersExpanded ? `
@@ -5127,17 +5146,24 @@ ${targetHint}
               `).join('')}
             </div>
             ${(canEdit && travelSubTab !== 'translate') ? `
-              <div class="flex justify-end">
-                ${travelSubTab === 'itinerary' ? `<button onclick="openTripItineraryFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-lagoonDark text-white text-xs font-extrabold">+ 新增每日行程</button>`
-                : travelSubTab === 'expenses' ? `<button onclick="openTripExpenseFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-coral text-white text-xs font-extrabold">+ 新增跳島公費</button>`
-                : `<button onclick="openTripPackingFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-ink text-white text-xs font-extrabold">+ 新增帶物品</button>`}
+              <div class="flex flex-wrap justify-end gap-1.5">
+                ${travelSubTab === 'itinerary' ? `
+                  <button type="button" onclick="event.stopPropagation(); openBulkImportTripItinerarySheet('${trip.id}')" class="px-3 py-1.5 rounded-xl bg-lagoonSoft text-lagoonDark text-xs font-extrabold inline-flex items-center gap-1"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>貼上行程自動拆解</span></button>
+                  <button type="button" onclick="event.stopPropagation(); openTripItineraryFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-lagoonDark text-white text-xs font-extrabold">+ 新增每日行程</button>
+                `
+                : travelSubTab === 'expenses' ? `<button type="button" onclick="event.stopPropagation(); openTripExpenseFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-coral text-white text-xs font-extrabold">+ 新增跳島公費</button>`
+                : `<button type="button" onclick="event.stopPropagation(); openTripPackingFormSheet('${trip.id}')" class="px-3.5 py-1.5 rounded-xl bg-ink text-white text-xs font-extrabold">+ 新增帶物品</button>`}
               </div>
             ` : ''}
           </div>
 
           ${travelSubTab === 'translate' ? `<div id="tripTranslateContainer"></div>` : travelSubTab === 'itinerary' ? `
             <div class="space-y-2.5">
-              ${(trip.itinerary || []).map(it => {
+              ${[...(trip.itinerary || [])].sort((a, b) => {
+                const ta = `${a.date || '9999-99-99'} ${(a.time || a.placesList?.[0]?.time || '99:99').padStart(5, '0')}`;
+                const tb = `${b.date || '9999-99-99'} ${(b.time || b.placesList?.[0]?.time || '99:99').padStart(5, '0')}`;
+                return ta.localeCompare(tb);
+              }).map(it => {
                 const placesList = (Array.isArray(it.placesList) && it.placesList.length > 0)
                   ? it.placesList
                   : (it.place ? [{ name: it.place, time: it.time || '', url: it.placeUrl || '', note: '' }] : []);
@@ -5349,7 +5375,14 @@ ${targetHint}
     function openCreateTripSheet() {
       openBottomSheet('建立新跳島旅遊行程', `
         <form onsubmit="submitCreateTrip(event)" class="space-y-3.5">
-          <div><label class="block text-xs font-bold text-muted mb-1">行程名稱 *</label><input type="text" name="title" required placeholder="例如：薄荷島週末兩日遊 / 歐斯陸鯨鯊一日遊" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-muted mb-1">行程名稱 *</label><input type="text" id="createTripTitleInp" name="title" required placeholder="例如：薄荷島 Bohol 跳島兩日遊 / 歐斯陸鯨鯊兩日遊" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-muted">英文小標（可由 AI 自動翻譯）</label>
+              <button type="button" id="createTripAiSubBtn" onclick="fillTripModalTitleEn('createTripTitleInp', 'createTripTitleEnInp', 'createTripAiSubBtn')" class="px-2.5 py-0.5 rounded-lg bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold">✨ AI 翻譯小標</button>
+            </div>
+            <input type="text" id="createTripTitleEnInp" name="titleEn" placeholder="例如：Bohol 2-Day Island Hopping Tour" class="w-full px-4 py-2.5 rounded-2xl bg-white hairline text-xs font-bold text-lagoonDark" />
+          </div>
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block text-xs font-bold text-muted mb-1">目的地</label><input type="text" name="region" value="薄荷島 Panglao" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">出發日</label><input type="date" name="startDate" value="${todayStr()}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
@@ -5374,9 +5407,12 @@ ${targetHint}
       e.preventDefault();
       const fd = new FormData(e.target);
       const id = 'trip-' + Date.now();
+      const title = fd.get('title').trim();
+      let titleEn = (fd.get('titleEn') || '').trim();
+      if (!titleEn && title) titleEn = await translateTripTitleToEnString(title);
       const passcode = (fd.get('passcode') || '').trim();
       const editableByGuests = !!fd.get('editableByGuests');
-      const newTrip = { id, gistId: '', title: fd.get('title').trim(), region: fd.get('region').trim(), startDate: fd.get('startDate'), endDate: fd.get('endDate'), passcode, editableByGuests, flights: [], transfers: [], itinerary: [], expenses: [], packingItems: JSON.parse(JSON.stringify(DEFAULT_TRIP_PACKING_ITEMS)) };
+      const newTrip = { id, gistId: '', title, titleEn, region: fd.get('region').trim(), startDate: fd.get('startDate'), endDate: fd.get('endDate'), passcode, editableByGuests, flights: [], transfers: [], itinerary: [], expenses: [], packingItems: JSON.parse(JSON.stringify(DEFAULT_TRIP_PACKING_ITEMS)) };
       await persistTrip(newTrip); activeTripId = id; saveLastNavState(); closeBottomSheet(); renderMainWorkspace(); lucide.createIcons();
     }
 
@@ -5385,7 +5421,14 @@ ${targetHint}
       if (!trip) return;
       openBottomSheet('編輯行程標題、日期與密碼', `
         <form onsubmit="submitEditTripMeta(event, '${tripId}')" class="space-y-3.5">
-          <div><label class="block text-xs font-bold text-muted mb-1">行程標題 *</label><input type="text" name="title" required value="${String(trip.title || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-muted mb-1">行程標題 *</label><input type="text" id="editTripTitleInp" name="title" required value="${String(trip.title || '').replace(/"/g, '&quot;')}" class="w-full px-4 py-3 rounded-2xl bg-white hairline text-sm font-bold" /></div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-muted">英文小標（AI 雙語副標題）</label>
+              <button type="button" id="editTripAiSubBtn" onclick="fillTripModalTitleEn('editTripTitleInp', 'editTripTitleEnInp', 'editTripAiSubBtn')" class="px-2.5 py-0.5 rounded-lg bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold">✨ AI 翻譯小標</button>
+            </div>
+            <input type="text" id="editTripTitleEnInp" name="titleEn" value="${String(trip.titleEn || '').replace(/"/g, '&quot;')}" placeholder="例如：Bohol 2-Day Island Hopping Tour" class="w-full px-4 py-2.5 rounded-2xl bg-white hairline text-xs font-bold text-lagoonDark" />
+          </div>
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block text-xs font-bold text-muted mb-1">目的地</label><input type="text" name="region" value="${String(trip.region || '').replace(/"/g, '&quot;')}" class="w-full px-3 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
             <div><label class="block text-xs font-bold text-muted mb-1">出發日</label><input type="date" name="startDate" value="${trip.startDate}" class="w-full px-2.5 py-2.5 rounded-2xl bg-white hairline text-xs font-bold" /></div>
@@ -5417,6 +5460,7 @@ ${targetHint}
       const newTitle = (fd.get('title') || '').trim();
       if (!newTitle) { showToast('請輸入行程標題'); return; }
       trip.title = newTitle;
+      trip.titleEn = (fd.get('titleEn') || '').trim();
       trip.region = (fd.get('region') || '').trim();
       trip.startDate = fd.get('startDate') || trip.startDate;
       trip.endDate = fd.get('endDate') || trip.endDate;
@@ -5427,6 +5471,309 @@ ${targetHint}
       renderMainWorkspace();
       lucide.createIcons();
       showToast('已更新行程標題與設定');
+    }
+
+    async function translateTripTitleToEnString(titleText) {
+      const q = (titleText || '').trim();
+      if (!q) return '';
+      const geminiKey = (privateVault?.settings?.geminiApiKey || '').trim();
+      if (geminiKey) {
+        try {
+          const prompt = `請將以下旅遊行程標題翻譯成簡潔、有質感的英文旅遊副標題（例如「薄荷島 Bohol 跳島兩日遊」→「Bohol 2-Day Island Hopping Tour」），只輸出英文結果本身，不要加引號或解釋：\n${q}`;
+          const gRes = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, 6500, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            const ans = (gData?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim().replace(/^["']|["']$/g, '');
+            if (ans) return ans;
+          }
+        } catch {}
+      }
+      try {
+        const res = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=zh-TW|en`, 5000);
+        if (res.ok) {
+          const data = await res.json();
+          const ans = (data?.responseData?.translatedText || '').trim();
+          if (ans) return ans;
+        }
+      } catch {}
+      return '';
+    }
+
+    async function generateTripTitleEnAi(tripId) {
+      const trip = tripsMap[tripId];
+      if (!trip || !trip.title) return;
+      const btn = document.getElementById(`tripTitleAiBtn_${tripId}`);
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>翻譯中...</span>'; }
+      const en = await translateTripTitleToEnString(trip.title);
+      if (en) {
+        trip.titleEn = en;
+        await persistTrip(trip);
+        showToast('✨ 已生成英文行程小標！');
+      } else {
+        showToast('翻譯暫時失敗，請稍後再試');
+      }
+      renderMainWorkspace();
+      lucide.createIcons();
+    }
+
+    async function fillTripModalTitleEn(titleInputId, enInputId, btnId) {
+      const titleVal = (document.getElementById(titleInputId)?.value || '').trim();
+      const enInp = document.getElementById(enInputId);
+      const btn = document.getElementById(btnId);
+      if (!titleVal) { showToast('請先輸入行程中文標題'); return; }
+      if (btn) { btn.disabled = true; btn.textContent = '翻譯中...'; }
+      const en = await translateTripTitleToEnString(titleVal);
+      if (en && enInp) {
+        enInp.value = en;
+        showToast('已自動填入英文小標！');
+      }
+      if (btn) { btn.disabled = false; btn.textContent = '✨ AI 翻譯小標'; }
+    }
+
+    let parsedBulkItineraryDays = [];
+
+    function parseTimeTokenTo24h(rawStr) {
+      const m = String(rawStr || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+      if (!m) return '';
+      let hh = parseInt(m[1], 10);
+      const mm = m[2];
+      const ap = (m[3] || '').toUpperCase();
+      if (ap === 'PM' && hh < 12) hh += 12;
+      if (ap === 'AM' && hh === 12) hh = 0;
+      return `${String(hh).padStart(2, '0')}:${mm}`;
+    }
+
+    function fallbackParseRawItineraryText(rawText, baseStartDate) {
+      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const days = [];
+      let curDay = null;
+      let pendingTime = '';
+      const baseYear = (baseStartDate || todayStr()).slice(0, 4);
+
+      const ensureCurDay = () => {
+        if (!curDay) {
+          curDay = {
+            dayLabel: `Day ${days.length + 1}`,
+            date: baseStartDate || todayStr(),
+            places: [],
+            breakfast: '',
+            lunch: '',
+            dinner: '',
+            hotelName: ''
+          };
+          days.push(curDay);
+        }
+        return curDay;
+      };
+
+      for (const line of lines) {
+        const dateHeaderMatch = line.match(/^(?:day\s*(\d+)\s*[:\-–]?\s*)?(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?$/i);
+        const dayOnlyMatch = line.match(/^day\s*(\d+)\b[:\-–]?\s*(.*)$/i);
+        if (dateHeaderMatch) {
+          const mm = String(dateHeaderMatch[2]).padStart(2, '0');
+          const dd = String(dateHeaderMatch[3]).padStart(2, '0');
+          const yyyy = dateHeaderMatch[4] ? (dateHeaderMatch[4].length === 2 ? '20' + dateHeaderMatch[4] : dateHeaderMatch[4]) : baseYear;
+          curDay = {
+            dayLabel: dateHeaderMatch[1] ? `Day ${dateHeaderMatch[1]}` : `Day ${days.length + 1}`,
+            date: `${yyyy}-${mm}-${dd}`,
+            places: [],
+            breakfast: '',
+            lunch: '',
+            dinner: '',
+            hotelName: ''
+          };
+          days.push(curDay);
+          pendingTime = '';
+          continue;
+        }
+        if (dayOnlyMatch && line.length <= 24) {
+          curDay = {
+            dayLabel: `Day ${dayOnlyMatch[1]}`,
+            date: baseStartDate || todayStr(),
+            places: [],
+            breakfast: '',
+            lunch: '',
+            dinner: '',
+            hotelName: ''
+          };
+          days.push(curDay);
+          if (dayOnlyMatch[2]) curDay.places.push({ time: '', name: dayOnlyMatch[2].trim(), note: '' });
+          pendingTime = '';
+          continue;
+        }
+
+        const timeVal = parseTimeTokenTo24h(line);
+        const strippedAfterTime = line
+          .replace(/^(?:pick\s*up\s*time|start\s*time|time|集合時間|出發時間)\s*[:\-]?\s*/i, '')
+          .replace(/\d{1,2}:\d{2}\s*(?:AM|PM)?/i, '')
+          .replace(/^(?:the\s+activity\s+will\s+start|activity\s+starts?)\s*/i, '')
+          .trim();
+
+        if (timeVal && (!strippedAfterTime || strippedAfterTime.length <= 3)) {
+          pendingTime = timeVal;
+          continue;
+        }
+
+        const d = ensureCurDay();
+        const useTime = timeVal || pendingTime || '';
+        if (timeVal && strippedAfterTime) pendingTime = '';
+        else if (pendingTime) pendingTime = '';
+
+        const cleanPlace = strippedAfterTime || line;
+        if (/^have\s+breakfast|breakfast/i.test(cleanPlace) && !d.breakfast) {
+          d.breakfast = cleanPlace;
+        }
+        if (/stay\s+one\s+night|check\s*in\s+hotel/i.test(cleanPlace) && !d.hotelName) {
+          d.hotelName = cleanPlace;
+        }
+        d.places.push({ time: useTime, name: cleanPlace, note: '' });
+      }
+      return days.filter(d => d.places.length > 0);
+    }
+
+    function openBulkImportTripItinerarySheet(tripId) {
+      const trip = tripsMap[tripId];
+      if (!trip) return;
+      parsedBulkItineraryDays = [];
+      openBottomSheet('✨ 貼上整段行程自動拆解景點', `
+        <div class="space-y-3.5">
+          <div class="p-3 rounded-2xl bg-lagoonSoft/60 text-xs text-lagoonDark leading-relaxed">
+            直接貼上旅行社或導遊傳來的整段英文／中文行程（包含日期如 <strong>1/09、1/10</strong>、時間如 <strong>5:00 AM</strong> 與各景點），系統會自動按天分組並拆解成每一格獨立景點！
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-muted mb-1">貼上整段行程文字 *</label>
+            <textarea id="bulkItineraryRawInput" rows="7" placeholder="例如：&#10;1/09&#10;Pick up time 5:00 AM&#10;Your hotel in Cebu&#10;Travel to Moalboal&#10;Snorkeling with sardines and turtles&#10;Canyoneering at Kawasan Waterfalls&#10;Proceed to Oslob&#10;Stay one night" class="w-full p-3.5 rounded-2xl bg-white hairline text-xs leading-relaxed"></textarea>
+          </div>
+          <button type="button" id="bulkParseBtn" onclick="runBulkItinerarySmartParse('${tripId}')" class="w-full py-3 rounded-2xl bg-lagoonDark text-white text-xs sm:text-sm font-extrabold">✨ 自動辨識日期與拆解每格景點</button>
+          <div id="bulkParsedPreviewBox" class="space-y-2.5"></div>
+        </div>
+      `, 'Smart Itinerary Parser');
+    }
+
+    async function runBulkItinerarySmartParse(tripId) {
+      const trip = tripsMap[tripId];
+      const rawText = (document.getElementById('bulkItineraryRawInput')?.value || '').trim();
+      const btn = document.getElementById('bulkParseBtn');
+      if (!rawText) { showToast('請先貼上行程文字'); return; }
+      if (btn) { btn.disabled = true; btn.textContent = '✨ 正在智慧拆解每天與每格景點...'; }
+
+      const geminiKey = (privateVault?.settings?.geminiApiKey || '').trim();
+      const baseYear = (trip?.startDate || todayStr()).slice(0, 4);
+      let daysResult = null;
+
+      if (geminiKey) {
+        try {
+          const prompt = `你是一個旅遊行程整理助手。請將以下整段行程文字，依照日期（例如 1/09、1/10，年份預設 ${baseYear}）拆分成每天的行程，並把每個活動／地點拆成獨立的一格景點（附上時間 HH:MM 若有、原始景點名稱、以及簡短台灣繁體中文翻譯作為 note）。請只回傳純 JSON 陣列（不要 markdown）：
+[{"dayLabel":"Day 1","date":"${baseYear}-01-09","breakfast":"","lunch":"","dinner":"","hotelName":"","places":[{"time":"05:00","name":"原始地點/活動名稱","note":"繁體中文翻譯說明"}]}]
+
+行程原文：
+${rawText}`;
+          const gRes = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, 9000, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            const txt = gData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const arrMatch = txt.match(/\[[\s\S]*\]/);
+            if (arrMatch) {
+              const parsed = JSON.parse(arrMatch[0]);
+              if (Array.isArray(parsed) && parsed.length > 0) daysResult = parsed;
+            }
+          }
+        } catch {}
+      }
+
+      if (!daysResult || daysResult.length === 0) {
+        daysResult = fallbackParseRawItineraryText(rawText, trip?.startDate || todayStr());
+      }
+
+      parsedBulkItineraryDays = daysResult;
+      if (btn) { btn.disabled = false; btn.textContent = '✨ 重新解析行程文字'; }
+      renderBulkParsedPreviewBox(tripId);
+    }
+
+    function renderBulkParsedPreviewBox(tripId) {
+      const box = document.getElementById('bulkParsedPreviewBox');
+      if (!box) return;
+      if (!parsedBulkItineraryDays || parsedBulkItineraryDays.length === 0) {
+        box.innerHTML = `<div class="text-xs text-coralDark font-bold">未能辨識出景點，請確認文字內容後再試一次。</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="pt-2 border-t border-black/5 space-y-2.5 fade-in">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-ink">已拆解成 ${parsedBulkItineraryDays.length} 天行程（可微調後匯入）：</span>
+          </div>
+          ${parsedBulkItineraryDays.map((d, dIdx) => `
+            <div class="p-3 rounded-2xl bg-white hairline space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-lagoonSoft text-lagoonDark text-[11px] font-extrabold">${d.dayLabel} · ${d.date}</span>
+                <span class="text-[11px] font-bold text-muted">共 ${d.places.length} 格景點</span>
+              </div>
+              <div class="space-y-1.5">
+                ${d.places.map((pl, pIdx) => `
+                  <div class="flex items-center gap-1.5">
+                    <input type="text" value="${pl.time || ''}" oninput="parsedBulkItineraryDays[${dIdx}].places[${pIdx}].time = this.value" placeholder="時間" class="w-16 px-2 py-1.5 rounded-xl bg-canvas hairline text-[11px] font-mono font-bold text-center" />
+                    <input type="text" value="${String(pl.name || '').replace(/"/g, '&quot;')}" oninput="parsedBulkItineraryDays[${dIdx}].places[${pIdx}].name = this.value" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-canvas hairline text-xs font-bold" />
+                    <button type="button" onclick="parsedBulkItineraryDays[${dIdx}].places.splice(${pIdx}, 1); renderBulkParsedPreviewBox('${tripId}');" class="p-1 text-muted hover:text-red-500 shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+          <button type="button" onclick="confirmImportBulkItinerary('${tripId}')" class="w-full py-3.5 rounded-2xl bg-coral text-white text-sm font-extrabold shadow-xs">確認匯入全部 ${parsedBulkItineraryDays.length} 天景點至行程</button>
+        </div>
+      `;
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    async function confirmImportBulkItinerary(tripId) {
+      const trip = tripsMap[tripId];
+      if (!trip || !parsedBulkItineraryDays.length) return;
+      if (!Array.isArray(trip.itinerary)) trip.itinerary = [];
+      const baseTs = Date.now();
+      let importedCardCount = 0;
+      parsedBulkItineraryDays.forEach((d, dIdx) => {
+        const validPlaces = (d.places || []).filter(p => (p.name || '').trim()).map(p => ({
+          name: p.name.trim(),
+          time: (p.time || '').trim(),
+          url: '',
+          note: (p.note || '').trim()
+        }));
+        if (validPlaces.length === 0) return;
+        validPlaces.forEach((pl, pIdx) => {
+          const isFirst = pIdx === 0;
+          const isLast = pIdx === validPlaces.length - 1;
+          const slotTime = pl.time || '';
+          trip.itinerary.push({
+            id: `ti-${baseTs}-${dIdx}-${pIdx}`,
+            dayLabel: d.dayLabel || `Day ${dIdx + 1}`,
+            date: d.date || trip.startDate,
+            time: slotTime,
+            place: pl.name,
+            placeUrl: '',
+            placesList: [{ name: pl.name, time: slotTime, url: '', note: '' }],
+            breakfast: isFirst ? (d.breakfast || '').trim() : '',
+            lunch: '',
+            dinner: isLast ? (d.dinner || '').trim() : '',
+            hotelName: isLast ? (d.hotelName || '').trim() : '',
+            hotelUrl: '',
+            hotelPhotos: [],
+            note: pl.note || '',
+            photos: []
+          });
+          importedCardCount += 1;
+        });
+      });
+      await persistTrip(trip);
+      closeBottomSheet();
+      renderMainWorkspace();
+      lucide.createIcons();
+      showToast(`已成功匯入 ${parsedBulkItineraryDays.length} 天共 ${importedCardCount} 格獨立行程卡片！`);
     }
 
     async function deleteTripEntirely(tripId) {
